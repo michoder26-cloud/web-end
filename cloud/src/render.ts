@@ -42,6 +42,7 @@ type Context = {
   query?: URLSearchParams
   records?: Map<number, PageRecords>
   sent?: string
+  style?: string
 }
 
 const recordValue = (field: DataField, value: unknown, loaded: PageRecords, language?: string) => {
@@ -190,12 +191,24 @@ const renderers: Record<string, (block: Block, context: Context) => string> = {
       block.tone,
       `<div class="wrap">${head(block.heading, block.intro)}<div class="grid team">${(block.members ?? []).map((member: any) => `<article><div class="team__photo">${picture(member.imageUrl, member.name)}</div><h3>${escapeHtml(member.name)}</h3>${member.role ? `<p class="team__role">${escapeHtml(member.role)}</p>` : ''}${paragraphs(member.text)}</article>`).join('')}</div></div>`,
     ),
-  gallery: (block) =>
-    section(
-      'gallery',
-      block.tone,
-      `<div class="wrap">${head(block.heading)}<div class="gallery">${(block.images ?? []).map((item: any) => `<figure>${picture(item.imageUrl, item.imageAlt)}${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ''}</figure>`).join('')}</div></div>`,
-    ),
+  gallery(block, { base }) {
+    const images = (block.images ?? []) as { buttonLabel?: string; caption?: string; href?: string; imageAlt?: string; imageUrl?: string }[]
+    if (block.layout !== 'bleed') {
+      return section('gallery', block.tone, `<div class="wrap">${head(block.heading)}<div class="gallery">${images.map((item) => `<figure>${picture(item.imageUrl, item.imageAlt)}${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ''}</figure>`).join('')}</div></div>`)
+    }
+    // Edge to edge, as brand shops do: photos side by side with no margin, the label and button on the photo.
+    // A tile with a link is one link, so its button is a look, not a second link inside it.
+    const tiles = images
+      .map((item) => {
+        const target = link(item.href, base)
+        const label = item.caption || (target && item.buttonLabel) ? `<span class="tile__words">${item.caption ? `<span class="tile__caption">${escapeHtml(item.caption)}</span>` : ''}${target && item.buttonLabel ? `<span class="tile__button">${escapeHtml(item.buttonLabel)}</span>` : ''}</span>` : ''
+        const inner = `${picture(item.imageUrl, item.imageAlt)}${label}`
+        return target ? `<a class="tile" href="${escapeHtml(target)}">${inner}</a>` : `<figure class="tile">${inner}</figure>`
+      })
+      .join('')
+    const count = Math.min(images.length, 3)
+    return section('gallery', block.tone, `${block.heading ? `<div class="wrap">${head(block.heading)}</div>` : ''}<div class="tiles tiles--${count}">${tiles}</div>`).replace('block--gallery', 'block--gallery block--bleed')
+  },
   info: (block, { base }) =>
     section(
       'info',
@@ -223,7 +236,7 @@ const renderers: Record<string, (block: Block, context: Context) => string> = {
       block.tone || 'dark',
       `<div class="wrap cta"><div><h2>${escapeHtml(block.heading)}</h2>${paragraphs(block.text)}</div>${button(block.buttonLabel, block.buttonHref, base)}</div>`,
     ),
-  collection(block, { base, cart, items, language, query }) {
+  collection(block, { base, cart, items, language, query, style }) {
     const t = words(language)
     const all = items.get(block.collection) ?? []
     const anchor = block.id ? `#${block.id}` : ''
@@ -251,10 +264,16 @@ const renderers: Record<string, (block: Block, context: Context) => string> = {
               : `<form action="/cart/add" class="product__buy" method="post"><input name="item" type="hidden" value="${item.id}"><button class="button" type="submit">${escapeHtml(item.link_label || block.buttonLabel || t.addToCart)}</button></form>`
           : button(item.link_label || block.buttonLabel, target, base)
         const badge = !available ? t.soldOut : item.compare_price ? t.sale : ''
+        // Brand shops show a photo, a name and a price. The whole card opens the product's page, where the size and the bag are.
+        if (style === 'boutique' && !target) {
+          return `<article class="product product--quiet"><a class="product__link" href="${detail}">${photo ? `<div class="product__image">${photo}${badge ? `<span class="product__badge">${badge}</span>` : ''}</div>` : ''}<h3>${escapeHtml(item.title)}</h3><p class="product-price">${item.price ? `<span>${escapeHtml(item.price)}</span>` : ''}${item.compare_price ? `<s>${escapeHtml(item.compare_price)}</s>` : ''}</p></a></article>`
+        }
         return `<article class="product"><a class="product__link" href="${detail}">${photo ? `<div class="product__image">${photo}${badge ? `<span class="product__badge">${badge}</span>` : ''}</div>` : badge ? `<span class="product__badge product__badge--inline">${badge}</span>` : ''}<h3>${escapeHtml(item.title)}</h3></a><p class="product-price">${item.price ? `<strong>${escapeHtml(item.price)}</strong>` : ''}${item.compare_price ? `<s>${escapeHtml(item.compare_price)}</s>` : ''}</p>${item.body ? `<p class="product__text">${escapeHtml(item.body)}</p>` : ''}${action}</article>`
       })
       .join('')
-    return section('collection', block.tone, `<div class="wrap">${head(block.heading, block.intro)}${pills}<div class="products">${cards}</div></div>`, block.id)
+    // A row is one line you scroll sideways, so a long range doesn't make the page long. No script: the browser's own scrolling, snapping to each card.
+    const row = block.layout === 'row'
+    return section('collection', block.tone, `<div class="wrap">${head(block.heading, block.intro)}${pills}<div class="products${row ? ' products--row' : ''}"${row ? ` aria-label="${escapeHtml(block.heading || t.products)}" role="region" tabindex="0"` : ''}>${cards}</div></div>`, block.id)
   },
   form(block, { base, customer, error, language, pageSlug, query, sent }) {
     const name = String(block.name)
@@ -525,9 +544,14 @@ export function renderLayout(site: SiteRow, options: LayoutOptions) {
       return target ? `<a href="${escapeHtml(target)}">${escapeHtml(item.label)}</a>` : ''
     })
     .join('')
-  const accountLink = settings.accounts ? `<a class="site-account" href="${options.customer ? '/account' : '/login'}">${options.customer ? t.account : t.logIn}</a>` : ''
-  const cartLink = settings.cart ? `<a class="site-account" href="/cart">${t.cart}${options.cartCount ? ` (${options.cartCount})` : ''}</a>` : ''
-  const nav = links + cartLink + accountLink
+  // The boutique look shows the bag and the account as icons, as brand shops do. Their names stay for screen readers.
+  const quiet = style === 'boutique'
+  const accountName = options.customer ? t.account : t.logIn
+  const cartName = `${t.cart}${options.cartCount ? ` (${options.cartCount})` : ''}`
+  const accountLink = settings.accounts ? `<a${quiet ? ` aria-label="${escapeHtml(accountName)}"` : ''} class="site-account${quiet ? ' site-icon' : ''}" href="${options.customer ? '/account' : '/login'}">${quiet ? icons.person : accountName}</a>` : ''
+  const cartLink = settings.cart ? `<a${quiet ? ` aria-label="${escapeHtml(cartName)}"` : ''} class="site-account${quiet ? ' site-icon' : ''}" href="/cart">${quiet ? `${icons.bag}${options.cartCount ? `<span class="site-icon__count">${options.cartCount}</span>` : ''}` : cartName}</a>` : ''
+  const nav = quiet ? links : links + cartLink + accountLink
+  const iconLinks = quiet && (cartLink || accountLink) ? `<div class="site-icons">${accountLink}${cartLink}</div>` : ''
   const productsLink = (settings.nav ?? []).find((item) => /product|shop|สินค้า/i.test(`${item.href} ${item.label}`))?.href
   const tabs = settings.cart
     ? `<nav aria-label="${t.home}" class="tab-bar"><a href="/">${icons.home}<span>${t.home}</span></a><a href="${escapeHtml(link(fromMenu(productsLink ?? '/'), base) ?? '/')}">${icons.grid}<span>${t.products}</span></a><a href="/cart">${icons.bag}<span>${t.cart}${options.cartCount ? ` (${options.cartCount})` : ''}</span></a>${settings.accounts ? `<a href="${options.customer ? '/account' : '/login'}">${icons.person}<span>${options.customer ? t.account : t.logIn}</span></a>` : ''}</nav>`
@@ -556,7 +580,7 @@ ${customCss}
 ${options.head ?? ''}
 </head>
 <body class="${tabs ? 'has-tabs' : ''}" data-style="${style}" style="${vars.replaceAll("'", '&#39;')}">
-<header class="site-header"><div class="wrap site-header__inner"><a class="site-name" href="/">${escapeHtml(settings.name)}</a>${nav ? `<nav aria-label="Main">${nav}</nav>` : ''}${switcher}${headerButton}</div></header>
+<header class="site-header"><div class="wrap site-header__inner"><a class="site-name" href="/">${escapeHtml(settings.name)}</a>${nav ? `<nav aria-label="Main">${nav}</nav>` : ''}${switcher}${quiet ? '' : headerButton}${iconLinks}</div></header>
 <main>${options.main}</main>
 <footer class="site-footer"><div class="wrap"><div class="site-footer__grid"><div><p class="site-footer__name">${escapeHtml(settings.name)}</p>${settings.tagline ? `<p>${escapeHtml(settings.tagline)}</p>` : ''}${settings.footerText ? `<p class="pre-line">${escapeHtml(settings.footerText)}</p>` : ''}</div>${links ? `<nav aria-label="Footer">${links}</nav>` : ''}${settings.email || settings.phone || settings.address ? `<address>${settings.address ? `<p class="pre-line">${escapeHtml(settings.address)}</p>` : ''}${settings.phone ? `<a href="tel:${escapeHtml(settings.phone.replace(/[^\d+]/g, ''))}">${escapeHtml(settings.phone)}</a>` : ''}${settings.email ? `<a href="mailto:${escapeHtml(settings.email)}">${escapeHtml(settings.email)}</a>` : ''}</address>` : ''}</div><p class="site-credit">Made with <a href="${repository}">web-end</a>, free and open source.</p></div></footer>
 ${tabs}
@@ -573,9 +597,10 @@ export function renderPage(
   if (isCopyPage(page.blocks)) return renderCopy(site, page, page.blocks[0], options.canonical)
   const settings = JSON.parse(site.settings) as Settings
   const firstHero = page.blocks.findIndex((block) => block.type === 'hero')
+  const { style } = siteLook(settings)
   const blocks = page.blocks
     .map((block, index) => {
-      const shown = renderers[block.type]?.(block, { base: '', blockIndex: index, cart: Boolean(settings.cart), customer: options.customer, error: options.error, isMainHeading: index === firstHero, items: options.items, language: settings.language, pageSlug: page.slug, query: options.query, records: options.records, sent: options.sent }) ?? ''
+      const shown = renderers[block.type]?.(block, { base: '', blockIndex: index, cart: Boolean(settings.cart), customer: options.customer, error: options.error, isMainHeading: index === firstHero, items: options.items, language: settings.language, pageSlug: page.slug, query: options.query, records: options.records, sent: options.sent, style }) ?? ''
       // A section's anchor, for menu links such as /#services. Blocks that write their own id keep it.
       const anchored = typeof block.id === 'string' && /^[a-z0-9-]{1,40}$/.test(block.id) && !/^<section[^>]*\sid=/.test(shown) ? shown.replace('<section ', `<section id="${block.id}" `) : shown
       // Only the owner's preview passes these, to mark sections still in the main language.

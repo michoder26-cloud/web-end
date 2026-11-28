@@ -1,4 +1,4 @@
-export const siteStyles = ['studio', 'editorial', 'warm', 'bold', 'calm'] as const
+export const siteStyles = ['studio', 'editorial', 'warm', 'bold', 'calm', 'boutique'] as const
 
 const sans = "'Noto Sans Thai Variable', sans-serif"
 const serif = "'Noto Serif Thai Variable', serif"

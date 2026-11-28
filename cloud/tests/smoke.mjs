@@ -593,6 +593,22 @@ check(clothes.includes('Shirt') && !clothes.includes('>Candle<'), 'a category fi
 check(catalog.includes('Sold out') && !catalog.includes(`name="item" type="hidden" value="${goneItem}"`), 'sold out products cannot be added')
 check(!catalog.includes(`name="item" type="hidden" value="${shirt}"`) && catalog.includes(`href="/product/${shirt}">`), 'products with options send people to choose first')
 check(catalog.includes('class="tab-bar"') && catalog.includes('class="has-tabs"'), 'shops have a phone tab bar')
+
+// The boutique look: photo-name-price cards, a row that scrolls sideways, edge-to-edge tiles, and icons in the header
+check(!catalog.includes('site-icons') && catalog.includes('<p class="product__text">') && catalog.includes('class="site-account" href="/cart"'), 'other styles keep their full product cards and words in the header')
+const styleBefore = (await call('get_site')).data.settings.style
+await call('update_site', { style: 'boutique' })
+const tilesSaved = await call('save_page', { slug: 'boutique', title: 'Boutique', description: 'A page used to test the boutique look: edge to edge photo tiles and a row of product cards.', published: true, blocks: [{ type: 'hero', heading: 'New season' }, { type: 'gallery', layout: 'bleed', images: [{ imageUrl: 'https://example.test/a.jpg', imageAlt: 'Home things', caption: 'Home', href: '/catalog?category=Home#list', buttonLabel: 'Shop now' }, { imageUrl: 'https://example.test/b.jpg', imageAlt: 'Clothes', caption: 'Clothes <b>new</b>' }] }, { type: 'collection', collection: 'catalog', heading: 'New in', layout: 'row' }] })
+const boutique = await (await fetch(`${base}/boutique`)).text()
+check(!tilesSaved.isError && boutique.includes('data-style="boutique"') && boutique.includes('class="tiles tiles--2"') && boutique.includes('<a class="tile" href="/catalog?category=Home#list">') && boutique.includes('<span class="tile__button">Shop now</span>'), 'a bleed gallery shows photos edge to edge with the button on the photo', tilesSaved.text)
+check(boutique.includes('<figure class="tile">') && boutique.includes('Clothes &lt;b&gt;new') && !boutique.includes('<b>new'), 'a tile without a link is a plain photo, and its words are escaped')
+check(boutique.includes('class="products products--row" aria-label="New in" role="region" tabindex="0"'), 'a collection can be one row people scroll sideways, reachable by keyboard')
+check(boutique.includes('class="product product--quiet"') && !boutique.includes('<p class="product__text">') && !boutique.includes('action="/cart/add"') && boutique.includes(`href="/product/${shirt}"`), 'boutique cards show photo, name and price, and open the product page')
+check(boutique.includes('class="site-icons"') && boutique.includes('aria-label="Cart"') && boutique.includes('<svg') && !boutique.includes('button button--small'), 'the boutique header shows the bag as an icon with a name for screen readers')
+const badTile = await call('save_page', { slug: 'boutique', title: 'Boutique', description: 'A page used to test the boutique look: edge to edge photo tiles and a row of product cards.', published: true, blocks: [{ type: 'gallery', layout: 'bleed', images: [{ imageUrl: 'https://example.test/a.jpg', imageAlt: 'A', href: 'javascript:alert(1)' }] }] })
+check(badTile.isError, 'a tile link must be a safe address')
+await call('delete_page', { slug: 'boutique' })
+await call('update_site', { style: styleBefore ?? 'studio' })
 const productResponse = await fetch(`${base}/product/${shirt}`)
 const productBody = await productResponse.text()
 const sizeM = productBody.match(/value="(\d+)"><span>Size M/)?.[1] ?? productBody.match(/name="variant" required type="radio" value="(\d+)"><span>Size M/)?.[1]

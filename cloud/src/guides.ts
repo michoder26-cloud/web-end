@@ -87,7 +87,7 @@ Members, own and login prompts need update_site accounts true. Customers who log
 - Empty states matter: add one or two clearly labelled samples only if the owner agrees, and remove them before launch.`,
   design: `# Design
 - Read the patterns guide first: it gives the page order, look and menu for each kind of site.
-- Pick one style that suits the business: studio, editorial, warm, bold, or calm. Choose a distinctive accent colour, not a default blue, and use it only on buttons, links and at most one band.
+- Pick one style that suits the business: studio, editorial, warm, bold, calm, or boutique (brand and fashion shops: quiet small type, square corners, a slim header that stays on top, photo-name-price product cards). Choose a distinctive accent colour, not a default blue, and use it only on buttons, links and at most one band.
 - On a dark page, the accent must stand out from the background (3:1 at least), headings are off-white and body text a softer grey that still reaches 4.5:1.
 - Start the home page with what the visitor gets, not the company's name. Use one short heading, one supporting sentence and one main button.
 - Real photos do the most for trust. Ask for them early, use a hero with imageUrl and layout split or cover, and keep product photos the same shape and lighting. Never pass stock or AI images off as real work or real products.
@@ -111,7 +111,7 @@ Learned from the home pages of about 100 well-made sites of many kinds, measured
 ## What these blocks can't do, and the honest substitute
 Many sites use effects web-end can't build:
 - 3D and WebGL scenes, loaders and entry gates, scroll-pinned stories and text that appears as you scroll
-- autoplay or background video, marquees and carousels, tabs, bento grids
+- autoplay or background video, marquees and autoplay slideshows, tabs, bento grids
 - floating or tilted card collages, gradient-filled heading text, glows, cursor effects
 - a live chat box or search box in the hero
 
@@ -120,7 +120,8 @@ Leave them out and never fake them with an html block or with an image that look
 | Instead of | Use |
 |---|---|
 | Tabs or a bento grid | A features grid of 3 or 6 |
-| A carousel or marquee of cards | One gallery with captions |
+| A carousel or marquee of cards | A collection with layout row, which people swipe sideways, or one gallery with captions |
+| Big category photos with the label and button on them | A gallery with layout bleed, each image with caption, href and buttonLabel |
 | A showreel or moving demo | One strong still: a hero with cover, or a split |
 | A masonry wall | A gallery |
 | A logo wall | A gallery of the owner's confirmed client logos, a links row of names, or nothing |
@@ -363,15 +364,17 @@ Each kind gives the page order, then the look (style, colours, fonts and sizes),
 - Avoid: products below more than two story blocks, a gallery where people need to buy (use collection), prices the owner didn't give.
 
 ### Brand, fashion or product showcase
-1. hero (cover, one full-width photo, a label of 2 to 4 words, one button)
-2. gallery (2 large photos with short captions, such as the main categories)
-3. collection (products)
-4. split (the season or the story)
-5. collection or gallery (a second category)
-6. form (newsletter)
+Measured on Balenciaga, Off-White, Nike and Apple: photos fill 80 to 90 percent of the page, text is 10 to 16 px labels, and product cards show only a photo, a name and a price.
+1. hero (cover, one full-width photo of the product in use or worn, a heading of 2 to 4 words, one button)
+2. gallery with layout bleed (2 or 3 large photos edge to edge, one per main category, each with a caption, href to that category and buttonLabel such as "Shop now")
+3. collection with layout row ("New in", 6 to 12 items)
+4. gallery with layout bleed (one photo: the season or the story, with one button)
+5. collection with filters (the full range)
+6. form (newsletter, 1 field)
 
-- Look: white or light grey (#f5f5f7) with one dark band, black buttons or one brand accent. Style studio or bold. Uppercase labels at 12 to 14 px.
-- Avoid: paragraphs on the home page, stock photos in place of real products.
+- Look: style boutique. White or a warm off-white, black text, no accent band. A sans font for both headings and body, such as Inter or Manrope. No features, steps or faq on the home page: those go on the how-to-order page.
+- Photos: people wearing or using the product beat objects on white. Ask the owner for real photos before calling the site finished.
+- Avoid: paragraphs on the home page, headings over 6 words, stock photos in place of real products, more than one cta.
 
 ### Blog, magazine or recipe site
 1. hero (centered with the publication's name and one line, or split with the lead story)

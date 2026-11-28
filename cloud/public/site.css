@@ -3163,3 +3163,428 @@ body[data-style='editorial'] .hero--cover .button {
   color: #fff;
   border-bottom-color: #fff;
 }
+
+/* Boutique: the look of brand and fashion shops, measured on Balenciaga, Off-White, Nike and Apple.
+   Photos carry the page; words are small, quiet labels; corners are square; the header stays on top. */
+body[data-style='boutique'] {
+  --display: 'Inter Variable', 'Noto Sans Thai Variable', sans-serif;
+  --body: 'Inter Variable', 'Noto Sans Thai Variable', sans-serif;
+  --display-weight: 500;
+  --tracking: -0.01em;
+  --radius: 0;
+  --h1: clamp(30px, 4.2vw, 52px);
+  --section: clamp(48px, 6vw, 88px);
+  --card-pad: 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+body[data-style='boutique'] h2 {
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.25;
+}
+
+body[data-style='boutique'] h3 {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+body[data-style='boutique'] .section-head {
+  margin-bottom: clamp(20px, 3vw, 32px);
+}
+
+body[data-style='boutique'] .intro,
+body[data-style='boutique'] .lead {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+body[data-style='boutique'] .eyebrow {
+  margin-bottom: 12px;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+body[data-style='boutique'] .block--hero h1 {
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+/* The header: slim, on top of the page as you scroll, the name in the middle on wide screens. */
+body[data-style='boutique'] .site-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: color-mix(in srgb, var(--base-bg) 92%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+}
+
+body[data-style='boutique'] .site-header__inner {
+  width: 100%;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+body[data-style='boutique'] .site-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+html:lang(th) body[data-style='boutique'] .site-name {
+  letter-spacing: 0.04em;
+}
+
+body[data-style='boutique'] .site-header nav {
+  gap: 2px 24px;
+}
+
+body[data-style='boutique'] .site-header nav a {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html:lang(th) body[data-style='boutique'] .site-header nav a {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+@media (min-width: 900px) {
+  body[data-style='boutique'] .site-header__inner {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+  }
+
+  body[data-style='boutique'] .site-header nav {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  body[data-style='boutique'] .site-name {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  body[data-style='boutique'] .site-icons,
+  body[data-style='boutique'] .site-lang {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
+
+.site-icons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.site-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+.site-icon__count {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--base-ink);
+  color: var(--base-bg);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
+
+/* Buttons: square, small, quiet. */
+body[data-style='boutique'] .button {
+  min-height: 42px;
+  padding: 11px 22px;
+  border-radius: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+html:lang(th) body[data-style='boutique'] .button {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+body[data-style='boutique'] .hero--cover .button:not(.button--ghost) {
+  background: #fff;
+  color: #111;
+}
+
+body[data-style='boutique'] .hero--cover {
+  min-height: min(92vh, 900px);
+}
+
+body[data-style='boutique'] .hero__media::after {
+  background: linear-gradient(to top, rgb(0 0 0 / 55%), rgb(0 0 0 / 0%) 55%);
+}
+
+/* Product cards: portrait, nearly edge to edge, a name and a price. */
+body[data-style='boutique'] .products {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 28px 4px;
+}
+
+@media (max-width: 700px) {
+  body[data-style='boutique'] .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 3px;
+  }
+
+  .product--quiet .product__link h3,
+  .product--quiet .product-price {
+    margin-inline: 6px;
+    font-size: 13px;
+  }
+}
+
+body[data-style='boutique'] .product__image {
+  border-radius: 0;
+}
+
+body[data-style='boutique'] .product__image img {
+  aspect-ratio: 3 / 4;
+}
+
+.product--quiet .product__link h3 {
+  margin: 12px 10px 2px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.product--quiet .product-price {
+  gap: 8px;
+  margin: 0 10px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.product--quiet .product__link:hover h3 {
+  text-decoration: none;
+}
+
+body[data-style='boutique'] .product__badge {
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  border-radius: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body[data-style='boutique'] .filter-pills a {
+  border-radius: 0;
+  font-size: 13px;
+}
+
+/* A row of cards people scroll sideways. The browser's own scrolling, snapping card by card. */
+.products--row {
+  display: grid;
+  grid-auto-columns: minmax(220px, 26%);
+  grid-auto-flow: column;
+  grid-template-columns: none !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 14px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.products--row > * {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 700px) {
+  .products--row {
+    grid-auto-columns: 62%;
+  }
+}
+
+/* Where the browser can draw arrow buttons for a scrolling row (Chrome 135 and later), it does. */
+@supports selector(::scroll-button(right)) {
+  .products--row::scroll-button(left),
+  .products--row::scroll-button(right) {
+    width: 40px;
+    height: 40px;
+    margin: 12px 4px 0 0;
+    border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+    border-radius: 999px;
+    background: var(--bg);
+    color: var(--ink);
+    cursor: pointer;
+    font-size: 18px;
+  }
+
+  .products--row::scroll-button(left) {
+    content: '‹' / 'Back';
+  }
+
+  .products--row::scroll-button(right) {
+    content: '›' / 'More';
+  }
+
+  .products--row::scroll-button(*):disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+}
+
+/* Edge-to-edge photo tiles: the label and the button sit on the photo. */
+.tiles {
+  display: grid;
+  gap: 4px;
+}
+
+.tiles--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tiles--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  margin: 0;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: #fff;
+  text-decoration: none;
+}
+
+.tile img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.tiles--2 .tile img {
+  aspect-ratio: 4 / 5;
+}
+
+.tiles--3 .tile img {
+  aspect-ratio: 3 / 4;
+}
+
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 50%), rgb(0 0 0 / 0%) 45%);
+  pointer-events: none;
+}
+
+.tile__words {
+  position: absolute;
+  right: clamp(16px, 3vw, 32px);
+  bottom: clamp(18px, 3vw, 36px);
+  left: clamp(16px, 3vw, 32px);
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.tile__caption {
+  font-size: clamp(15px, 1.6vw, 20px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 30%);
+  text-transform: uppercase;
+}
+
+html:lang(th) .tile__caption {
+  letter-spacing: 0;
+}
+
+.tile__button {
+  padding: 10px 20px;
+  background: #fff;
+  color: #111;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+a.tile:hover .tile__button {
+  background: #111;
+  color: #fff;
+}
+
+a.tile:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+
+@media (max-width: 700px) {
+  .tiles--2,
+  .tiles--3 {
+    grid-template-columns: 1fr;
+  }
+
+  .tiles--2 .tile img,
+  .tiles--3 .tile img {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+/* Gentle motion: photos come up a little as they scroll into view, and grow a touch under the pointer.
+   Only where the browser supports scroll-linked animation, and never for people who asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .tile img {
+    transition: transform 0.6s ease;
+  }
+
+  a.tile:hover img {
+    transform: scale(1.03);
+  }
+
+  @supports (animation-timeline: view()) {
+    body[data-style='boutique'] main > .block:not(.block--hero) > .wrap,
+    body[data-style='boutique'] .tile,
+    body[data-style='boutique'] .product {
+      animation: rise-in linear both;
+      animation-range: entry 0% entry 40%;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

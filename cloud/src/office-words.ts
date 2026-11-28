@@ -937,6 +937,8 @@ const thLabels: Record<string, string> = {
   Rows: 'แถว',
   'Short description, shows the links as cards': 'คำอธิบายสั้นๆ ถ้าใส่ไว้ จะแสดงลิงก์เป็นการ์ด',
   'Show category filters': 'แสดงปุ่มกรองตามหมวดหมู่',
+  'Link, for edge-to-edge photos': 'ลิงก์ (สำหรับรูปเต็มขอบจอ)',
+  'Button on the photo': 'ปุ่มบนรูป',
   'Small line above': 'ข้อความเล็กด้านบน',
   'Starting value': 'ค่าเริ่มต้น',
   Steps: 'ขั้นตอน',
@@ -953,8 +955,11 @@ const thLabels: Record<string, string> = {
 
 const thOptions: Record<string, string> = {
   '': 'ค่าเริ่มต้น',
+  bleed: 'รูปใหญ่เต็มขอบจอ',
   boolean: 'ใช่หรือไม่ใช่',
   centered: 'จัดกึ่งกลาง',
+  grid: 'เรียงเป็นตาราง',
+  row: 'แถวเลื่อนด้านข้าง',
   checkbox: 'ช่องติ๊ก',
   cover: 'รูปเต็มพื้นหลัง',
   customer: 'ห้ามซ้ำต่อลูกค้าหนึ่งคน',

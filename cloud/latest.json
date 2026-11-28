@@ -1,4 +1,4 @@
 {
-  "version": "0.42.0",
-  "notes": "Ten new starter sites with a professional look, each laid out after the patterns of a well-made kind of site: business services, app launch, appointments, online shop, events, creator, classes, agency, portfolio and magazine. Each comes in English and Thai with CC0 photos, and the shop, booking, class and event features keep working. Any section can now carry an anchor for menu links, and a starter's own colours and fonts are kept."
+  "version": "0.43.0",
+  "notes": "A new boutique look for brand and fashion shops, measured on Balenciaga, Off-White, Nike and Apple: photos edge to edge with the label and button on the photo (gallery layout bleed), portrait product cards with only photo, name and price, rows of products people scroll sideways (collection layout row), small quiet type, a slim header that stays on top with icons for bag and account, and sections that fade in as you scroll. Claude now builds brand shops this way."
 }
