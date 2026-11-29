@@ -609,6 +609,19 @@ const badTile = await call('save_page', { slug: 'boutique', title: 'Boutique', d
 check(badTile.isError, 'a tile link must be a safe address')
 await call('delete_page', { slug: 'boutique' })
 await call('update_site', { style: styleBefore ?? 'studio' })
+
+// The atelier look: a display hero, a statement and an index of projects
+await call('update_site', { style: 'atelier' })
+const studioSaved = await call('save_page', { slug: 'studio', title: 'Studio', description: 'A page used to test the atelier look: a display hero, a large statement and an index of projects.', published: true, blocks: [{ type: 'hero', layout: 'display', eyebrow: 'Architecture', heading: 'Nord', text: 'Houses for quiet places.', imageUrl: 'https://example.test/house.jpg', imageAlt: 'A house' }, { type: 'statement', label: 'Studio', text: 'We draw <i>calm</i> buildings.', buttonLabel: 'About', buttonHref: '/about' }, { type: 'index', heading: 'Selected work', items: [{ title: 'Lake house', kind: 'Residential', year: '2026', href: '/catalog', imageUrl: 'https://example.test/lake.jpg' }, { title: 'Barn <b>two</b>', kind: 'Renovation', year: '2025' }] }] })
+const studio = await (await fetch(`${base}/studio`)).text()
+check(!studioSaved.isError && studio.includes('data-style="atelier"') && studio.includes('hero--display') && studio.includes('<div class="hero__wide"><img') && !studio.includes('hero__image'), 'a display hero sets the heading large with the photo full width under it', studioSaved.text)
+check(studio.includes('class="wrap statement"><p class="eyebrow">Studio</p>') && studio.includes('We draw &lt;i&gt;calm&lt;/i&gt; buildings.') && studio.includes('<a class="button" href="/about">About</a>'), 'a statement shows one large sentence with its label, safely')
+check(studio.includes('<a class="index__row" href="/catalog"><span class="index__no">01</span><span class="index__title">Lake house</span><span class="index__kind">Residential</span><span class="index__year">2026</span><span class="index__photo"><img') && studio.includes('<div class="index__row"><span class="index__no">02</span><span class="index__title">Barn &lt;b&gt;two&lt;/b&gt;</span>'), 'an index lists projects as numbered rows, linked when they have a page')
+check((await call('save_page', { slug: 'studio', title: 'Studio', description: 'A page used to test the atelier look: a display hero, a large statement and an index of projects.', published: true, blocks: [{ type: 'index', items: [{ title: 'Bad', href: 'javascript:alert(1)' }] }] })).isError, 'an index link must be a safe address')
+const studioForm = await (await fetch(`${owner}/page/studio`)).text()
+check(studioForm.includes('Large sentence') && studioForm.includes('Project list') && studioForm.includes('>display<'), 'the back office can edit the statement, the project list and the display layout', '')
+await call('delete_page', { slug: 'studio' })
+await call('update_site', { style: styleBefore ?? 'studio' })
 const productResponse = await fetch(`${base}/product/${shirt}`)
 const productBody = await productResponse.text()
 const sizeM = productBody.match(/value="(\d+)"><span>Size M/)?.[1] ?? productBody.match(/name="variant" required type="radio" value="(\d+)"><span>Size M/)?.[1]

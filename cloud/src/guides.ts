@@ -87,7 +87,7 @@ Members, own and login prompts need update_site accounts true. Customers who log
 - Empty states matter: add one or two clearly labelled samples only if the owner agrees, and remove them before launch.`,
   design: `# Design
 - Read the patterns guide first: it gives the page order, look and menu for each kind of site.
-- Pick one style that suits the business: studio, editorial, warm, bold, calm, or boutique (brand and fashion shops: quiet small type, square corners, a slim header that stays on top, photo-name-price product cards). Choose a distinctive accent colour, not a default blue, and use it only on buttons, links and at most one band.
+- Pick one style that suits the business: studio, editorial, warm, bold, calm, atelier (studios, architects, photographers and portfolios: one font in one weight, a very large heading, tiny capital labels, thin lines in place of cards, pages that run edge to edge), or boutique (brand and fashion shops: quiet small type, square corners, a slim header that stays on top, photo-name-price product cards). Choose a distinctive accent colour, not a default blue, and use it only on buttons, links and at most one band.
 - On a dark page, the accent must stand out from the background (3:1 at least), headings are off-white and body text a softer grey that still reaches 4.5:1.
 - Start the home page with what the visitor gets, not the company's name. Use one short heading, one supporting sentence and one main button.
 - Real photos do the most for trust. Ask for them early, use a hero with imageUrl and layout split or cover, and keep product photos the same shape and lighting. Never pass stock or AI images off as real work or real products.
@@ -399,30 +399,35 @@ Measured on Balenciaga, Off-White, Nike and Apple: photos fill 80 to 90 percent 
 8. cta (dark, the studio's email as the button)
 9. form (name, email, budget, message)
 
-- Look: type is the design. One oversized heading (56 to 96 px), everything else small. A white page with black text where the work supplies the colour, or a black page with one accent. Style studio or bold. Space Grotesk or Bricolage Grotesque headings, Inter body. Tight heading letter-spacing (-0.02em) through customCss.
+- Look: type is the design. One oversized heading, everything else small. A white page with black text where the work supplies the colour, or a black page with one accent. Style atelier, or bold for a louder studio.
 - Menu: Work, Services, About, Contact. Header button: "Let's talk".
 - Avoid: a hero with only the studio's name, logos of clients they never had, long service paragraphs (keep each under 30 words).
 
 ### Portfolio or personal site
-1. hero (centered, no image; the person's name and role, one sentence; buttons "See work" and "Email me"), or split with a portrait
-2. gallery (6 to 12 projects, captioned "Project, type"), or 3 to 5 split blocks when each needs a sentence
-3. text (about, 60 to 120 words)
+1. hero (layout display, no image or one portrait; the person's name as the heading in 1 to 3 words, the role as the small line above, one sentence; buttons "See work" and "Email me")
+2. statement (label "About"; who they work for and what they make, 15 to 30 words)
+3. index (6 to 12 projects: name, kind, year, a photo each, a link when the project has its own page)
 4. links row (clients or press)
 5. cta (the email as the heading)
 
-- Look: one background for the whole page (near-black #141414 or a warm off-white). The name is huge (64 to 120 px, weight 300 to 400). Style editorial (Fraunces with Inter) or studio (Manrope or Space Grotesk).
-- Menu: Work, About, Contact. Header button: "Email".
+- Look: style atelier, one background for the whole page (near-black #141414 or a warm off-white such as #f4f1ec), accent the same as the text colour.
+- Menu: Work, About, Contact. No header button.
 - Avoid: an intro animation, dozens of tiny uncaptioned pictures, hiding the email.
 
-### Creative studio (design, motion, brand)
-1. hero (centered, a statement of 5 to 12 words, at most one quiet button)
-2. gallery (8 to 24 pieces, captioned "Client, project")
-3. features used as a project list (the name and one line on what was made)
-4. links (clients or press)
-5. info (Email, Instagram, City, New business)
+### Creative studio, architect or photographer
+Measured on Büro, Refokus, Dennis Snellenberg, Unseen, Obys and Bureau Cool: one font in one weight; body text of 11 to 18 px against a heading of 72 to 340 px; labels in capitals of 10 to 12 px; two neutral colours and at most one accent; thin lines, no cards; outer margins of 18 to 56 px; slow, soft motion.
+1. hero (layout display, the studio's name in 1 to 3 words as the heading, a label above such as "Architecture · Vienna", one sentence, one full-width photo of the best project; or layout cover with the same words)
+2. statement (label "Studio"; what they believe, 15 to 30 words; one quiet button "About")
+3. index (label "Selected work"; 5 to 10 projects with name, kind, year and a photo)
+4. gallery (3 or 6 photos, each captioned "Project, place")
+5. features (3 or 4 services, each with one line; the heading is the label "Services")
+6. info (Email, Phone, Address, New business)
+7. cta (dark; "Tell us about your project" and the email as the button)
 
-- Look: a neutral page (white, light grey, cream) with black text; every block plain, one dark block at most. Style studio or editorial.
-- Avoid: adding pricing, steps or FAQ, which studios don't show.
+- Look: style atelier. A neutral page (white, #f4f1ec, or near-black #111) with the text in the opposite neutral; set the accent to the text colour so nothing is coloured except the photos.
+- Photos: large, sharp and the owner's own. Ask for them first; this look has nothing to hide a weak photo behind.
+- Menu: Work, Studio, Contact. No header button.
+- Avoid: pricing, steps or FAQ, which studios don't show; headings longer than 3 words in a display hero; more than one cta.
 
 ### Health and fitness
 1. hero (split, one bright band, an offer heading, one button)

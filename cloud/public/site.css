@@ -3254,6 +3254,20 @@ html:lang(th) body[data-style='boutique'] .site-header nav a {
   letter-spacing: 0;
 }
 
+/* On a phone the menu gets its own line under the name and scrolls sideways, so no link is cut off. */
+@media (max-width: 700px) {
+  body[data-style='boutique'] .site-header nav {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  body[data-style='boutique'] .site-header nav a {
+    flex: none;
+  }
+}
+
 @media (min-width: 900px) {
   body[data-style='boutique'] .site-header__inner {
     display: grid;
@@ -3585,6 +3599,502 @@ a.tile:focus-visible {
 
   to {
     opacity: 1;
+    transform: none;
+  }
+}
+
+/* Display hero: the heading very large across the page, the photo full width under it. */
+.hero--display {
+  padding-bottom: 0;
+}
+
+.hero--display .hero__copy {
+  max-width: none;
+}
+
+.hero--display h1 {
+  font-size: clamp(52px, 12vw, 200px);
+  line-height: 0.95;
+}
+
+.hero__wide {
+  overflow: hidden;
+  margin-top: clamp(32px, 5vw, 72px);
+}
+
+.hero__wide img {
+  width: 100%;
+  height: min(86vh, 900px);
+  object-fit: cover;
+}
+
+@media (min-width: 900px) {
+  .hero--display .eyebrow,
+  .hero--display .lead,
+  .hero--display .hero__copy > .button,
+  .hero--display .hero__actions {
+    margin-left: calc(100% / 3);
+  }
+}
+
+/* Statement: one sentence set large, a small label beside it. */
+.statement {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px;
+}
+
+.statement__text {
+  margin-bottom: 28px;
+  font-family: var(--display);
+  font-size: clamp(26px, 3.6vw, 56px);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking);
+  line-height: 1.1;
+}
+
+html:lang(th) .statement__text {
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+/* Index: projects as full-width rows, the photo beside a row under the pointer. */
+.index {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.index__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4ch minmax(0, 2fr) minmax(0, 1fr) 6ch;
+  gap: 20px;
+  align-items: baseline;
+  padding: 22px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+  text-decoration: none;
+}
+
+.index__title {
+  font-family: var(--display);
+  font-size: clamp(24px, 3.4vw, 52px);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--tracking);
+  line-height: 1.05;
+}
+
+html:lang(th) .index__title {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+.index__no,
+.index__kind,
+.index__year {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+  text-transform: uppercase;
+}
+
+.index__year {
+  text-align: right;
+}
+
+.index__photo {
+  position: absolute;
+  top: 50%;
+  right: 14%;
+  z-index: 2;
+  width: min(24vw, 340px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.96);
+}
+
+.index__photo img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+.index__row:hover .index__photo,
+.index__row:focus-visible .index__photo {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .index__photo,
+  .index__title {
+    transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  a.index__row:hover .index__title {
+    transform: translateX(14px);
+  }
+}
+
+@media (max-width: 700px), (hover: none) {
+  .statement {
+    grid-template-columns: 1fr;
+  }
+
+  .index__row {
+    grid-template-columns: 4ch minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+
+  .index__kind,
+  .index__year {
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .index__photo {
+    position: static;
+    order: -1;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin-bottom: 12px;
+    opacity: 1;
+    transform: none;
+  }
+
+  .index__photo img {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* Atelier: the look of studio and portfolio sites, measured on Büro, Refokus, Dennis Snellenberg, Unseen, Obys,
+   Bureau Cool and others (docs/research/senior-design-spec.md). One font in one weight, a very large heading,
+   tiny capital labels, thin lines in place of cards, pages that run edge to edge, and slow, soft motion. */
+body[data-style='atelier'] {
+  --display: 'Inter Variable', 'Noto Sans Thai Variable', sans-serif;
+  --body: 'Inter Variable', 'Noto Sans Thai Variable', sans-serif;
+  --display-weight: 420;
+  --tracking: -0.045em;
+  --radius: 0;
+  --h1: clamp(44px, 9vw, 150px);
+  --section: clamp(72px, 11vw, 176px);
+  --card-pad: 0;
+  --edge: clamp(16px, 2.5vw, 40px);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --line: color-mix(in srgb, currentColor 16%, transparent);
+  font-size: 16px;
+  font-weight: 420;
+  line-height: 1.5;
+}
+
+body[data-style='atelier'] .wrap {
+  width: 100%;
+  padding: 0 var(--edge);
+}
+
+body[data-style='atelier'] .block h1:not(:lang(th)) {
+  line-height: 0.95;
+}
+
+body[data-style='atelier'] .block h2 {
+  font-size: clamp(28px, 3.4vw, 52px);
+  line-height: 1.05;
+}
+
+body[data-style='atelier'] .block h3 {
+  font-size: clamp(20px, 1.6vw, 24px);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+body[data-style='atelier'] .block p {
+  max-width: 46ch;
+}
+
+/* Labels: section headings and the small line above are tiny capitals. The large type is the content itself. */
+body[data-style='atelier'] .section-head h2,
+body[data-style='atelier'] .eyebrow,
+body[data-style='atelier'] .gallery figcaption {
+  color: inherit;
+  font-family: var(--body);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  opacity: 0.72;
+  text-transform: uppercase;
+}
+
+html:lang(th) body[data-style='atelier'] .section-head h2,
+html:lang(th) body[data-style='atelier'] .eyebrow {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+body[data-style='atelier'] .section-head {
+  margin-bottom: 28px;
+}
+
+body[data-style='atelier'] .intro,
+body[data-style='atelier'] .lead {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Sections: a thin line on top, the label under it, then air. */
+body[data-style='atelier'] .block:not(.block--hero) {
+  padding: 0 0 var(--section);
+}
+
+body[data-style='atelier'] .block:not(.block--hero):not(.block--bleed) > .wrap {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+body[data-style='atelier'] .block.tone-tint:not(.block--hero),
+body[data-style='atelier'] .block.tone-dark:not(.block--hero) {
+  padding-top: clamp(40px, 6vw, 88px);
+}
+
+@media (min-width: 900px) {
+  /* The uneven grid: the label in the first third, the content from the fifth of twelve columns. */
+  body[data-style='atelier'] .block--features > .wrap,
+  body[data-style='atelier'] .block--steps > .wrap,
+  body[data-style='atelier'] .block--stats > .wrap,
+  body[data-style='atelier'] .block--testimonials > .wrap,
+  body[data-style='atelier'] .block--links > .wrap,
+  body[data-style='atelier'] .block--pricing > .wrap {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  body[data-style='atelier'] .block > .wrap > .section-head {
+    grid-column: 1 / span 4;
+  }
+
+  body[data-style='atelier'] .block--features > .wrap > :not(.section-head),
+  body[data-style='atelier'] .block--steps > .wrap > :not(.section-head),
+  body[data-style='atelier'] .block--stats > .wrap > :not(.section-head),
+  body[data-style='atelier'] .block--testimonials > .wrap > :not(.section-head),
+  body[data-style='atelier'] .block--links > .wrap > :not(.section-head),
+  body[data-style='atelier'] .block--pricing > .wrap > :not(.section-head) {
+    grid-column: 5 / -1;
+  }
+}
+
+body[data-style='atelier'] .card {
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+body[data-style='atelier'] .grid {
+  gap: 40px 20px;
+}
+
+/* Buttons: an outlined pill that fills on hover. */
+body[data-style='atelier'] .button {
+  min-height: 0;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 450;
+}
+
+body[data-style='atelier'] .button:hover {
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+  color: var(--bg);
+  opacity: 1;
+}
+
+body[data-style='atelier'] .hero--cover .button {
+  color: #fff;
+}
+
+body[data-style='atelier'] .hero--cover .button:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #fff;
+  color: #111;
+}
+
+/* Photos: square corners, 4:5 tiles on a 20px gap. */
+body[data-style='atelier'] .gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 40px 20px;
+}
+
+body[data-style='atelier'] .gallery figure,
+body[data-style='atelier'] .split__image {
+  overflow: hidden;
+}
+
+body[data-style='atelier'] .gallery img {
+  aspect-ratio: 4 / 5;
+}
+
+body[data-style='atelier'] .gallery figcaption {
+  margin-top: 12px;
+}
+
+/* The header lies over the top of the page and takes the opposite colour of whatever is under it. */
+body[data-style='atelier'] .site-header {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 40;
+  border: 0;
+  color: #fff;
+  mix-blend-mode: difference;
+}
+
+body[data-style='atelier'] .site-header__inner {
+  padding: 22px var(--edge);
+}
+
+body[data-style='atelier'] .site-name {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+body[data-style='atelier'] .site-header nav {
+  gap: 2px 28px;
+}
+
+body[data-style='atelier'] .site-header nav a {
+  padding: 2px 0;
+  font-size: 14px;
+}
+
+body[data-style='atelier'] .site-header .button {
+  padding: 8px 16px;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: inherit;
+}
+
+body[data-style='atelier'] .site-header .button:hover {
+  background: #fff;
+  color: #000;
+}
+
+body[data-style='atelier'] main {
+  padding-top: 84px;
+}
+
+body[data-style='atelier'] main > .hero--cover:first-child {
+  min-height: 100vh;
+  margin-top: -84px;
+}
+
+body[data-style='atelier'] .hero__media::after {
+  background: linear-gradient(to top, rgb(0 0 0 / 55%), rgb(0 0 0 / 0%) 60%);
+}
+
+body[data-style='atelier'] .hero--display {
+  padding-top: clamp(24px, 4vw, 64px);
+}
+
+body[data-style='atelier'] .hero--display h1:not(:lang(th)) {
+  margin-bottom: clamp(24px, 4vw, 56px);
+  font-size: clamp(44px, 13vw, 220px);
+  letter-spacing: -0.06em;
+}
+
+body[data-style='atelier'] .block--cta h2 {
+  font-size: clamp(34px, 6vw, 96px);
+}
+
+@media (max-width: 700px) {
+  body[data-style='atelier'] .site-header nav {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  body[data-style='atelier'] .site-header nav a {
+    flex: none;
+  }
+
+  body[data-style='atelier'] main {
+    padding-top: 104px;
+  }
+
+  body[data-style='atelier'] main > .hero--cover:first-child {
+    margin-top: -104px;
+  }
+
+  body[data-style='atelier'] .hero--display h1:not(:lang(th)) {
+    font-size: clamp(44px, 18vw, 88px);
+  }
+}
+
+/* Motion: slow and soft. Links draw their line, the heading rises when the page opens,
+   sections rise and photos settle as they scroll into view. Off for people who asked for less motion. */
+body[data-style='atelier'] .site-header nav a,
+body[data-style='atelier'] .link-row a {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px;
+  text-decoration: none;
+}
+
+body[data-style='atelier'] .site-header nav a:hover,
+body[data-style='atelier'] .link-row a:hover {
+  background-size: 100% 1px;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body[data-style='atelier'] .site-header nav a,
+  body[data-style='atelier'] .link-row a {
+    transition: background-size 0.6s var(--ease);
+  }
+
+  body[data-style='atelier'] .button {
+    transition: background 0.5s var(--ease), color 0.5s var(--ease);
+  }
+
+  body[data-style='atelier'] .block--hero h1 {
+    animation: rise-in 1.1s var(--ease) both;
+  }
+
+  body[data-style='atelier'] .block--hero .lead,
+  body[data-style='atelier'] .block--hero .button {
+    animation: rise-in 1.1s 0.15s var(--ease) both;
+  }
+
+  @supports (animation-timeline: view()) {
+    body[data-style='atelier'] main > .block:not(.block--hero) > .wrap,
+    body[data-style='atelier'] .tile,
+    body[data-style='atelier'] .index li {
+      animation: rise-in linear both;
+      animation-range: entry 0% entry 45%;
+      animation-timeline: view();
+    }
+
+    body[data-style='atelier'] .hero__wide img,
+    body[data-style='atelier'] .split__image img,
+    body[data-style='atelier'] .gallery img {
+      animation: settle linear both;
+      animation-range: entry 0% cover 45%;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.08);
+  }
+
+  to {
     transform: none;
   }
 }

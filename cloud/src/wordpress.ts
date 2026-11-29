@@ -103,6 +103,10 @@ function pageHtml(page: PageRow, items: ItemRow[], link: ReturnType<typeof addre
         return [block.eyebrow ? `<p><strong>${e(block.eyebrow)}</strong></p>` : '', h2(block.heading), paragraphs(block.text), button(block.buttonLabel, block.buttonHref), img(block.imageUrl, block.imageAlt)].join('\n')
       case 'text':
         return [h2(block.heading), paragraphs(block.body)].join('\n')
+      case 'statement':
+        return [block.label ? `<p><strong>${e(block.label)}</strong></p>` : '', paragraphs(block.text), button(block.buttonLabel, block.buttonHref)].join('\n')
+      case 'index':
+        return [h2(block.heading), paragraphs(block.intro), `<ul>${(block.items ?? []).map((item: any) => `<li>${e(item.title)}${item.kind ? `, ${e(item.kind)}` : ''}${item.year ? `, ${e(item.year)}` : ''}</li>`).join('')}</ul>`].join('\n')
       case 'split':
         return [h2(block.heading), paragraphs(block.body), img(block.imageUrl, block.imageAlt), button(block.buttonLabel, block.buttonHref)].join('\n')
       case 'features':

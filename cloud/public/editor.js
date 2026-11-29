@@ -75,13 +75,13 @@
         delivery: 'Delivery', savedTick: 'Saved ✓', noPay: 'No way to pay is on yet, so customers can’t order.', openTable: 'Open the full table',
         published: 'Published. The live site looks like this now.', openLive: 'Open the site', problemsT: 'Before you publish, have a look at these', publishAnyway: 'Publish anyway', fixFirst: 'Go back and fix', waiting: (n) => `${n} change${n === 1 ? '' : 's'} waiting to go live`, upToDate: 'The live site matches your edits',
       }
-  const NAMES_TH = { hero: 'หัวเว็บ', text: 'ข้อความ', split: 'ข้อความคู่รูป', features: 'จุดเด่น', steps: 'ขั้นตอน', stats: 'ตัวเลข', pricing: 'ราคา', testimonials: 'คำชมจากลูกค้า', team: 'ทีมงาน', gallery: 'แกลเลอรี', info: 'ข้อมูล เช่น เวลาเปิด', faq: 'คำถามที่พบบ่อย', links: 'ลิงก์', cta: 'แถบเชิญชวน', form: 'ฟอร์ม', collection: 'สินค้าหรือรายการ', records: 'ข้อมูลจากตาราง', table: 'ตาราง', 'record-form': 'ฟอร์มเพิ่มข้อมูล', record: 'แก้ข้อมูลของตัวเอง', html: 'โค้ดเอง' }
-  const DESC_TH = { hero: 'หัวข้อใหญ่ รูป และปุ่ม', text: 'ย่อหน้าข้อความ', split: 'รูปด้านหนึ่ง ข้อความอีกด้าน', features: 'การ์ดหลายช่อง', steps: 'ลำดับ 1 2 3', stats: 'ตัวเลขเด่น', pricing: 'แพ็กเกจและราคา', testimonials: 'คำพูดจริงของลูกค้า', team: 'รูปและชื่อคนในทีม', gallery: 'รูปหลายรูป', info: 'เวลาเปิด ที่อยู่ เบอร์โทร', faq: 'คำถามกับคำตอบ', links: 'ลิงก์ไปหน้าอื่น', cta: 'ข้อความเด่นกับปุ่ม', form: 'ติดต่อ จองคิว สมัคร' }
-  const DESC_EN = { hero: 'Big heading, photo and button', text: 'Paragraphs of text', split: 'Photo beside text', features: 'Cards in a row', steps: 'Numbered steps', stats: 'Key numbers', pricing: 'Plans and prices', testimonials: 'Real customer quotes', team: 'People with photos', gallery: 'A set of photos', info: 'Hours, address, phone', faq: 'Questions and answers', links: 'Links to other pages', cta: 'A strong line and a button', form: 'Contact, booking, sign-up' }
+  const NAMES_TH = { statement: 'ประโยคเด่น', index: 'รายการผลงาน', hero: 'หัวเว็บ', text: 'ข้อความ', split: 'ข้อความคู่รูป', features: 'จุดเด่น', steps: 'ขั้นตอน', stats: 'ตัวเลข', pricing: 'ราคา', testimonials: 'คำชมจากลูกค้า', team: 'ทีมงาน', gallery: 'แกลเลอรี', info: 'ข้อมูล เช่น เวลาเปิด', faq: 'คำถามที่พบบ่อย', links: 'ลิงก์', cta: 'แถบเชิญชวน', form: 'ฟอร์ม', collection: 'สินค้าหรือรายการ', records: 'ข้อมูลจากตาราง', table: 'ตาราง', 'record-form': 'ฟอร์มเพิ่มข้อมูล', record: 'แก้ข้อมูลของตัวเอง', html: 'โค้ดเอง' }
+  const DESC_TH = { statement: 'ประโยคเดียวตัวใหญ่', index: 'ผลงานเป็นแถวเต็มจอ', hero: 'หัวข้อใหญ่ รูป และปุ่ม', text: 'ย่อหน้าข้อความ', split: 'รูปด้านหนึ่ง ข้อความอีกด้าน', features: 'การ์ดหลายช่อง', steps: 'ลำดับ 1 2 3', stats: 'ตัวเลขเด่น', pricing: 'แพ็กเกจและราคา', testimonials: 'คำพูดจริงของลูกค้า', team: 'รูปและชื่อคนในทีม', gallery: 'รูปหลายรูป', info: 'เวลาเปิด ที่อยู่ เบอร์โทร', faq: 'คำถามกับคำตอบ', links: 'ลิงก์ไปหน้าอื่น', cta: 'ข้อความเด่นกับปุ่ม', form: 'ติดต่อ จองคิว สมัคร' }
+  const DESC_EN = { statement: 'One sentence set large', index: 'Projects as full-width rows', hero: 'Big heading, photo and button', text: 'Paragraphs of text', split: 'Photo beside text', features: 'Cards in a row', steps: 'Numbered steps', stats: 'Key numbers', pricing: 'Plans and prices', testimonials: 'Real customer quotes', team: 'People with photos', gallery: 'A set of photos', info: 'Hours, address, phone', faq: 'Questions and answers', links: 'Links to other pages', cta: 'A strong line and a button', form: 'Contact, booking, sign-up' }
   const nameOf = (type) => (TH ? NAMES_TH[type] : data.catalog[type]?.label) || type
   // The sections the editor shows as the site does and edits in place. The rest can be moved and set up, but not typed into.
-  const INLINE = ['hero', 'text', 'split', 'features', 'steps', 'stats', 'pricing', 'testimonials', 'team', 'gallery', 'info', 'faq', 'links', 'cta']
-  const LIBRARY = ['hero', 'split', 'features', 'gallery', 'info', 'pricing', 'testimonials', 'faq', 'steps', 'stats', 'team', 'text', 'cta', 'links', 'form']
+  const INLINE = ['hero', 'text', 'split', 'features', 'steps', 'stats', 'pricing', 'testimonials', 'team', 'gallery', 'info', 'faq', 'links', 'cta', 'statement', 'index']
+  const LIBRARY = ['hero', 'statement', 'index', 'split', 'features', 'gallery', 'info', 'pricing', 'testimonials', 'faq', 'steps', 'stats', 'team', 'text', 'cta', 'links', 'form']
   // New items for each list, and the field that holds an item's link, if any.
   const LISTS = {
     features: ['items', () => ({ title: TH ? 'หัวข้อใหม่' : 'New item', text: TH ? 'รายละเอียดสั้น ๆ' : 'A short description' })],
@@ -94,9 +94,12 @@
     info: ['items', () => ({ label: TH ? 'หัวข้อ' : 'Label', value: TH ? 'ข้อมูล' : 'Value' })],
     faq: ['items', () => ({ question: TH ? 'คำถาม' : 'Question', answer: TH ? 'คำตอบ' : 'Answer' })],
     links: ['items', () => ({ label: TH ? 'ลิงก์ใหม่' : 'New link', href: '/' }), 'href'],
+    index: ['items', () => ({ title: TH ? 'ชื่อผลงาน' : 'Project name', kind: TH ? 'ประเภท' : 'Kind', year: String(new Date().getFullYear()) }), 'href'],
   }
   const STARTS = {
     hero: { type: 'hero', eyebrow: TH ? 'คำโปรยสั้น ๆ' : 'A short line', heading: TH ? 'หัวข้อหลัก' : 'Your main heading', text: TH ? 'อธิบายสั้น ๆ ว่าคุณทำอะไร' : 'Say in a sentence what you do.', buttonLabel: TH ? 'ติดต่อเรา' : 'Contact us', buttonHref: '#contact' },
+    statement: { type: 'statement', label: TH ? 'เกี่ยวกับเรา' : 'About', text: TH ? 'ประโยคเดียวที่บอกว่าคุณทำอะไร' : 'One sentence that says what you do and for whom.' },
+    index: { type: 'index', heading: TH ? 'ผลงาน' : 'Selected work', items: [1, 2, 3].map(() => LISTS.index[1]()) },
     text: { type: 'text', heading: TH ? 'หัวข้อ' : 'Heading', body: TH ? 'พิมพ์ข้อความของคุณที่นี่' : 'Write your text here.' },
     split: { type: 'split', heading: TH ? 'เรื่องราวของเรา' : 'Our story', body: TH ? 'เล่าที่มาของร้านด้วยคำของคุณเอง' : 'Tell your story in your own words.', imageUrl: 'https://', imageAlt: TH ? 'รูป' : 'Photo' },
     features: { type: 'features', heading: TH ? 'สิ่งที่เรามีให้' : 'What we offer', items: [1, 2, 3].map(() => LISTS.features[1]()) },
@@ -261,9 +264,13 @@
     hero(b, first) {
       const layout = goodImage(b.imageUrl) ? b.layout || 'split' : b.layout === 'centered' ? 'centered' : 'plain'
       const copy = h('div', { class: 'hero__copy' }, f('p', 'eyebrow', b, 'eyebrow'), f(first ? 'h1' : 'h2', '', b, 'heading'), f('p', 'lead', b, 'text', { multi: true }), btn(b))
-      const image = photo(b, 'imageUrl', 'imageAlt', layout === 'cover' ? 'hero__media' : 'hero__image')
+      const display = b.layout === 'display'
+      const image = photo(b, 'imageUrl', 'imageAlt', display ? 'hero__wide' : layout === 'cover' ? 'hero__media' : 'hero__image')
+      if (display) return h('section', { class: `block block--hero hero--display tone-${b.tone || 'plain'}` }, h('div', { class: 'wrap hero' }, copy), image)
       return h('section', { class: `block block--hero hero--${layout} tone-${b.tone || 'plain'}` }, layout === 'cover' ? image : null, h('div', { class: 'wrap hero' }, copy, layout === 'cover' ? null : image))
     },
+    statement: (b) => sec('statement', b.tone, h('div', { class: 'wrap statement' }, f('p', 'eyebrow', b, 'label'), h('div', {}, f('p', 'statement__text', b, 'text', { multi: true }), btn(b)))),
+    index: (b) => sec('index', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p, i) => h('div', { class: 'index__row' }, h('span', { class: 'index__no', text: String(i + 1).padStart(2, '0') }), f('span', 'index__title', b, `${p}.title`), f('span', 'index__kind', b, `${p}.kind`), f('span', 'index__year', b, `${p}.year`)), h('div', { class: 'index' })))),
     text: (b) => sec('text', b.tone, h('div', { class: 'wrap prose' }, f('h2', '', b, 'heading'), f('div', 'pre-line ed-paras', b, 'body', { multi: true }))),
     split: (b) => sec('split', b.tone, h('div', { class: `wrap split split--image-${b.imageSide === 'left' ? 'left' : 'right'}` }, h('div', { class: 'split__copy' }, f('h2', '', b, 'heading'), f('div', 'pre-line ed-paras', b, 'body', { multi: true }), btn(b)), photo(b, 'imageUrl', 'imageAlt', 'split__image'))),
     features: (b) => sec('features', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('article', { class: 'card' }, f('h3', '', b, `${p}.title`), f('p', 'pre-line', b, `${p}.text`, { multi: true })), h('div', { class: 'grid features' })))),
@@ -272,7 +279,11 @@
     pricing: (b) => sec('pricing', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('article', { class: `card plan${item.highlighted ? ' plan--highlighted' : ''}` }, f('h3', '', b, `${p}.name`), f('p', 'plan__price', b, `${p}.price`), f('p', 'plan__note', b, `${p}.note`), f('div', 'pre-line ed-lines', b, `${p}.features`, { multi: true }), f('span', 'button', b, `${p}.buttonLabel`)), h('div', { class: 'grid pricing' })))),
     testimonials: (b) => sec('testimonials', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('figure', { class: 'card quote' }, f('blockquote', '', b, `${p}.quote`, { multi: true }), h('figcaption', {}, f('strong', '', b, `${p}.name`), f('span', '', b, `${p}.role`))), h('div', { class: 'grid testimonials' })))),
     team: (b) => sec('team', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('article', {}, photo(b, `${p}.imageUrl`, `${p}.name`, 'team__photo'), f('h3', '', b, `${p}.name`), f('p', 'team__role', b, `${p}.role`), f('p', 'pre-line', b, `${p}.text`, { multi: true })), h('div', { class: 'grid team' })))),
-    gallery: (b) => sec('gallery', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('figure', {}, photo(b, `${p}.imageUrl`, `${p}.imageAlt`), f('figcaption', '', b, `${p}.caption`)), h('div', { class: 'gallery' })))),
+    // Edge-to-edge tiles look as visitors see them: the caption and the button sit on the photo.
+    gallery: (b) =>
+      b.layout === 'bleed'
+        ? sec('gallery block--bleed', b.tone, h('div', { class: 'wrap' }, headOf(b)), list(b, (item, p) => h('figure', { class: 'tile' }, photo(b, `${p}.imageUrl`, `${p}.imageAlt`), h('span', { class: 'tile__words' }, f('span', 'tile__caption', b, `${p}.caption`), f('span', 'tile__button', b, `${p}.buttonLabel`))), h('div', { class: `tiles tiles--${Math.min(Math.max((b.images || []).length, 1), 3)}` })))
+        : sec('gallery', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('figure', {}, photo(b, `${p}.imageUrl`, `${p}.imageAlt`), f('figcaption', '', b, `${p}.caption`)), h('div', { class: 'gallery' })))),
     info: (b) => sec('info', b.tone, h('div', { class: 'wrap info' }, f('h2', '', b, 'heading'), h('div', {}, list(b, (item, p) => h('div', {}, f('dt', '', b, `${p}.label`), f('dd', 'pre-line', b, `${p}.value`, { multi: true })), h('dl', {})), btn(b)))),
     faq: (b) => sec('faq', b.tone, h('div', { class: 'wrap info' }, f('h2', '', b, 'heading'), list(b, (item, p) => h('div', { class: 'ed-faq' }, f('p', 'ed-faq__q', b, `${p}.question`), f('div', 'pre-line', b, `${p}.answer`, { multi: true })), h('div', {})))),
     links: (b) => sec('links', b.tone, h('div', { class: 'wrap' }, headOf(b), list(b, (item, p) => h('div', { class: 'card link-card' }, f('h3', '', b, `${p}.label`), f('p', 'pre-line', b, `${p}.text`, { multi: true })), h('div', { class: 'grid' })))),

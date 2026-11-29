@@ -130,17 +130,39 @@ const newsletterOption = (block: Block, language?: string) => {
 const renderers: Record<string, (block: Block, context: Context) => string> = {
   hero(block, { base, isMainHeading }) {
     const tag = isMainHeading ? 'h1' : 'h2'
-    const layout = block.imageUrl ? block.layout || 'split' : block.layout === 'centered' ? 'centered' : 'plain'
+    // display: the heading set very large across the page, with the photo full width under it. It works without a photo too.
+    const layout = block.layout === 'display' ? 'display' : block.imageUrl ? block.layout || 'split' : block.layout === 'centered' ? 'centered' : 'plain'
     const second = block.secondLabel && link(block.secondHref, base) ? `<a class="button button--ghost" href="${escapeHtml(link(block.secondHref, base))}">${escapeHtml(block.secondLabel)}</a>` : ''
     const actions = second ? `<div class="hero__actions">${button(block.buttonLabel, block.buttonHref, base)}${second}</div>` : button(block.buttonLabel, block.buttonHref, base)
     const figures = Array.isArray(block.figures) && block.figures.length ? `<dl class="hero__figures">${block.figures.map((item: any) => `<div><dt>${escapeHtml(item.value)}</dt><dd>${escapeHtml(item.label)}</dd></div>`).join('')}</dl>` : ''
     const copy = `<div class="hero__copy">${block.eyebrow ? `<p class="eyebrow">${escapeHtml(block.eyebrow)}</p>` : ''}<${tag}>${escapeHtml(block.heading)}</${tag}>${block.text ? `<p class="lead">${escapeHtml(block.text)}</p>` : ''}${actions}${figures}</div>`
     const image = picture(block.imageUrl, block.imageAlt, isMainHeading)
     const media = layout === 'cover' ? `<div class="hero__media">${image}</div>` : ''
-    const side = layout !== 'cover' && image ? `<div class="hero__image">${image}</div>` : ''
+    const side = layout !== 'cover' && layout !== 'display' && image ? `<div class="hero__image">${image}</div>` : ''
+    const wide = layout === 'display' && image ? `<div class="hero__wide">${image}</div>` : ''
     // A long title beside a photo is set smaller, so its words are not broken apart.
     const long = layout === 'split' && String(block.heading ?? '').length > 28 ? ' hero--long' : ''
-    return `<section class="block block--hero hero--${layout}${long} tone-${block.tone || 'plain'}">${media}<div class="wrap hero">${copy}${side}</div></section>`
+    return `<section class="block block--hero hero--${layout}${long} tone-${block.tone || 'plain'}">${media}<div class="wrap hero">${copy}${side}</div>${wide}</section>`
+  },
+  // One sentence set large, with a small label beside it: what the studio is, in its own words.
+  statement: (block, { base }) =>
+    section(
+      'statement',
+      block.tone,
+      `<div class="wrap statement">${block.label ? `<p class="eyebrow">${escapeHtml(block.label)}</p>` : '<span></span>'}<div><p class="statement__text">${escapeHtml(block.text)}</p>${button(block.buttonLabel, block.buttonHref, base)}</div></div>`,
+    ),
+  // A list of projects as full-width rows: number, name, kind and year, with the photo beside the row under the pointer.
+  index(block, { base }) {
+    const rows = ((block.items ?? []) as { href?: string; imageAlt?: string; imageUrl?: string; kind?: string; title?: string; year?: string }[])
+      .filter((item) => item.title)
+      .map((item, position) => {
+        const target = link(item.href, base)
+        const photo = picture(item.imageUrl, item.imageAlt || item.title)
+        const inner = `<span class="index__no">${String(position + 1).padStart(2, '0')}</span><span class="index__title">${escapeHtml(item.title)}</span><span class="index__kind">${escapeHtml(item.kind ?? '')}</span><span class="index__year">${escapeHtml(item.year ?? '')}</span>${photo ? `<span class="index__photo">${photo}</span>` : ''}`
+        return `<li>${target ? `<a class="index__row" href="${escapeHtml(target)}">${inner}</a>` : `<div class="index__row">${inner}</div>`}</li>`
+      })
+      .join('')
+    return rows ? section('index', block.tone, `<div class="wrap">${head(block.heading, block.intro)}<ol class="index">${rows}</ol></div>`) : ''
   },
   text: (block) =>
     section('text', block.tone, `<div class="wrap prose">${block.heading ? `<h2>${escapeHtml(block.heading)}</h2>` : ''}${paragraphs(block.body)}</div>`),
