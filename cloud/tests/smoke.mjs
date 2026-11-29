@@ -8,6 +8,15 @@ const loadIndex = process.argv.indexOf('--load')
 const loadCount = loadIndex > -1 ? Number(process.argv[loadIndex + 1]) : 0
 let failed = 0
 
+// True when the page has this tag with these attributes, however the page was drawn. The site's own HTML and React
+// spell the same tag differently: React orders attributes its own way, writes selected="" and closes <input/>.
+// A value of true means the attribute is there, false that it is not. `text` is the words right after the tag.
+const hasTag = (page, name, attrs = {}, text) =>
+  [...page.matchAll(new RegExp(`<${name}\\b([^>]*)>([^<]*)`, 'gi'))].some((match) => {
+    const found = new Map([...match[1].matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)].map((one) => [one[1].toLowerCase(), one[2] === undefined ? true : one[2]]))
+    return Object.entries(attrs).every(([key, value]) => (value === true ? found.has(key) : value === false ? !found.has(key) : found.get(key) === String(value))) && (text === undefined || match[2].trim() === text)
+  })
+
 const check = (ok, name, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${ok || !detail ? '' : `: ${detail}`}`)
   if (!ok) failed++
@@ -297,7 +306,7 @@ check(anonShop.indexOf('Beans') < anonShop.indexOf('Cold brew') && !anonShop.inc
 check(anonShop.includes('?product=Beans#form-order'), 'each product button fills in the order form')
 check(!anonShop.includes('name="phone"') && anonShop.includes('/login?next='), 'a members-only form asks visitors to log in')
 const memberShop = await (await fetch(`${base}/shop?product=Beans`, { headers: { Cookie: session } })).text()
-check(memberShop.includes('name="phone"') && /<option value="Beans" selected>/.test(memberShop), 'a logged-in customer sees the form with the product chosen')
+check(memberShop.includes('name="phone"') && hasTag(memberShop, 'option', { selected: true, value: 'Beans' }), 'a logged-in customer sees the form with the product chosen')
 check(!memberShop.includes('Secret menu'), 'unpublished products cannot be chosen')
 const anonOrder = await postForm('/form/shop/order', { phone: '0812345678', product: 'Beans' })
 check((anonOrder.headers.get('location') ?? '').includes('/login'), 'visitors cannot send a members-only form')
@@ -499,7 +508,7 @@ check((await call('check_site', {})).data.problems.some((problem) => problem.inc
 await call('update_site', { transferDetails: 'Test Bank 123-4-56789 <script>x</script>' })
 check((await call('check_site', {})).data.problems.some((problem) => problem.includes('Ask us')), 'check_site finds a product with no usable price')
 const store = await (await fetch(`${base}/store`)).text()
-check(store.includes('action="/cart/add"') && store.includes(`name="item" type="hidden" value="${coffee}"`), 'priced products get an add to cart button')
+check(store.includes('action="/cart/add"') && hasTag(store, 'input', { name: 'item', type: 'hidden', value: coffee }), 'priced products get an add to cart button')
 check(!store.includes(`value="${hiddenItem}"`) && store.split('action="/cart/add"').length === 3, 'hidden products and products with no price cannot be added')
 const addToCart = (id, cookie) => postForm('/cart/add', { item: String(id) }, cookie)
 const cartCookieOf = (response) => (response.headers.get('set-cookie') ?? '').split(';')[0]
@@ -1105,7 +1114,7 @@ const aliceTab = (await apiJson('/data/tabs', { body: asJson({ item: 'Tea', gift
 await call('save_record', { table: 'tabs', id: aliceTab, values: { paid: true } })
 await call('save_page', { slug: 'mytabs', title: 'My tabs', description: 'A page where a customer changes the item of their own tab, used to test that hidden boxes keep their value.', published: true, blocks: [{ type: 'hero', heading: 'My tabs' }, { type: 'record', table: 'tabs', fields: ['item', 'gift'] }] })
 const tabsAlice = await (await fetch(`${base}/mytabs`, { headers: { Cookie: aliceCookie } })).text()
-check(tabsAlice.includes('name="_box" type="hidden" value="gift"') && !tabsAlice.includes('value="paid"'), 'record edit: the form names only the boxes it shows')
+check(hasTag(tabsAlice, 'input', { name: '_box', type: 'hidden', value: 'gift' }) && !tabsAlice.includes('value="paid"'), 'record edit: the form names only the boxes it shows')
 await fetch(`${base}/data/tabs/${aliceTab}`, { body: new URLSearchParams({ item: 'Green tea', _box: 'gift', next: '/mytabs' }), headers: { Cookie: aliceCookie }, method: 'POST', redirect: 'manual' })
 const tabAfter = (await call('list_records', { table: 'tabs' })).data.records.find((row) => row.id === aliceTab)
 check(tabAfter.item === 'Green tea' && tabAfter.paid === true && tabAfter.gift === false, 'record edit: a box the form does not show keeps its value, and an unticked shown box is cleared', JSON.stringify(tabAfter))
@@ -1170,7 +1179,7 @@ const tPage3 = await tablePage('?t1p=3')
 check(rowsOf(tPage3) === 6 && tPage3.includes('Page 3 of 3') && tPage3.includes('Item 25') && !tPage3.includes('Item 01') && !tPage3.includes('rel="next"') && tPage3.includes('rel="prev"'), 'table block: pages through the rows')
 check((await tablePage('?t1p=99')).includes('Page 3 of 3') && (await tablePage('?t1p=-4')).includes('Page 1 of 3') && (await tablePage('?t1p=abc')).includes('Page 1 of 3'), 'table block: a bad page number falls back safely')
 check((await tablePage('?t1q=item&t1f_kind=veg&t1s=name&t1d=desc')).includes('t1q=item') && (await tablePage('?t1q=item&t1f_kind=veg&t1s=name&t1d=desc&t1p=1')).includes('t1f_kind=veg'), 'table block: sort and page links keep the search and filters')
-check(t0.includes('<form action="#table-catalog" class="table__tools contact-form" method="get">') && t0.includes('name="t1q"') && t0.includes('name="t1f_kind"') && t0.includes('name="t1s"') && t0.includes('data-label="Qty"'), 'table block: search, filters and sort are a plain GET form, and cells carry labels for phones')
+check(hasTag(t0, 'form', { action: '#table-catalog', class: 'table__tools contact-form', method: 'get' }) && t0.includes('name="t1q"') && t0.includes('name="t1f_kind"') && t0.includes('name="t1s"') && t0.includes('data-label="Qty"'), 'table block: search, filters and sort are a plain GET form, and cells carry labels for phones')
 const firstItemId = catalogIds[0]
 check(t0.includes(`href="/stock-item?row=${firstItemId}"`), 'table block: rows link to the detail page')
 const itemHtml = await (await fetch(`${base}/stock-item?row=${firstItemId}`)).text()
@@ -1519,7 +1528,7 @@ check(!seatsPageSaved.isError, 'a page can show limited places')
 await call('publish_site', { note: 'Seats page' })
 const seatsHtml = await (await fetch(`${base}/seats`, { headers: { Cookie: `session=${seatC}` } })).text()
 check(seatsHtml.includes('Spots left') && seatsHtml.includes('>Full<') && seatsHtml.includes('>50<'), 'the page shows the places left and what is full')
-check(new RegExp(`<option disabled value="${small}">Small session \\(Full\\)</option>`).test(seatsHtml) && seatsHtml.includes(`<option value="${spare}">Spare session</option>`), 'a full choice cannot be picked in the form')
+check(hasTag(seatsHtml, 'option', { disabled: true, value: small }, 'Small session (Full)') && seatsHtml.includes(`<option value="${spare}">Spare session</option>`), 'a full choice cannot be picked in the form')
 check(seatsHtml.includes('March 15, 2030') && !seatsHtml.includes('2030-03-15'), 'dates are written for people')
 check(!seatsHtml.includes('name="status"') && !seatsHtml.includes('name="private_note"'), 'the form leaves out fields customers cannot set')
 const seatsA = await (await fetch(`${base}/seats`, { headers: { Cookie: `session=${seatA}` } })).text()
@@ -3039,10 +3048,10 @@ await call('publish_site', { note: 'Thai shop with an English address' })
 
 const untranslatedEn = await (await fetch(`${base}/en/`)).text()
 check(untranslatedEn.includes('<html lang="en">') && untranslatedEn.includes('ข้าวเหนียวมะม่วงสด') && !untranslatedEn.includes('data-untranslated') && untranslatedEn.includes('>Add to cart<'), 'an untranslated page shows the Thai words under /en, with English shop words and no marks for visitors')
-check(untranslatedEn.includes(`<link rel="canonical" href="${base}/en/">`) && untranslatedEn.includes(`<link rel="alternate" hreflang="th" href="${base}/">`) && untranslatedEn.includes(`<link rel="alternate" hreflang="en" href="${base}/en/">`) && untranslatedEn.includes(`hreflang="x-default" href="${base}/"`), 'the English page has its own canonical address and hreflang links to both languages')
-check(untranslatedEn.includes(`<a class="site-lang" href="${base}/" hreflang="th" lang="th">ไทย</a>`), 'the English page links to the Thai one in the header, without scripts')
+check(hasTag(untranslatedEn, 'link', { href: `${base}/en/`, rel: 'canonical' }) && hasTag(untranslatedEn, 'link', { href: `${base}/`, hreflang: 'th', rel: 'alternate' }) && hasTag(untranslatedEn, 'link', { href: `${base}/en/`, hreflang: 'en', rel: 'alternate' }) && hasTag(untranslatedEn, 'link', { href: `${base}/`, hreflang: 'x-default' }), 'the English page has its own canonical address and hreflang links to both languages')
+check(hasTag(untranslatedEn, 'a', { class: 'site-lang', href: `${base}/`, hreflang: 'th', lang: 'th' }, 'ไทย'), 'the English page links to the Thai one in the header, without scripts')
 const thaiNow = await (await fetch(`${base}/about`)).text()
-check(thaiNow.includes('<html lang="th">') && thaiNow.includes(`<link rel="canonical" href="${base}/about">`) && thaiNow.includes(`<a class="site-lang" href="${base}/en/about" hreflang="en" lang="en">English</a>`), 'the Thai page stays at its address, with a link to the English one')
+check(thaiNow.includes('<html lang="th">') && hasTag(thaiNow, 'link', { href: `${base}/about`, rel: 'canonical' }) && hasTag(thaiNow, 'a', { class: 'site-lang', href: `${base}/en/about`, hreflang: 'en', lang: 'en' }, 'English'), 'the Thai page stays at its address, with a link to the English one')
 const gaps = (await call('check_site')).data.problems.join('\n')
 check(gaps.includes('Page "home" is not translated into en yet') && gaps.includes('Page "about" is not translated into en yet') && gaps.includes('2 products are not fully translated into en') && gaps.includes('menu "หน้าแรก"'), 'check_site lists the pages, products and menu not translated yet', gaps)
 const homeEn = await call('get_page', { slug: 'home', language: 'en' })
@@ -3370,7 +3379,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   check((await call('save_page', { slug: 'news-bad', title: 'Bad', description: 'A newsletter form that has the wrong option, for testing.', published: false, blocks: [{ type: 'form', name: 'x', newsletter: 'yes', fields: [{ name: 'email', label: 'Email', type: 'email' }] }] })).isError, 'a newsletter form only takes checkbox or signup')
   await call('publish_site', { note: 'news forms' })
   const formsHtml = await (await fetch(`${base}/news-forms`)).text()
-  check(formsHtml.includes('<input name="_newsletter" type="checkbox"> Yes, email me news.') && formsHtml.includes('class="form-note">We will email you a link to confirm.'), 'a form can ask with an unticked box, or say it is a newsletter sign-up', formsHtml.match(/.{0,80}_newsletter.{0,80}/)?.[0])
+  check(hasTag(formsHtml, 'input', { checked: false, name: '_newsletter', type: 'checkbox' }, 'Yes, email me news. I can unsubscribe at any time.') && formsHtml.includes('class="form-note">We will email you a link to confirm.'), 'a form can ask with an unticked box, or say it is a newsletter sign-up', formsHtml.match(/.{0,80}_newsletter.{0,80}/)?.[0])
   await fromVisitor('/form/news-forms/visit', { name: 'Visitor', email: 'visit-nobox@news.test' })
   await fromVisitor('/form/news-forms/visit', { name: 'Visitor <b>', email: 'visit@news.test', _newsletter: 'on' })
   await fromVisitor('/form/news-forms/join', { name: '=HYPERLINK("http://evil")', email: 'join@news.test' })

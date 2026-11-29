@@ -26,3 +26,7 @@ playwright-report/
 /selfhost/dist/
 /selfhost/data/
 /selfhost/sites/
+
+# Made by Next.js, and the settings of one test site on Cloudflare
+next-env.d.ts
+wrangler.test.jsonc

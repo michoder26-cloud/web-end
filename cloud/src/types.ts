@@ -8,6 +8,8 @@ export type Env = {
   GOOGLE_API_BASE?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  // Set by worker.ts when the Next.js app is part of this Worker: draws a loaded public page with React.
+  reactPage?: (request: Request, html: string) => Promise<Response>
   RESEND_API_BASE?: string
   RESEND_API_KEY?: string
   STRIPE_API_BASE?: string

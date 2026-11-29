@@ -22,7 +22,9 @@ import { addSubscriber, handleNewsLink, runNews } from './news'
 import { followRedirect } from './moving'
 import { browserWords, officeText } from './office-words'
 import { claimSite, getSite, isOwner, setupPage, shell } from './owner'
+import { sha256 } from './auth'
 import { renderPage } from './render'
+import { version } from './version'
 import { cartCount, handleShop, releaseExpiredCardOrders } from './shop'
 import { cleanStats, countablePath, countConversion, countVisit } from './stats'
 import { stripeWebhook } from './stripe'
@@ -66,24 +68,49 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
   const [items, customer] = await Promise.all([loadItems(env, site.id, blocks, language), customerFor(request, env, site)])
   const actor = { admin: false, customer: customer ?? null }
   const records = await loadTableBlocks(env, site.id, blocks, actor, url.searchParams, await loadPageRecords(env, site.id, blocks, actor))
-  return html(
-    renderPage(
-      site,
-      { ...page, blocks },
-      {
-        canonical: `${url.origin}${url.pathname}`,
-        cartCount: cartCount(request),
-        customer,
-        error: url.searchParams.get('error') ?? undefined,
-        items,
-        query: url.searchParams,
-        records,
-        sent: url.searchParams.get('sent') ?? undefined,
-      },
-    ),
-    200,
-    isCopyPage(blocks) ? copyHeaders : securityHeaders,
+  const rendered = renderPage(
+    site,
+    { ...page, blocks },
+    {
+      canonical: `${url.origin}${url.pathname}`,
+      cartCount: cartCount(request),
+      customer,
+      error: url.searchParams.get('error') ?? undefined,
+      items,
+      query: url.searchParams,
+      records,
+      sent: url.searchParams.get('sent') ?? undefined,
+    },
   )
+  // With the Next.js app in this Worker, React draws the page from what was just loaded. A page moved with its
+  // old look is a document of its own and stays as it is. If React fails, the visitor still gets the page.
+  if (env.reactPage && !isCopyPage(blocks) && request.method === 'GET') {
+    const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders }
+    // The hash covers everything this visitor's page shows (the published version, cart, login, messages) and
+    // the release, so a kept page is only ever sent to someone whose page would come out the same.
+    const hash = await sha256(`${version}
+${rendered}`)
+    const path = `${language ?? ''}${url.pathname}`
+    const kept = await env.DB.prepare('SELECT html FROM react_pages WHERE site_id = ? AND path = ? AND hash = ?').bind(site.id, path, hash).first<{ html: string }>().catch((): null => null)
+    if (kept) return new Response(kept.html, { headers })
+    const drawn = await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered).catch((error: unknown) => {
+      console.error('React could not draw the page', error)
+      return null
+    })
+    if (drawn?.status === 200) {
+      // These pages have nothing for a browser to run: React drew them here, on the server. So the scripts Next.js
+      // adds to wake a page up in the browser are left out, and the page stays as light and as locked down as before.
+      const body = (await drawn.text()).replace(/<script(?![^>]*type="application\/ld\+json")[^>]*>[\s\S]*?<\/script>/g, '').replace(/<link rel="preload" as="script"[^>]*>/g, '')
+      // One page is kept per address: the one every visitor without a cart, login or message gets.
+      if (!url.search && !request.headers.get('cookie')) {
+        const keep = env.DB.prepare("INSERT INTO react_pages (site_id, path, hash, html) VALUES (?, ?, ?, ?) ON CONFLICT (site_id, path) DO UPDATE SET hash = excluded.hash, html = excluded.html, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')").bind(site.id, path, hash, body).run().then(() => undefined, (error: unknown) => console.error('The drawn page could not be kept', error))
+        if (env.defer) env.defer(keep)
+        else await keep
+      }
+      return new Response(body, { headers })
+    }
+  }
+  return html(rendered, 200, isCopyPage(blocks) ? copyHeaders : securityHeaders)
 }
 
 /** Shows the owner, or staff who edit pages, the unpublished copy of a page, with its menu links staying inside the preview. In an extra language, it marks what isn't translated yet. */

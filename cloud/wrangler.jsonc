@@ -1,9 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "my-website",
-  "main": "src/index.ts",
+  "main": "worker.ts",
   "compatibility_date": "2026-10-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Keep enough production evidence to diagnose a failed checkout, move or integration
   // without sampling every trace on a growing customer site.
   "observability": {
@@ -12,7 +12,7 @@
     "traces": { "enabled": true, "head_sampling_rate": 0.1 },
   },
   "assets": {
-    "directory": "public",
+    "directory": ".open-next/assets",
     "binding": "ASSETS",
   },
   // Runs scheduled automations. One trigger every 15 minutes covers every rule, so nobody has to touch this.

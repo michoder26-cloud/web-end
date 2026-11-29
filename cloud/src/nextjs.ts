@@ -1,6 +1,7 @@
 import { isCopyPage, renderCopy } from './copying'
 import { loadPageRecords } from './data'
 import { loadItems } from './items'
+import { camel, get, readHtml, renamed, voids, type Element } from './html-tree'
 import { extraLanguages, localizePage, mainLanguage } from './languages'
 import { renderLayout, renderPage } from './render'
 import { loadTableBlocks } from './table-block'
@@ -16,69 +17,9 @@ import type { Block, Env, Settings, SiteRow } from './types'
  */
 
 type PageRow = { blocks: string; description: string; published: number; slug: string; title: string; translations: string }
-type Element = { attrs: [string, string | true][]; children: (Element | string)[]; raw?: string; tag: string }
 export type NextFile = { bytes?: Uint8Array; path: string; text?: string }
 
 const extensions: Record<string, string> = { 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
-const voids = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
-const rawText = new Set(['script', 'style', 'textarea'])
-// HTML attribute names that React spells differently. Names with a hyphen (stroke-width) are handled by a rule below.
-const renamed: Record<string, string> = { allowfullscreen: 'allowFullScreen', autocomplete: 'autoComplete', autofocus: 'autoFocus', autoplay: 'autoPlay', class: 'className', colspan: 'colSpan', crossorigin: 'crossOrigin', datetime: 'dateTime', enctype: 'encType', enterkeyhint: 'enterKeyHint', fetchpriority: 'fetchPriority', for: 'htmlFor', frameborder: 'frameBorder', hreflang: 'hrefLang', inputmode: 'inputMode', maxlength: 'maxLength', minlength: 'minLength', novalidate: 'noValidate', playsinline: 'playsInline', readonly: 'readOnly', referrerpolicy: 'referrerPolicy', rowspan: 'rowSpan', srcdoc: 'srcDoc', srcset: 'srcSet', tabindex: 'tabIndex' }
-const entities: Record<string, string> = { amp: '&', apos: "'", copy: '©', euro: '€', gt: '>', hellip: '…', larr: '←', lt: '<', mdash: '—', middot: '·', nbsp: ' ', ndash: '–', quot: '"', rarr: '→', times: '×' }
-
-const decode = (text: string) =>
-  text.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi, (whole, code: string) => {
-    if (code[0] !== '#') return entities[code] ?? whole
-    const point = code[1].toLowerCase() === 'x' ? parseInt(code.slice(2), 16) : Number(code.slice(1))
-    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole
-  })
-
-/** Reads the HTML this site writes into a tree. It is not a general HTML reader: the site's own pages are always well formed. */
-export function readHtml(html: string): (Element | string)[] {
-  const root: Element = { attrs: [], children: [], tag: '' }
-  const open = [root]
-  const tags = /<!--[\s\S]*?-->|<\/([a-zA-Z][\w:-]*)\s*>|<([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g
-  let at = 0
-  const text = (until: number) => {
-    if (until > at) open[open.length - 1].children.push(decode(html.slice(at, until)))
-  }
-  for (let match = tags.exec(html); match; match = tags.exec(html)) {
-    text(match.index)
-    at = tags.lastIndex
-    if (match[1]) {
-      const name = match[1].toLowerCase()
-      const index = open.map((one) => one.tag).lastIndexOf(name)
-      if (index > 0) open.length = index
-      continue
-    }
-    if (!match[2]) continue
-    const tag = /^[a-z0-9]+$/i.test(match[2]) ? match[2].toLowerCase() : match[2]
-    const attrs: [string, string | true][] = []
-    for (const one of match[3].matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)) {
-      const value = one[2] ?? one[3] ?? one[4]
-      attrs.push([one[1], value === undefined ? true : decode(value)])
-    }
-    const element: Element = { attrs, children: [], tag }
-    open[open.length - 1].children.push(element)
-    if (voids.has(tag) || match[3].trimEnd().endsWith('/')) continue
-    if (rawText.has(tag)) {
-      const end = html.toLowerCase().indexOf(`</${tag}`, at)
-      const stop = end === -1 ? html.length : end
-      element.raw = tag === 'textarea' ? decode(html.slice(at, stop)) : html.slice(at, stop)
-      const close = html.indexOf('>', stop)
-      at = tags.lastIndex = close === -1 ? html.length : close + 1
-      continue
-    }
-    open.push(element)
-  }
-  text(html.length)
-  return root.children
-}
-
-const get = (element: Element, name: string) => {
-  const value = element.attrs.find(([key]) => key.toLowerCase() === name)?.[1]
-  return typeof value === 'string' ? value : undefined
-}
 const set = (element: Element, name: string, value: string) => {
   const found = element.attrs.find(([key]) => key.toLowerCase() === name)
   if (found) found[1] = value
@@ -92,7 +33,6 @@ const walk = (nodes: (Element | string)[], visit: (element: Element) => void) =>
   }
 }
 
-const camel = (name: string) => name.replace(/[-:]([a-z])/g, (_, letter: string) => letter.toUpperCase())
 const quoted = (value: string) => (/^[^"&\n\r]*$/.test(value) ? `"${value}"` : `{${JSON.stringify(value)}}`)
 
 /** A style attribute as the object React wants. Custom properties (--accent) keep their names. */
@@ -432,6 +372,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     `import type { MetadataRoute } from 'next'
 import { siteUrl } from '../lib/site'
 
+// Lets the project also be built as plain files (output: 'export' in next.config.mjs).
+export const dynamic = 'force-static'
+
 const pages = ${literal(made.map((page) => path(page.slug)))}
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -442,6 +385,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'app/robots.ts',
     `import type { MetadataRoute } from 'next'
 import { siteUrl } from '../lib/site'
+
+export const dynamic = 'force-static'
 
 export default function robots(): MetadataRoute.Robots {
   return { rules: { userAgent: '*', allow: '/' }, sitemap: \`\${siteUrl}/sitemap.xml\` }

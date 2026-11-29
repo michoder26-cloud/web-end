@@ -1,0 +1,18 @@
+import site from './src/index'
+import type { Env } from './src/types'
+import { pageStore } from './app/lib/page-store'
+// @ts-expect-error Made by `opennextjs-cloudflare build`.
+import next from './.open-next/worker.js'
+
+/**
+ * The Worker that Cloudflare runs. Everything the site does stays where it was (src/index.ts): the back office,
+ * Claude's tools, the shop, the API. Public pages are loaded there too, then handed to the Next.js app, which
+ * draws them with React. If React can't answer, the site answers with its own HTML as before.
+ */
+export default {
+  fetch(request: Request, env: Env, context: ExecutionContext) {
+    const reactPage = (pageRequest: Request, html: string): Promise<Response> => pageStore.run({ html }, () => next.fetch(pageRequest, env, context))
+    return site.fetch(request, { ...env, reactPage }, context)
+  },
+  scheduled: site.scheduled,
+} satisfies ExportedHandler<Env>
