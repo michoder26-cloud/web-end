@@ -22,10 +22,8 @@ import { addSubscriber, handleNewsLink, runNews } from './news'
 import { followRedirect } from './moving'
 import { browserWords, officeText } from './office-words'
 import { claimSite, getSite, isOwner, setupPage, shell } from './owner'
-import { sha256 } from './auth'
-import { outline } from './html-tree'
-import { renderPage, sectionTools, type PageFrame, type PageSection } from './render'
-import { version } from './version'
+import { drawWithReact, viaReact } from './react-page'
+import { renderPage, type PageFrame, type PageSection } from './render'
 import { cartCount, handleShop, releaseExpiredCardOrders } from './shop'
 import { cleanStats, countablePath, countConversion, countVisit } from './stats'
 import { stripeWebhook } from './stripe'
@@ -91,44 +89,11 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
   )
   // With the Next.js app in this Worker, React draws the page from what was just loaded. A page moved with its
   // old look is a document of its own and stays as it is. If React fails, the visitor still gets the page.
-  if (env.reactPage && !isCopyPage(blocks) && request.method === 'GET') {
-    const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders }
-    // The hash covers everything this visitor's page shows (the published version, cart, login, messages) and
-    // the release and the build of the Next.js app, so a kept page is only ever sent to someone whose page would come out the same.
-    const hash = await sha256(`${version}
-${env.reactBuild ?? ''}
-${rendered}`)
-    const path = `${language ?? ''}${url.pathname}`
-    // Tests compare the two ways of drawing: ?__draw=html makes React draw every section from the site's own HTML.
-    // Only with the test-only switch on; a live site ignores it.
-    const fromHtml = env.WEBHOOK_ALLOW_HTTP === '1' && url.searchParams.get('__draw') === 'html'
-    const kept = fromHtml ? null : await env.DB.prepare('SELECT html FROM react_pages WHERE site_id = ? AND path = ? AND hash = ?').bind(site.id, path, hash).first<{ html: string }>().catch((): null => null)
-    if (kept) return new Response(kept.html, { headers })
+  if (!isCopyPage(blocks)) {
     // The page title comes before the sections on a page without a top banner.
     const ordered = [...sections.filter((section) => !section.block), ...sections.filter((section) => section.block)]
-    const drawn = await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered, fromHtml ? undefined : { frame, sections: ordered, tools: sectionTools }).catch((error: unknown) => {
-      console.error('React could not draw the page', error)
-      return null
-    })
-    if (drawn?.status === 200 && !fromHtml && env.WEBHOOK_ALLOW_HTTP === '1') {
-      // On a test server every page drawn by the React sections is also drawn from the site's HTML and compared,
-      // so every page the tests open checks that both ways show the same. A difference is logged for the tests to find.
-      const [react, own] = [outline(await drawn.clone().text()), outline((await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered).then((response) => response.text()).catch(() => '')))]
-      const at = react.findIndex((part, index) => part !== own[index])
-      if (at !== -1 || react.length !== own.length) console.error(`REACT PARITY ${url.pathname}${url.search} at ${at}: react ${JSON.stringify(react.slice(Math.max(0, at - 1), at + 2))} html ${JSON.stringify(own.slice(Math.max(0, at - 1), at + 2))}`)
-    }
-    if (drawn?.status === 200) {
-      // These pages have nothing for a browser to run: React drew them here, on the server. So the scripts Next.js
-      // adds to wake a page up in the browser are left out, and the page stays as light and as locked down as before.
-      const body = (await drawn.text()).replace(/<script(?![^>]*type="application\/ld\+json")[^>]*>[\s\S]*?<\/script>/g, '').replace(/<link rel="preload" as="script"[^>]*>/g, '')
-      // One page is kept per address: the one every visitor without a cart, login or message gets.
-      if (!url.search && !request.headers.get('cookie')) {
-        const keep = env.DB.prepare("INSERT INTO react_pages (site_id, path, hash, html) VALUES (?, ?, ?, ?) ON CONFLICT (site_id, path) DO UPDATE SET hash = excluded.hash, html = excluded.html, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')").bind(site.id, path, hash, body).run().then(() => undefined, (error: unknown) => console.error('The drawn page could not be kept', error))
-        if (env.defer) env.defer(keep)
-        else await keep
-      }
-      return new Response(body, { headers })
-    }
+    const drawn = await drawWithReact(env, request, url, site, rendered, { frame, sections: ordered }, { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders }, `${language ?? ''}${url.pathname}`)
+    if (drawn) return drawn
   }
   return html(rendered, 200, isCopyPage(blocks) ? copyHeaders : securityHeaders)
 }
@@ -353,9 +318,11 @@ async function visit(request: Request, env: Env, url: URL, site: SiteRow, parts:
   }
 
   // Confirm and unsubscribe links. Four parts long, so statistics never count them as page views.
-  if (parts[0] === 'newsletter' && parts.length === 4 && (request.method === 'GET' || request.method === 'POST')) return await handleNewsLink(request, env, url, site, parts)
-  if (['account', 'login', 'logout', 'reset', 'signup'].includes(parts[0])) return await handleAccount(request, env, url, site, parts)
-  if (['cart', 'checkout', 'order', 'product'].includes(parts[0])) return await handleShop(request, env, url, site, parts)
+  if (parts[0] === 'newsletter' && parts.length === 4 && (request.method === 'GET' || request.method === 'POST')) return await viaReact(env, request, url, site, url.pathname, () => handleNewsLink(request, env, url, site, parts))
+  // These pages are drawn by React too, when the Next.js app is part of this Worker. See viaReact.
+  const key = `${viewingIn(site) ?? ''}${url.pathname}`
+  if (['account', 'login', 'logout', 'reset', 'signup'].includes(parts[0])) return await viaReact(env, request, url, site, key, () => handleAccount(request, env, url, site, parts))
+  if (['cart', 'checkout', 'order', 'product'].includes(parts[0])) return await viaReact(env, request, url, site, key, () => handleShop(request, env, url, site, parts))
 
   if (parts[0] === 'form' && request.method === 'POST' && parts.length === 3) {
     return await receiveForm(request, env, url, site, parts[1], parts[2])

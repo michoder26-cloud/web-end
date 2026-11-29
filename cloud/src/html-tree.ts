@@ -7,7 +7,8 @@
 export type Element = { attrs: [string, string | true][]; children: (Element | string)[]; raw?: string; tag: string }
 
 export const voids = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'])
-const rawText = new Set(['script', 'style', 'textarea'])
+// The inside of an <svg>, such as a QR code, is kept exactly as written and put back unchanged.
+const rawText = new Set(['script', 'style', 'svg', 'textarea'])
 // HTML attribute names that React spells differently. Names with a hyphen (stroke-width) are handled by reactName.
 export const renamed: Record<string, string> = { allowfullscreen: 'allowFullScreen', autocomplete: 'autoComplete', autofocus: 'autoFocus', autoplay: 'autoPlay', class: 'className', colspan: 'colSpan', crossorigin: 'crossOrigin', datetime: 'dateTime', enctype: 'encType', enterkeyhint: 'enterKeyHint', fetchpriority: 'fetchPriority', for: 'htmlFor', frameborder: 'frameBorder', hreflang: 'hrefLang', inputmode: 'inputMode', maxlength: 'maxLength', minlength: 'minLength', novalidate: 'noValidate', playsinline: 'playsInline', readonly: 'readOnly', referrerpolicy: 'referrerPolicy', rowspan: 'rowSpan', srcdoc: 'srcDoc', srcset: 'srcSet', tabindex: 'tabIndex' }
 const entities: Record<string, string> = { amp: '&', apos: "'", copy: '©', euro: '€', gt: '>', hellip: '…', larr: '←', lt: '<', mdash: '—', middot: '·', nbsp: ' ', ndash: '–', quot: '"', rarr: '→', times: '×' }

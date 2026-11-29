@@ -633,10 +633,10 @@ await call('delete_page', { slug: 'studio' })
 await call('update_site', { style: styleBefore ?? 'studio' })
 const productResponse = await fetch(`${base}/product/${shirt}`)
 const productBody = await productResponse.text()
-const sizeM = productBody.match(/value="(\d+)"><span>Size M/)?.[1] ?? productBody.match(/name="variant" required type="radio" value="(\d+)"><span>Size M/)?.[1]
-const sizeL = productBody.match(/value="(\d+)"><span>Size L/)?.[1]
+const sizeM = productBody.match(/value="(\d+)"\/?><span>Size M/)?.[1]
+const sizeL = productBody.match(/value="(\d+)"\/?><span>Size L/)?.[1]
 check(productResponse.status === 200 && productBody.includes('Soft cotton &lt;b&gt;shirt') && Boolean(sizeM) && Boolean(sizeL), 'every product has its own safe page with options', productBody.slice(0, 0))
-check(/ disabled[^>]*value="\d+"><span>Size L/.test(productBody), 'a sold out option cannot be chosen')
+check(/ disabled[^>]*value="\d+"\/?><span>Size L/.test(productBody), 'a sold out option cannot be chosen')
 check(productBody.includes('"@type":"Product"') && productBody.includes('"priceCurrency":"THB"'), 'product pages have search data')
 check((await fetch(`${base}/product/99999`)).status === 404 && (await fetch(`${base}/product/abc`)).status === 404, 'unknown products are not found')
 check((await (await fetch(`${base}/sitemap.xml`)).text()).includes(`/product/${shirt}`), 'product pages are in the sitemap')
@@ -3088,13 +3088,13 @@ const sitemapXml = await (await fetch(`${base}/sitemap.xml`)).text()
 check(sitemapXml.includes('xmlns:xhtml') && sitemapXml.includes(`<loc>${base}/en/about</loc>`) && sitemapXml.includes(`<loc>${base}/about</loc>`) && sitemapXml.includes(`<xhtml:link rel="alternate" hreflang="en" href="${base}/en/product/${mango}"/>`), 'the sitemap lists every page and product in both languages, with alternates')
 
 const productEn = await (await fetch(`${base}/en/product/${mango}`)).text()
-check(productEn.includes('<h1>Mango sticky rice</h1>') && productEn.includes('Small') && productEn.includes('Large · ฿180') && productEn.includes('>Desserts</p>') && productEn.includes(`<link rel="canonical" href="${base}/en/product/${mango}">`) && productEn.includes('action="/en/cart/add"') && productEn.includes(`"url":"${base}/en/product/${mango}"`), 'the English product page has English words, options and its own address')
-const variantId = productEn.match(/name="variant" required type="radio" value="(\d+)"/)?.[1]
+check(productEn.includes('<h1>Mango sticky rice</h1>') && productEn.includes('Small') && productEn.includes('Large · ฿180') && productEn.includes('>Desserts</p>') && hasTag(productEn, 'link', { href: `${base}/en/product/${mango}`, rel: 'canonical' }) && productEn.includes('action="/en/cart/add"') && productEn.includes(`"url":"${base}/en/product/${mango}"`), 'the English product page has English words, options and its own address')
+const variantId = productEn.match(/name="variant"[^>]*value="(\d+)"/)?.[1]
 const addedEn = await fetch(`${base}/en/cart/add`, { body: new URLSearchParams({ item: String(mango), variant: variantId ?? '', quantity: '2' }), method: 'POST', redirect: 'manual' })
 const cartCookie = (addedEn.headers.get('set-cookie') ?? '').split(';')[0]
 check(addedEn.status === 303 && addedEn.headers.get('location') === `${base}/en/cart` && cartCookie.startsWith('cart='), 'adding to the cart in English comes back to the English cart', `${addedEn.status} ${addedEn.headers.get('location')}`)
 const cartEn = await (await fetch(`${base}/en/cart`, { headers: { Cookie: cartCookie } })).text()
-check(cartEn.includes('<h1>Cart</h1>') && cartEn.includes('Mango sticky rice') && cartEn.includes('Small') && cartEn.includes('href="/en/checkout"') && cartEn.includes('<html lang="en">') && cartEn.includes(`<a class="site-lang" href="${base}/cart" hreflang="th"`), 'the cart is in English on a Thai site, with a link to the Thai cart')
+check(cartEn.includes('<h1>Cart</h1>') && cartEn.includes('Mango sticky rice') && cartEn.includes('Small') && cartEn.includes('href="/en/checkout"') && cartEn.includes('<html lang="en">') && hasTag(cartEn, 'a', { class: 'site-lang', href: `${base}/cart`, hreflang: 'th' }), 'the cart is in English on a Thai site, with a link to the Thai cart')
 check((await (await fetch(`${base}/cart`, { headers: { Cookie: cartCookie } })).text()).includes('ข้าวเหนียวมะม่วง'), 'the same cart in Thai shows the Thai product name')
 const checkoutEn = await (await fetch(`${base}/en/checkout`, { headers: { Cookie: cartCookie } })).text()
 check(checkoutEn.includes('<h1>Checkout</h1>') && checkoutEn.includes('Place order') && checkoutEn.includes('Pay on delivery') && checkoutEn.includes('action="/en/checkout"'), 'checkout is in English')
@@ -3348,7 +3348,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   const turnedOn = await call('update_site', { newsletter: true })
   check(turnedOn.data.live === true, 'asking for news works at once, without publishing')
   const signupHtml = await (await fetch(`${base}/signup`)).text()
-  check(/<input name="newsletter" type="checkbox"> Yes, email me news from /.test(signupHtml), 'sign-up has a news box that starts unticked', signupHtml.match(/.{0,40}name="newsletter".{0,80}/)?.[0])
+  check(hasTag(signupHtml, 'input', { checked: false, name: 'newsletter', type: 'checkbox' }) && /name="newsletter"[^>]*> Yes, email me news from /.test(signupHtml), 'sign-up has a news box that starts unticked', signupHtml.match(/.{0,40}name="newsletter".{0,80}/)?.[0])
   await fromVisitor('/signup', { email: 'nobox@news.test', name: 'No Box', password: 'password-123' })
   check(!(await person('nobox@news.test')), 'signing up without ticking the box adds nobody')
   await fromVisitor('/signup', { email: 'Ticked@News.test', name: 'Ticked', password: 'password-123', newsletter: 'on' })
@@ -3358,7 +3358,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   // Consent at checkout
   const cartFor = async () => ((await fromVisitor('/cart/add', { item: String(coffee) })).headers.get('set-cookie') ?? '').split(';')[0]
   const checkoutHtml = await (await fetch(`${base}/checkout`, { headers: { Cookie: await cartFor() } })).text()
-  check(/<input name="newsletter" type="checkbox">/.test(checkoutHtml), 'checkout has a news box that starts unticked')
+  check(hasTag(checkoutHtml, 'input', { checked: false, name: 'newsletter', type: 'checkbox' }), 'checkout has a news box that starts unticked')
   const buyer = { address: '1 News Road', name: 'Buyer', payment: 'cod', phone: '0812345678', note: '' }
   await fromVisitor('/checkout', { ...buyer, email: 'buyer-nobox@news.test' }, await cartFor())
   const boughtTicked = await fromVisitor('/checkout', { ...buyer, email: 'buyer@news.test', newsletter: 'on' }, await cartFor())

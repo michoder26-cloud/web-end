@@ -1,4 +1,5 @@
 import { isCopyPage, renderCopy } from './copying'
+import { frameStore } from './frame-store'
 import { canChange, canCreate, showRecord } from './data'
 import type { DataField, PageRecords } from './data'
 import { contrast, fontVars, isHexColor, isSafeHref, readableOn, siteStyles } from './theme'
@@ -605,7 +606,7 @@ export function renderLayout(site: SiteRow, options: LayoutOptions) {
     ? `<nav aria-label="${t.home}" class="tab-bar"><a href="/">${icons.home}<span>${t.home}</span></a><a href="${escapeHtml(link(fromMenu(productsLink ?? '/'), base) ?? '/')}">${icons.grid}<span>${t.products}</span></a><a href="/cart">${icons.bag}<span>${t.cart}${options.cartCount ? ` (${options.cartCount})` : ''}</span></a>${settings.accounts ? `<a href="${options.customer ? '/account' : '/login'}">${icons.person}<span>${options.customer ? t.account : t.logIn}</span></a>` : ''}</nav>`
     : ''
   const headerButton = settings.headerButtonLabel ? button(settings.headerButtonLabel, fromMenu(settings.headerButtonHref), base).replace('class="button"', 'class="button button--small"') : ''
-  options.collectFrame?.({
+  const frame: PageFrame = {
     accounts: Boolean(settings.accounts),
     address: settings.address,
     cart: Boolean(settings.cart),
@@ -626,7 +627,11 @@ export function renderLayout(site: SiteRow, options: LayoutOptions) {
     repository,
     tagline: settings.tagline,
     words: { account: t.account, cart: t.cart, home: t.home, logIn: t.logIn, products: t.products },
-  })
+  }
+  options.collectFrame?.(frame)
+  // The shop, account and newsletter pages are drawn by React afterwards, from this. See viaReact in react-page.ts.
+  const store = frameStore.getStore()
+  if (store) store.frame = frame
   // CSS never needs a raw "<", and removing it means the text cannot close the style tag.
   const customCss = settings.customCss ? `<style>${settings.customCss.replaceAll('<', '\\3C ')}</style>` : ''
 
