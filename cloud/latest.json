@@ -1,4 +1,4 @@
 {
-  "version": "0.45.0",
-  "notes": "Your site as code: a new back office page, Get the code (Next.js), downloads the published site as a Next.js project (React and TypeScript) that looks the same. Every page is a React file, the header and footer are components, and the look, fonts and photos come along, so a developer can keep building on it. Forms, the shop and accounts keep working through this site, and the page lists what is left to do."
+  "version": "0.46.0",
+  "notes": "Your public pages are now made with React and Next.js. Every section, the header and the footer are React components, drawn on Cloudflare and sent as plain HTML: no scripts for visitors, pages as light and fast as before, and the same look. A page is drawn once and kept until something on it changes, so it stays within Cloudflare's free plan. The back office, Claude's tools, the shop and the API work as before."
 }
