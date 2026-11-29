@@ -1,4 +1,4 @@
 {
-  "version": "0.44.0",
-  "notes": "A new atelier look for studios, architects, photographers and portfolios, measured on well-made studio sites: one font in one weight, a very large heading, tiny capital labels, thin lines in place of cards, pages that run edge to edge, and slow, soft motion. Three new sections: a top banner with the name set very large (layout display), a large sentence, and a project list with the photo beside each row. The editor now shows a full-screen cover photo and edge-to-edge photos as visitors see them, and the boutique menu fits narrow phones."
+  "version": "0.45.0",
+  "notes": "Your site as code: a new back office page, Get the code (Next.js), downloads the published site as a Next.js project (React and TypeScript) that looks the same. Every page is a React file, the header and footer are components, and the look, fonts and photos come along, so a developer can keep building on it. Forms, the shop and accounts keep working through this site, and the page lists what is left to do."
 }

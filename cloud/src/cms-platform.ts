@@ -20,6 +20,7 @@ import { latestRelease } from './updates'
 import { listVersions, publishVersion, restoreVersion, unpublishedChanges } from './versions'
 import { version } from './version'
 import { eventNames, safeWebUrl, validWebhookUrl } from './webhooks'
+import { nextjsPlan, nextjsReport, nextjsZip } from './nextjs'
 import { redirectionCsv, woocommerceCsv, wordpressPlan, wordpressReport, wordpressXml } from './wordpress'
 import { secretsHelp } from './secret-help'
 import { handleBackup } from './backup'
@@ -497,7 +498,7 @@ async function systemPage(env: Env, url: URL, site: SiteRow, desk: Desk, notice?
 <article class="card account__record"><h2>${t.loginAndPayments}</h2><dl>${row(t.customerAccounts, on(status.login.customerAccounts), '/settings')}${row(t.cartLabel, on(status.payments.cart))}${row(t.bankTransfer, on(status.payments.bankTransfer))}${row(t.promptPay, status.payments.promptPay && !status.payments.promptPayReady ? t.promptPayHalf : on(status.payments.promptPay))}${row(t.payOnDelivery, on(status.payments.payOnDelivery))}${row(t.cards, on(status.payments.card))}${row(t.stripeSecrets, status.payments.cardSecretsSet ? t.isSet : t.notSet)}</dl></article>
 <article class="card account__record"><h2>${t.emailHeading}</h2><dl>${row(t.resendKey, status.email.resendKeySet ? t.isSet : t.notSet)}${row(t.sendFrom, status.email.senderAddress ?? t.notSet, '/settings')}${row(t.notifyEmail, status.email.ownerAddress ?? t.notSet, '/settings')}${row(t.emails, status.email.sending ? t.on : t.off)}</dl>${emailProblems(env, settings).map((problem) => `<p role="alert">${escapeHtml(t.problem(problem))}</p>`).join('')}${status.email.ownerNotices ? `<form action="${base}/system/test-email" method="post"><button class="button button--small" type="submit">${t.sendTestEmail}</button></form>` : ''}</article>
 <article class="card account__record"><h2>${t.googleHeading}</h2><p>${t.googleHelp}</p>${secretsHelp(url.host, ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], t)}<dl>${row(t.googleClientId, status.google.clientIdSet ? t.isSet : t.notSet)}${row(t.googleClientSecret, status.google.clientSecretSet ? t.isSet : t.notSet)}${row(t.googleRedirect, status.google.redirectAddress)}${row(t.googleButton, on(status.google.on))}</dl>${googleProblems(env, settings).map((problem) => `<p role="alert">${escapeHtml(t.problem(problem))}</p>`).join('')}</article>
-<article class="card account__record"><h2>${t.yourData}</h2><p>${t.yourDataHelp}</p><p><a class="button button--small" href="${base}/export.json">${t.backup.readable}</a> <a class="button button--small" href="${base}/wordpress">${t.moveToWordpress}</a></p></article>
+<article class="card account__record"><h2>${t.yourData}</h2><p>${t.yourDataHelp}</p><p><a class="button button--small" href="${base}/export.json">${t.backup.readable}</a> <a class="button button--small" href="${base}/wordpress">${t.moveToWordpress}</a> <a class="button button--small" href="${base}/nextjs">${t.getNextjs}</a></p></article>
 ${usageCard(status.freeUsage, t)}
 ${backupCard(desk.base, t)}
 <article class="card account__record"><h2>${t.connections}</h2><dl>${row(t.secretKeys, status.connections.apiKeys, '/connect')}${row(t.webhooks, status.connections.webhooks)}${row(t.browserSitesRow, status.connections.browserSites.join(', ') || t.none)}</dl></article>`,
@@ -553,6 +554,29 @@ ${plan.data.redirects.length ? `<li>${t.wpRedirects}</li>` : ''}
   )
 }
 
+/** The site as a Next.js project to download: what is in it, how to open it, and what still needs work. */
+async function nextjsPage(env: Env, url: URL, site: SiteRow, desk: Desk) {
+  const plan = await nextjsPlan(env, site, url.origin, false)
+  const t = officeText(site)
+  const base = `${escapeHtml(desk.base)}/nextjs`
+  const file = (href: string, label: string, note: string) => `<p><a class="button button--small" href="${base}/${href}">${label}</a> ${note}</p>`
+  return office(
+    site,
+    desk,
+    t.getNextjs,
+    `<p>${t.nextjsIntro}</p>
+<article class="card account__record"><h2>${t.nextjsDownload}</h2>
+${file('project.zip', t.nextjsFile, t.nextjsFileNote(plan.pages.length, plan.photos))}
+${file('report.json', t.nextjsReport, t.nextjsReportHelp)}</article>
+<article class="card account__record"><h2>${t.nextjsOpen}</h2><ol>
+<li>${t.nextjsUnzip}</li>
+<li>${t.nextjsRun}</li>
+<li>${t.nextjsHost}</li>
+</ol></article>
+<article class="card account__record"><h2>${t.needsAttention}</h2>${plan.todo.length ? `<ul>${plan.todo.map((line) => `<li>${escapeHtml(t.nextjsTodo(line))}</li>`).join('')}</ul>` : `<p>${t.nextjsNothing}</p>`}</article>`,
+  )
+}
+
 /** The back office areas for tables, connections, publishing and system status. Returns null for anything else. */
 export function handlePlatform(request: Request, env: Env, url: URL, site: SiteRow, desk: Desk, area: string, id: string | undefined, action: string | undefined, extra: string | undefined, saved?: Notice) {
   if (area === 'data') return handleData(request, env, url, site, desk, id, action, extra, saved)
@@ -573,6 +597,11 @@ export function handlePlatform(request: Request, env: Env, url: URL, site: SiteR
     if (id === 'products.csv') return woocommerceCsv(env, site, url.origin).then((body) => download(body, 'woocommerce-products.csv', 'text/csv'))
     if (id === 'redirects.csv') return redirectionCsv(env, site, url.origin).then((body) => download(body, 'redirection-old-links.csv', 'text/csv'))
     if (id === 'report.json') return wordpressReport(env, site, url.origin).then((body) => download(JSON.stringify(body, null, 2), 'wordpress-move-report.json', 'application/json'))
+  }
+  if (area === 'nextjs' && !action && request.method === 'GET') {
+    if (!id) return nextjsPage(env, url, site, desk)
+    if (id === 'project.zip') return nextjsZip(env, site, url.origin).then(({ bytes, name }) => new Response(bytes, { headers: { 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="${name}"`, 'Content-Type': 'application/zip', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' } }))
+    if (id === 'report.json') return nextjsReport(env, site, url.origin).then((body) => download(JSON.stringify(body, null, 2), 'nextjs-project-report.json', 'application/json'))
   }
   return null
 }

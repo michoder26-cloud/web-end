@@ -80,7 +80,7 @@ check((await rpc('/mcp/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd')).status === 404, 'M
 check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd`)).status === 404, 'the back office with a wrong link is refused')
 
 const { tools } = await client.listTools()
-check(tools.length === 68 && tools.some((tool) => tool.name === 'import_page') && tools.some((tool) => tool.name === 'edit_copied_page') && tools.some((tool) => tool.name === 'copy_page_files') && tools.some((tool) => tool.name === 'get_move_report') && tools.some((tool) => tool.name === 'get_wordpress_report') && tools.some((tool) => tool.name === 'duplicate_page') && tools.some((tool) => tool.name === 'restore_page_revision') && tools.some((tool) => tool.name === 'save_app_plan') && tools.some((tool) => tool.name === 'check_app_plan'), 'lists the tools', tools.map((tool) => tool.name).join(','))
+check(tools.length === 69 && tools.some((tool) => tool.name === 'get_nextjs_report') && tools.some((tool) => tool.name === 'import_page') && tools.some((tool) => tool.name === 'edit_copied_page') && tools.some((tool) => tool.name === 'copy_page_files') && tools.some((tool) => tool.name === 'get_move_report') && tools.some((tool) => tool.name === 'get_wordpress_report') && tools.some((tool) => tool.name === 'duplicate_page') && tools.some((tool) => tool.name === 'restore_page_revision') && tools.some((tool) => tool.name === 'save_app_plan') && tools.some((tool) => tool.name === 'check_app_plan'), 'lists the tools', tools.map((tool) => tool.name).join(','))
 check(stepDone(await (await fetch(`${base}/owner/${code}/dashboard`)).text(), 'claude') === '1', 'connecting Claude ticks its step')
 check(client.getInstructions()?.includes('apply_starter') && tools.find((tool) => tool.name === 'apply_starter')?.description.includes('replacePages'), 'Claude knows about starters and when it may replace pages')
 check(client.getInstructions()?.includes('web team'), 'gives Claude its working method')
@@ -328,7 +328,7 @@ const ordersBanner = await (await fetch(`${owner}/orders`)).text()
 check(ordersBanner.includes('Keep your way back in') && ordersBanner.includes(`${owner.slice(base.length)}/dashboard#owner-account`), 'other back office pages remind the owner to keep a way back in')
 // Everyday pages stay in view; the rarely used ones fold under More, which opens while one of them is in use.
 const moreMenu = ownerDashboard.slice(ownerDashboard.indexOf('cms-nav-more'), ownerDashboard.indexOf('</details>', ownerDashboard.indexOf('cms-nav-more')))
-check(['/connect', '/move', '/wordpress', '/system', '/updates'].every((path) => moreMenu.includes(`${path}"`)) && !moreMenu.includes('/orders"') && !moreMenu.includes(' open>') && (await (await fetch(`${owner}/system`)).text()).includes('cms-nav-more" open'), 'the menu folds Connect, Move, WordPress, System and Updates under More')
+check(['/connect', '/move', '/wordpress', '/nextjs', '/system', '/updates'].every((path) => moreMenu.includes(`${path}"`)) && !moreMenu.includes('/orders"') && !moreMenu.includes(' open>') && (await (await fetch(`${owner}/system`)).text()).includes('cms-nav-more" open'), 'the menu folds Connect, Move, WordPress, System and Updates under More')
 for (const [method, area] of [['GET', '/settings'], ['POST', '/settings'], ['POST', '/pages'], ['POST', '/items'], ['POST', '/customers/1/reset']]) {
   check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd${area}`, { method, redirect: 'manual' })).status === 404, `a wrong link cannot reach: ${method} ${area}`)
 }
@@ -1237,7 +1237,7 @@ check((await call('list_customers', {})).data.find((row) => row.id === bobCustom
 const staffHome = await staffGet('/staff')
 const staffHomeHtml = await staffHome.text()
 check(staffHome.status === 200 && staffHomeHtml.includes('href="/staff/orders"') && staffHomeHtml.includes('href="/staff/items"') && staffHomeHtml.includes('href="/staff/media"'), 'staff see the areas they were given', staffHomeHtml.slice(0, 600))
-check(!['/staff/pages', '/staff/data', '/staff/customers', '/staff/publish', '/staff/settings', '/staff/connect', '/staff/system', '/staff/updates', '/staff/move', '/staff/wordpress'].some((path) => staffHomeHtml.includes(`href="${path}"`)) && !staffHomeHtml.includes(code) && !staffHomeHtml.includes('/owner/') && !staffHomeHtml.includes('/mcp/'), 'staff see no other areas and never the owner link')
+check(!['/staff/pages', '/staff/data', '/staff/customers', '/staff/publish', '/staff/settings', '/staff/connect', '/staff/system', '/staff/updates', '/staff/move', '/staff/wordpress', '/staff/nextjs'].some((path) => staffHomeHtml.includes(`href="${path}"`)) && !staffHomeHtml.includes(code) && !staffHomeHtml.includes('/owner/') && !staffHomeHtml.includes('/mcp/'), 'staff see no other areas and never the owner link')
 check(staffHome.headers.get('x-robots-tag') === 'noindex' && staffHome.headers.get('cache-control') === 'no-store', 'the staff back office stays private')
 const staffOrders = await (await staffGet('/staff/orders')).text()
 check(staffOrders.includes('Guest &lt;b&gt;Buyer&lt;/b&gt;') && staffOrders.includes(`action="/staff/orders/${orderId}"`), 'staff with orders see the orders')
@@ -1656,6 +1656,54 @@ check(wooRows[0].startsWith('"Type","SKU","Name","Published"') && wooRows.some((
 check(wooRows.some((row) => row.startsWith('"variation",') && row.includes('"0","0"')), 'a sold out option stays sold out in WooCommerce')
 const redirectionFile = await (await fetch(`${owner}/wordpress/redirects.csv`)).text()
 check(redirectionFile.startsWith('"source","target","regex","code"') && redirectionFile.includes('"301"'), 'old links go to the Redirection plugin', redirectionFile)
+// The site as a Next.js project
+const nextPage = await (await fetch(`${owner}/nextjs`)).text()
+check(nextPage.includes('Get the code (Next.js)') && nextPage.includes('/nextjs/project.zip') && nextPage.includes('/nextjs/report.json') && nextPage.includes('npm run dev'), 'the back office offers the site as a Next.js project')
+check((await (await fetch(`${owner}/system`)).text()).includes('/nextjs"'), 'the System page links to the Next.js download')
+const nextReport = await (await fetch(`${owner}/nextjs/report.json`)).json()
+check(nextReport.format === 'web-end-nextjs-report-1' && nextReport.summary.pages > 0 && nextReport.pages.some((page) => page.slug === 'home' && page.file === 'app/page.tsx') && nextReport.attention.some((line) => line.includes('still sends its entries')), 'the Next.js report lists the pages and what still needs this site', JSON.stringify(nextReport).slice(0, 400))
+const nextTool = (await call('get_nextjs_report')).data
+check(nextTool.format === 'web-end-nextjs-report-1' && nextTool.download.endsWith('/nextjs/project.zip'), 'Claude can read the Next.js report and gets the download link')
+await call('save_page', { slug: 'nextjs-draft', title: 'Private Next.js draft', description: '', published: false, blocks: [{ type: 'hero', heading: 'Private Next.js draft' }] })
+const nextZipResponse = await fetch(`${owner}/nextjs/project.zip`)
+const nextZip = new Uint8Array(await nextZipResponse.arrayBuffer())
+await call('delete_page', { slug: 'nextjs-draft' })
+// Reads a zip as an unzip tool does: the list at the end names every file, and each file's bytes must match its checksum.
+const { crc32 } = await import('node:zlib')
+const unzip = (bytes) => {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const end = bytes.length - 22
+  if (view.getUint32(end, true) !== 0x06054b50) return null
+  const files = new Map()
+  let at = view.getUint32(end + 16, true)
+  for (let index = 0; index < view.getUint16(end + 10, true); index++) {
+    if (view.getUint32(at, true) !== 0x02014b50) return null
+    const size = view.getUint32(at + 24, true)
+    const nameLength = view.getUint16(at + 28, true)
+    const local = view.getUint32(at + 42, true)
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength))
+    if (view.getUint32(local, true) !== 0x04034b50 || view.getUint16(local + 8, true) !== 0) return null
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
+    const body = bytes.subarray(start, start + size)
+    if (crc32(body) !== view.getUint32(at + 16, true)) return null
+    files.set(name.replace(/^[^/]+\//, ''), body)
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
+  }
+  return files
+}
+const nextFiles = unzip(nextZip)
+const nextText = (name) => new TextDecoder().decode(nextFiles?.get(name) ?? new Uint8Array())
+check(nextZipResponse.headers.get('content-type') === 'application/zip' && /filename="[a-z0-9-]+-nextjs\.zip"/.test(nextZipResponse.headers.get('content-disposition') ?? '') && nextFiles !== null && nextFiles.size > 8, 'the Next.js project downloads as a zip that unpacks with matching checksums')
+const nextPackage = JSON.parse(nextText('package.json') || '{}')
+check(nextPackage.dependencies?.next && nextPackage.dependencies?.react && nextPackage.scripts?.dev === 'next dev' && ['tsconfig.json', 'next.config.mjs', 'README.md', 'app/layout.tsx', 'app/sitemap.ts', 'lib/site.ts', 'components/SiteHeader.tsx', 'components/SiteFooter.tsx', 'public/site.css'].every((name) => nextFiles?.has(name)), 'the project has what Next.js needs to run: packages, settings, layout, header, footer and the stylesheet')
+const nextHome = nextText('app/page.tsx')
+check(nextHome.includes('export default function Page()') && nextHome.includes('export const metadata: Metadata') && nextHome.includes('className="block ') && !/\sclass="/.test(nextHome) && !/<img[^>]*[^/]>/.test(nextHome), 'the home page is a React page with its title, description and sections', nextHome.slice(0, 300))
+check(nextText('app/layout.tsx').includes('data-style=') && nextText('app/layout.tsx').includes('"--accent"') && nextText('components/SiteHeader.tsx').includes("import Link from 'next/link'") && nextText('public/site.css').includes('@font-face') && [...(nextFiles?.keys() ?? [])].some((name) => /^public\/fonts\/.+\.woff2$/.test(name)), 'the project carries the look: colours, fonts and links between its pages')
+const nextAll = [...(nextFiles?.keys() ?? [])].filter((name) => /\.(tsx?|md|mjs|json|css)$/.test(name)).map(nextText).join('\n')
+check(!nextAll.includes('Private Next.js draft') && ![...(nextFiles?.keys() ?? [])].some((name) => name.includes('nextjs-draft')) && !nextAll.includes(owner.split('/').pop()), 'the Next.js project holds only the published site, never drafts or the private link')
+const nextPhotos = [...nextAll.matchAll(/"(\/media\/\d+\.[a-z]+)"/g)].map((match) => match[1])
+check(nextPhotos.every((photo) => nextFiles?.has(`public${photo}`)) && !/["(]\/media\/\d+[")]/.test(nextAll), 'every photo a page uses is a file in the project', nextPhotos.join(' '))
+check(nextAll.includes(`action="${base}/form/`) && nextText('README.md').includes('## Still to do') && nextText('README.md').includes('still sends its entries'), 'forms keep sending to this site, and the README says what is left to do')
 // Found by importing these files into a real WordPress with WooCommerce and Redirection.
 check(/<!-- wp:heading \{"anchor":"hours"\} -->\n<h2 id="hours">/.test(wpXml) && wpXml.includes('<h2 id="form-all">'), 'section anchors survive the move and converting to blocks', wpXml.match(/.{0,80}hours.{0,80}/)?.[0])
 check(wpXml.includes('[products limit="-1" columns="3" orderby="menu_order" order="ASC"') && wpXml.includes('[products limit="3" ') && / tag="catalog"\]/.test(wpXml), 'shop sections show all their products, in order, from their own collection', wpXml.match(/\[products[^\]]*\]/g)?.join(' '))

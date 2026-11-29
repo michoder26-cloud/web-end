@@ -116,6 +116,7 @@ const navIcons: Record<string, string> = {
   '/connect': '<path d="M9 7V3M15 7V3"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v4"/>',
   '/move': '<path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M4 19h16"/>',
   '/wordpress': '<circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  '/nextjs': '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
   '/system': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   '/updates': '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
 }
@@ -128,7 +129,7 @@ export const office = (site: SiteRow, at: Desk | string, title: string, body: st
   const settings = JSON.parse(site.settings) as Settings
   const t = officeText(site)
   const base = `${escapeHtml(desk.base)}`
-  const links: [string, string][] = [['/dashboard', t.nav.overview], ['/changes', t.nav.changes], ['/access', t.nav.access], ['/stats', t.nav.stats], ['/orders', t.nav.orders], ['/pages', t.nav.pages], ['/items', t.nav.products], ['/data', t.nav.data], ['/approvals', approvalWords(site).title], ['/automations', t.automations.title], ['/media', t.nav.images], ['/customers', t.nav.customers], ['/news', t.news.title], ['/publish', t.nav.publish], ['/connect', t.nav.connect], ['/move', t.nav.move], ['/wordpress', t.nav.wordpress], ['/settings', t.nav.settings], ['/system', t.nav.system], ['/updates', t.nav.updates]]
+  const links: [string, string][] = [['/dashboard', t.nav.overview], ['/changes', t.nav.changes], ['/access', t.nav.access], ['/stats', t.nav.stats], ['/orders', t.nav.orders], ['/pages', t.nav.pages], ['/items', t.nav.products], ['/data', t.nav.data], ['/approvals', approvalWords(site).title], ['/automations', t.automations.title], ['/media', t.nav.images], ['/customers', t.nav.customers], ['/news', t.news.title], ['/publish', t.nav.publish], ['/connect', t.nav.connect], ['/move', t.nav.move], ['/wordpress', t.nav.wordpress], ['/nextjs', t.nav.nextjs], ['/settings', t.nav.settings], ['/system', t.nav.system], ['/updates', t.nav.updates]]
   // Any staff member may be an approver, so Approvals is always in their menu. The page shows only what they may see.
   const shown = desk.staff ? links.filter(([path]) => path === '/dashboard' || path === '/approvals' || (staffMenu[path] && allows(desk, staffMenu[path]))) : links
   const copy = t.lang === 'th'
@@ -181,7 +182,7 @@ ${keepKey}<div class="cms-console">
     <nav aria-label="${escapeHtml(t.navLabel)}" class="cms-nav">
       ${group(copy.build, ['/dashboard', '/pages', '/items', '/data', '/media', '/news', '/changes'])}
       ${group(copy.run, ['/stats', '/orders', '/customers', '/approvals', '/automations', '/publish', '/access', '/settings'])}
-      ${more(copy.more, ['/connect', '/move', '/wordpress', '/system', '/updates'])}
+      ${more(copy.more, ['/connect', '/move', '/wordpress', '/nextjs', '/system', '/updates'])}
     </nav>
     ${who}
   </aside>

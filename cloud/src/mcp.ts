@@ -34,6 +34,7 @@ import { starterIds, starterLanguages, starterSites } from './starters'
 import { listVersions, liveSite, publishVersion, restoreVersion, systemSettingKeys, unpublishedChanges } from './versions'
 import { version } from './version'
 import { eventNames, hiddenUrl, isChatUrl, safeWebUrl, validWebhookUrl } from './webhooks'
+import { nextjsReport } from './nextjs'
 import { wordpressReport } from './wordpress'
 import { contrast, isHexColor, isSafeHref, siteFontNames, siteStyles } from './theme'
 import type { Block, Env, FormField, Item, Order, Settings, SiteRow, Variant } from './types'
@@ -1213,6 +1214,20 @@ export function createMcpServer(env: Env, origin: string, code: string) {
     safely(async () => {
       const report = await moveReport(env, await getSite())
       return reply({ ...report, download: `${origin}/owner/${code}/move/report.json`, note: 'verification "verified" means every remembered old page matches the rebuilt site by this checker. The owner still decides whether intentional differences are acceptable.' })
+    }),
+  )
+
+  server.registerTool(
+    'get_nextjs_report',
+    {
+      title: 'Show what the Next.js code download holds',
+      description: 'The site can be downloaded as a Next.js project (React, TypeScript, App Router) that looks the same: every published page as a page.tsx, the header and footer as components, the CSS, fonts and photos. This lists its pages and what still needs this site\'s back end (forms, shop, accounts, tables), and gives the owner\'s download link. It never includes drafts, orders or secrets. Use it when the owner asks for the code, for React or Next.js, or wants a developer to continue the site.',
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    safely(async () => {
+      const report = await nextjsReport(env, await getSite(), origin)
+      return reply({ ...report, download: `${origin}/owner/${code}/nextjs/project.zip`, page: `${origin}/owner/${code}/nextjs`, note: 'The owner downloads the zip from the back office page. The site here stays online and unchanged.' })
     }),
   )
 

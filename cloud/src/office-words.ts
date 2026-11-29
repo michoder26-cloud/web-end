@@ -12,7 +12,7 @@ const en = {
   lang: 'en' as OfficeLanguage,
 
   // Every page
-  nav: { access: 'Who can see what', changes: 'What changed', connect: 'Connect', customers: 'Customers', data: 'Data', images: 'Images', move: 'Move here', orders: 'Orders', overview: 'Overview', pages: 'Pages', products: 'Products', publish: 'Publish', settings: 'Settings', stats: 'Statistics', system: 'System', updates: 'Updates', wordpress: 'WordPress' },
+  nav: { access: 'Who can see what', changes: 'What changed', connect: 'Connect', customers: 'Customers', data: 'Data', images: 'Images', move: 'Move here', orders: 'Orders', overview: 'Overview', pages: 'Pages', products: 'Products', publish: 'Publish', settings: 'Settings', stats: 'Statistics', system: 'System', updates: 'Updates', wordpress: 'WordPress', nextjs: 'Code (Next.js)' },
   navLabel: 'Back office',
   openWebsite: 'Open website',
   saved: 'Saved.',
@@ -410,6 +410,21 @@ const en = {
   googleRedirect: 'Redirect address for Google',
   googleButton: 'Continue with Google button',
   moveToWordpress: 'Move to WordPress',
+  getNextjs: 'Get the code (Next.js)',
+  // Next.js
+  nextjsIntro: 'This is your site as a Next.js project (React and TypeScript), the kind of code developers work with. It looks the same as your site, and a developer can keep building on it. Your site here stays as it is.',
+  nextjsDownload: '1. Download the project',
+  nextjsFile: 'Next.js project (zip)',
+  nextjsFileNote: (pages: number, photos: number) => `${pages} pages, ${photos} photos, the fonts and the whole look.`,
+  nextjsReport: 'What is inside',
+  nextjsReportHelp: 'A list of the pages and of what still needs work.',
+  nextjsOpen: '2. Open it',
+  nextjsUnzip: 'Unpack the zip file.',
+  nextjsRun: 'In that folder, run <code>npm install</code>, then <code>npm run dev</code>, and open <code>http://localhost:3000</code>. This needs Node.js 20 or newer.',
+  nextjsHost: 'To put it online, give the folder to any host that runs Next.js.',
+  nextjsNothing: 'Nothing. Every page is in the project as it is on your site.',
+  /** A line of the Next.js plan, which Claude also reads in English. */
+  nextjsTodo: (line: string) => line,
   connections: 'Connections',
   browserSitesRow: 'Websites allowed to call from a browser',
 
@@ -1033,6 +1048,20 @@ const thProblems: [RegExp, string][] = [
   [/^Resend could not be reached\.$/, 'ติดต่อ Resend ไม่ได้'],
 ]
 
+// Lines of the Next.js plan, which come from nextjs.ts in English.
+const thNextjs: [RegExp, string][] = [
+  [/^Page "(.+)" was moved from another site with its old look\. It is kept as one HTML document \((.+)\), not as React parts\.$/, 'หน้า "$1" ย้ายมาจากเว็บอื่นพร้อมหน้าตาเดิม จึงเก็บไว้เป็นเอกสาร HTML ทั้งหน้า ($2) ไม่ได้แยกเป็นชิ้นส่วน React'],
+  [/^the form (.+) still sends its entries to (\S+), where they show in the back office\. Keep this site running, or give the form its own handler\.$/, 'แบบฟอร์ม $1 ยังส่งข้อมูลมาที่ $2 และแสดงในหลังบ้านเหมือนเดิม ให้เปิดเว็บนี้ไว้ หรือให้โปรแกรมเมอร์ทำตัวรับแบบฟอร์มใหม่'],
+  [/^(.+) shows the table "(.+)" as it was when this project was made\. To keep it current, read it from this site's API or move the data\.$/, '$1 แสดงตาราง "$2" ตามข้อมูลตอนที่สร้างโปรเจกต์ ถ้าจะให้ข้อมูลใหม่อยู่เสมอ ให้อ่านจาก API ของเว็บนี้ หรือย้ายข้อมูลไป'],
+  [/^(.+) lists what was in "(.+)" when this project was made\. Product pages and buy buttons still open (\S+)\.$/, '$1 แสดงรายการใน "$2" ตามตอนที่สร้างโปรเจกต์ หน้าสินค้าและปุ่มซื้อยังเปิดไปที่ $3'],
+  [/^There are no published pages to export\. Publish the pages you want, then download the project again\.$/, 'ยังไม่มีหน้าที่เผยแพร่ให้ส่งออก เผยแพร่หน้าที่ต้องการก่อน แล้วดาวน์โหลดโปรเจกต์อีกครั้ง'],
+  [/^There is no published home page, so the project has no page at "\/"\. Add app\/page\.tsx\.$/, 'ยังไม่มีหน้าแรกที่เผยแพร่ โปรเจกต์จึงไม่มีหน้าที่ "/" ให้เพิ่มไฟล์ app/page.tsx'],
+  [/^The cart, the checkout and orders are not in the project\. Their links open (\S+), which keeps taking orders\.$/, 'ตะกร้า การชำระเงิน และคำสั่งซื้อไม่ได้อยู่ในโปรเจกต์ ลิงก์เหล่านี้เปิดไปที่ $1 ซึ่งยังรับคำสั่งซื้อต่อไป'],
+  [/^Customer accounts are not in the project\. Log in and account links open (\S+)\.$/, 'บัญชีลูกค้าไม่ได้อยู่ในโปรเจกต์ ลิงก์เข้าสู่ระบบและบัญชีเปิดไปที่ $1'],
+  [/^Only the main language \((.+)\) is in the project\. The other languages stay on (\S+)\.$/, 'ในโปรเจกต์มีเฉพาะภาษาหลัก ($1) ภาษาอื่นยังอยู่ที่ $2'],
+  [/^Some links, buttons or forms need this site's back end, so they open (\S+)\. Search the project for that address to find them\.$/, 'ลิงก์ ปุ่ม หรือแบบฟอร์มบางส่วนต้องใช้ระบบหลังบ้านของเว็บนี้ จึงเปิดไปที่ $1 ค้นหาที่อยู่นี้ในโปรเจกต์เพื่อดูว่าอยู่ตรงไหน'],
+]
+
 // Lines of the WordPress plan, which come from wordpress.ts in English.
 const thWordpress: [RegExp, string][] = [
   [/^The form (.+) needs a form plugin, such as Contact Form 7 or WPForms\. Its fields: (.*)\.$/, 'แบบฟอร์ม $1 ต้องใช้ปลั๊กอินแบบฟอร์ม เช่น Contact Form 7 หรือ WPForms ช่องของแบบฟอร์มนี้: $2'],
@@ -1055,7 +1084,7 @@ const thOrderAction: Record<string, string> = { cancelled: 'ยกเลิก�
 const th: OfficeWords = {
   lang: 'th',
 
-  nav: { access: 'ใครเห็นอะไรได้บ้าง', changes: 'มีอะไรเปลี่ยนบ้าง', connect: 'เชื่อมต่อ', customers: 'ลูกค้า', data: 'ข้อมูล', images: 'รูปภาพ', move: 'ย้ายเว็บมาที่นี่', orders: 'คำสั่งซื้อ', overview: 'ภาพรวม', pages: 'หน้าเว็บ', products: 'สินค้า', publish: 'เผยแพร่', settings: 'ตั้งค่า', stats: 'สถิติ', system: 'ระบบ', updates: 'อัปเดต', wordpress: 'WordPress' },
+  nav: { access: 'ใครเห็นอะไรได้บ้าง', changes: 'มีอะไรเปลี่ยนบ้าง', connect: 'เชื่อมต่อ', customers: 'ลูกค้า', data: 'ข้อมูล', images: 'รูปภาพ', move: 'ย้ายเว็บมาที่นี่', orders: 'คำสั่งซื้อ', overview: 'ภาพรวม', pages: 'หน้าเว็บ', products: 'สินค้า', publish: 'เผยแพร่', settings: 'ตั้งค่า', stats: 'สถิติ', system: 'ระบบ', updates: 'อัปเดต', wordpress: 'WordPress', nextjs: 'โค้ด (Next.js)' },
   navLabel: 'หลังบ้าน',
   openWebsite: 'เปิดหน้าเว็บ',
   saved: 'บันทึกแล้ว',
@@ -1438,6 +1467,25 @@ const th: OfficeWords = {
   googleButton: 'ปุ่ม "ดำเนินการต่อด้วย Google"',
   downloadEverything: 'ดาวน์โหลดทั้งหมด',
   moveToWordpress: 'ย้ายไป WordPress',
+  getNextjs: 'รับโค้ด (Next.js)',
+  nextjsIntro: 'นี่คือเว็บของคุณในรูปโปรเจกต์ Next.js (React และ TypeScript) ซึ่งเป็นโค้ดแบบที่โปรแกรมเมอร์ใช้ทำงาน หน้าตาเหมือนเว็บของคุณ และโปรแกรมเมอร์นำไปพัฒนาต่อได้ เว็บของคุณที่นี่ยังอยู่เหมือนเดิม',
+  nextjsDownload: '1. ดาวน์โหลดโปรเจกต์',
+  nextjsFile: 'โปรเจกต์ Next.js (zip)',
+  nextjsFileNote: (pages: number, photos: number) => `${pages} หน้า รูปภาพ ${photos} รูป ฟอนต์ และหน้าตาทั้งหมด`,
+  nextjsReport: 'ข้างในมีอะไรบ้าง',
+  nextjsReportHelp: 'รายการหน้าเว็บ และสิ่งที่ยังต้องทำต่อ',
+  nextjsOpen: '2. เปิดใช้งาน',
+  nextjsUnzip: 'แตกไฟล์ zip',
+  nextjsRun: 'ในโฟลเดอร์นั้น สั่ง <code>npm install</code> แล้วสั่ง <code>npm run dev</code> จากนั้นเปิด <code>http://localhost:3000</code> ต้องมี Node.js 20 ขึ้นไป',
+  nextjsHost: 'ถ้าจะนำขึ้นออนไลน์ ส่งโฟลเดอร์นี้ให้ผู้ให้บริการโฮสติ้งที่รัน Next.js ได้',
+  nextjsNothing: 'ไม่มี ทุกหน้าอยู่ในโปรเจกต์ครบเหมือนในเว็บของคุณ',
+  nextjsTodo: (line: string) => {
+    const page = /^Page "([^"]+)": ([\s\S]*)$/.exec(line)
+    const inner = page ? page[2] : line
+    const match = thNextjs.find(([pattern]) => pattern.test(inner))
+    const translated = match ? inner.replace(match[0], match[1]).replace(/^a ([a-z-]+) section/, 'ส่วนแบบ $1').replace(/ a ([a-z-]+) section/, ' ส่วนแบบ $1') : inner
+    return page ? `หน้า "${page[1]}": ${translated}` : translated
+  },
   connections: 'การเชื่อมต่อ',
   browserSitesRow: 'เว็บไซต์ที่เรียกใช้จากเบราว์เซอร์ได้',
 
