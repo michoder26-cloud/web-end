@@ -1,4 +1,4 @@
 {
-  "version": "0.46.0",
-  "notes": "Your public pages are now made with React and Next.js. Every section, the header and the footer are React components, drawn on Cloudflare and sent as plain HTML: no scripts for visitors, pages as light and fast as before, and the same look. A page is drawn once and kept until something on it changes, so it stays within Cloudflare's free plan. The back office, Claude's tools, the shop and the API work as before."
+  "version": "0.46.1",
+  "notes": "Faster pages for shoppers. A visitor with something in the cart or logged in gets the site's plain page again, which takes a fraction of the processing time, so a busy shop stays within Cloudflare's free plan. Everyone else still gets the page drawn by React. The shop, account and newsletter pages are now drawn by React too for visitors without a cart or login."
 }

@@ -11,7 +11,7 @@ const paths = [...new Set([...[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
 let failed = 0
 let sections = 0
 for (const path of paths) {
-  const [drawn, fromHtml] = await Promise.all([fetch(`${base}${path}`, { headers: { cookie: 'parity=1' } }).then((r) => r.text()), fetch(`${base}${path}?__draw=html`, { headers: { cookie: 'parity=1' } }).then((r) => r.text())])
+  const [drawn, fromHtml] = await Promise.all([fetch(`${base}${path}?parity=${Date.now()}`).then((r) => r.text()), fetch(`${base}${path}?__draw=html`).then((r) => r.text())])
   const [a, b] = [outline(drawn), outline(fromHtml)]
   sections += (drawn.match(/<section /g) ?? []).length
   // A page moved with its old look is one document of its own. React does not draw it, so there is nothing to compare.

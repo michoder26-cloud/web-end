@@ -27,6 +27,10 @@ export async function drawWithReact(env: Env, request: Request, url: URL, site: 
   const fromHtml = env.WEBHOOK_ALLOW_HTTP === '1' && url.searchParams.get('__draw') === 'html'
   const kept = fromHtml ? null : await env.DB.prepare('SELECT html FROM react_pages WHERE site_id = ? AND path = ? AND hash = ?').bind(site.id, key, hash).first<{ html: string }>().catch((): null => null)
   if (kept) return new Response(kept.html, { headers })
+  // A visitor with a cookie (a cart, a login) usually gets a page of their own, which can't be kept, and drawing one
+  // with Next.js takes more processing time than Cloudflare's free plan gives a request. Such a visitor gets the page
+  // as the site wrote it, the same page without React. A test server draws it with React anyway, to compare the two.
+  if (request.headers.get('cookie') && env.WEBHOOK_ALLOW_HTTP !== '1') return null
   const ask = () => new Request(url, { headers: { accept: 'text/html' } })
   const drawn = await env.reactPage(ask(), rendered, fromHtml ? undefined : { frame: page.frame, sections: page.sections, tools: sectionTools }).catch((error: unknown) => {
     console.error('React could not draw the page', error)
