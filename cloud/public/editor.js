@@ -21,6 +21,8 @@
         needs: (n) => `ส่วน "${n}" ยังมีช่องที่ว่างอยู่ พิมพ์ข้อความลงไปก่อน แล้วระบบจะบันทึกเอง`,
         tabAdd: 'เพิ่ม', tabPages: 'หน้า', tabProducts: 'สินค้า', tabShop: 'ร้านค้า', tabSite: 'เว็บ', more: 'เมนูอื่น ๆ',
         pages: 'หน้าในเว็บ', newPage: 'เพิ่มหน้าใหม่', newPageName: 'ชื่อหน้าใหม่ เช่น เกี่ยวกับเรา', create: 'สร้าง', hiddenTag: 'ซ่อน',
+        shopifyT: 'ดึงสินค้าจาก Shopify', shopifyHelp: 'ใส่ที่อยู่ร้าน Shopify ของคุณ สินค้าจะเข้ามาพร้อมรูป ราคา และปุ่มไปหน้าซื้อของร้าน กดซ้ำได้เพื่อดึงสินค้าใหม่และอัปเดตราคา', shopifyBox: 'เช่น my-shop.myshopify.com', shopifyGo: 'ดึงสินค้า', shopifyWork: 'กำลังดึงสินค้า…',
+        shopifyDone: (a, u) => `เพิ่ม ${a} สินค้า${u ? ` · อัปเดตราคา ${u} สินค้า` : ''}`, shopifyNone: 'ไม่มีสินค้าใหม่ และราคาไม่เปลี่ยน', shopifyFull: 'เว็บมีสินค้าครบ 500 ชิ้นแล้ว สินค้าที่เหลือไม่ได้เข้ามา', dragItem: 'ลากสินค้าไปวางบนหน้าได้เลย หรือคลิกเพื่อแก้ไข', buy: 'ดูสินค้า',
         products: 'สินค้า', addProduct: 'เพิ่มสินค้า', noProducts: 'ยังไม่มีสินค้า', product: 'สินค้า', pName: 'ชื่อสินค้า', pPrice: 'ราคา เช่น ฿890', pCompare: 'ราคาเดิม (ถ้าลดราคา)',
         pCategory: 'หมวด', pStock: 'จำนวนคงเหลือ (เว้นว่าง = ไม่จำกัด)', pBody: 'รายละเอียด', pShown: 'แสดงในร้าน', save: 'บันทึก', del: 'ลบสินค้านี้', sure: 'ลบสินค้านี้เลยไหม', stockLeft: (n) => `เหลือ ${n}`, hiddenItem: 'ซ่อนอยู่',
         shop: 'ร้านค้าและการรับเงิน', cart: 'เปิดตะกร้าและสั่งซื้อ', accounts: 'ให้ลูกค้าสมัครสมาชิกและล็อกอิน', payHow: 'ลูกค้าจ่ายเงินได้ทางไหน',
@@ -55,6 +57,8 @@
         needs: (n) => `The "${n}" section has an empty box that needs text. Type something and it saves by itself.`,
         tabAdd: 'Add', tabPages: 'Pages', tabProducts: 'Products', tabShop: 'Shop', tabSite: 'Site', more: 'More',
         pages: 'Pages', newPage: 'Add a page', newPageName: 'Name of the new page, such as About us', create: 'Create', hiddenTag: 'hidden',
+        shopifyT: 'Bring products from Shopify', shopifyHelp: 'Enter the address of your Shopify shop. Products come in with their photo, price and a button to the shop page where people buy. Press it again to get new products and price changes.', shopifyBox: 'Such as my-shop.myshopify.com', shopifyGo: 'Bring products in', shopifyWork: 'Bringing products in…',
+        shopifyDone: (a, u) => `${a} added${u ? ` · ${u} prices updated` : ''}`, shopifyNone: 'Nothing new, and no price changed', shopifyFull: 'This site has its 500 products. The rest did not come in.', dragItem: 'Drag a product onto the page, or click it to change it', buy: 'View product',
         products: 'Products', addProduct: 'Add a product', noProducts: 'No products yet', product: 'Product', pName: 'Name', pPrice: 'Price, such as €12', pCompare: 'Former price (for a sale)',
         pCategory: 'Category', pStock: 'In stock (empty = no limit)', pBody: 'Description', pShown: 'Show in the shop', save: 'Save', del: 'Delete this product', sure: 'Delete this product?', stockLeft: (n) => `${n} left`, hiddenItem: 'hidden',
         shop: 'Shop and payment', cart: 'Turn on the cart and orders', accounts: 'Let customers sign up and log in', payHow: 'How customers can pay',
@@ -335,7 +339,7 @@
         h('a', { class: 'ed-btn', href: `${data.base}/preview${data.slug === 'home' ? '' : `/${data.slug}`}`, target: '_blank', rel: 'noopener', text: W.view }),
         h('a', { class: 'ed-btn ed-btn--wide', href: `${data.base}/starters`, text: W.templates }), els.publish))
     els.addPanel = h('div', { class: 'ed-panel', 'data-panel': 'add' }, h('h2', { text: W.library }), h('p', { text: W.libraryHelp }),
-      h('ul', {}, LIBRARY.filter((type) => data.catalog[type]).map((type) => h('li', {}, libCard(type)))))
+      h('ul', {}, LIBRARY.filter((type) => data.catalog[type]).map((type) => h('li', {}, libCard(type)))), els.addShop = h('div', {}))
     els.tabs = h('nav', { class: 'ed-tabs', 'aria-label': W.more })
     els.panelBody = h('div', { class: 'ed-panel-body' }, els.addPanel)
     els.lib = h('aside', { class: 'ed-lib', 'aria-label': W.library }, els.tabs, els.panelBody)
@@ -673,12 +677,14 @@
     if (event.button !== 0) return
     const grip = event.target.closest('.ed-grip')
     const card = event.target.closest('.ed-lib [data-new]')
-    if (!grip && !card) return
+    const row = event.target.closest('.ed-lib [data-item]')
+    const item = row ? (panel?.items || []).find((one) => String(one.id) === row.dataset.item) : null
+    if (!grip && !card && !item) return
     event.preventDefault()
     const from = grip ? Number(grip.dataset.drag) : null
-    const type = card ? card.dataset.new : blocks[from].type
-    drag = { from, type, startX: event.clientX, startY: event.clientY, moved: false, pointer: event.pointerId, card }
-    ;(grip || card).setPointerCapture?.(event.pointerId)
+    const type = item ? 'split' : card ? card.dataset.new : blocks[from].type
+    drag = { from, type, item, startX: event.clientX, startY: event.clientY, moved: false, pointer: event.pointerId, card }
+    ;(grip || card || row).setPointerCapture?.(event.pointerId)
   }
   function onPointerMove(event) {
     if (!drag || event.pointerId !== drag.pointer) return
@@ -686,7 +692,7 @@
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return
       drag.moved = true
       document.body.classList.add('ed-dragging')
-      drag.ghost = h('div', { class: 'ed-ghost', text: nameOf(drag.type) })
+      drag.ghost = h('div', { class: 'ed-ghost', text: drag.item ? drag.item.title : nameOf(drag.type) })
       drag.line = h('div', { class: 'ed-drop-line' })
       document.body.append(drag.ghost)
       if (drag.from != null) els.page.querySelector(`.ed-blk[data-i="${drag.from}"]`)?.classList.add('is-dragged')
@@ -729,6 +735,7 @@
     ignoreClick = true
     setTimeout(() => { ignoreClick = false }, 0)
     if (done.to == null) return
+    if (done.item) return insertBlock(done.to, blockFromItem(done.item))
     if (done.from == null) return insertAt(done.to, done.type)
     let to = done.to > done.from ? done.to - 1 : done.to
     if (to === done.from) return
@@ -776,6 +783,8 @@
       els.publish.title = n === 0 ? W.upToDate : n ? W.waiting(n) : ''
     }
     drawTabs()
+    if (els.addShop && !els.addShop.firstChild && panel.canProducts && !panel.has?.shop) els.addShop.append(shopifyBox())
+    if (els.addShop && panel.has?.shop) els.addShop.replaceChildren()
     if (tab !== 'add') showTab(tab)
   }
   function drawTabs() {
@@ -826,10 +835,62 @@
     const items = panel?.items || []
     return h('div', { class: 'ed-panel' }, h('h2', { text: W.products }),
       h('button', { type: 'button', class: 'ed-btn ed-btn--primary ed-wide', text: `+ ${W.addProduct}`, onclick: () => openProduct({ published: 1 }) }),
-      items.length ? h('ul', { class: 'ed-list' }, items.map((item) => h('li', {}, h('button', { type: 'button', class: 'ed-list__row ed-list__row--item', onclick: () => openProduct(item) },
+      items.length ? h('p', { class: 'ed-note', text: W.dragItem }) : null,
+      items.length ? h('ul', { class: 'ed-list' }, items.map((item) => h('li', {}, h('button', { type: 'button', class: 'ed-list__row ed-list__row--item', 'data-item': String(item.id), onclick: () => { if (!ignoreClick) openProduct(item) } },
         goodImage(item.imageUrl) ? h('img', { src: shown(item.imageUrl), alt: '', loading: 'lazy' }) : h('span', { class: 'ed-list__ph' }),
-        h('span', {}, h('b', { text: item.title }), h('small', { text: [item.price, item.stock != null ? W.stockLeft(item.stock) : '', item.published ? '' : W.hiddenItem].filter(Boolean).join(' · ') })))))) : h('p', { class: 'ed-note', text: W.noProducts }))
+        h('span', {}, h('b', { text: item.title }), h('small', { text: [item.price, item.stock != null ? W.stockLeft(item.stock) : '', item.published ? '' : W.hiddenItem].filter(Boolean).join(' · ') })))))) : h('p', { class: 'ed-note', text: W.noProducts }),
+      shopifyBox())
   }
+  // The owner's Shopify shop: its products come in page by page, then show in the list above.
+  function shopifyBox() {
+    let saved = ''
+    try { saved = localStorage.getItem('we-shopify') || '' } catch { /* private mode */ }
+    const shop = input(saved, { maxlength: '200', placeholder: W.shopifyBox, 'aria-label': W.shopifyBox })
+    const status = h('p', { class: 'ed-note' })
+    const go = h('button', { type: 'button', class: 'ed-btn ed-wide', text: W.shopifyGo, onclick: async () => {
+      go.disabled = true
+      status.textContent = W.shopifyWork
+      let added = 0
+      let updated = 0
+      let full = false
+      try {
+        for (let page = 1; page <= 10; page++) {
+          const answer = await post('shopify', { shop: shop.value, page })
+          added += answer.added
+          updated += answer.priceUpdated
+          full = full || answer.noRoom > 0
+          status.textContent = `${W.shopifyWork} ${added}`
+          if (!answer.more) break
+        }
+        try { localStorage.setItem('we-shopify', shop.value.trim()) } catch { /* private mode */ }
+        status.textContent = ''
+        go.disabled = false
+        await loadPanel()
+        if (panel?.has?.shop && panel.canProducts) showTab('products')
+        toast(full ? W.shopifyFull : added || updated ? W.shopifyDone(added, updated) : W.shopifyNone)
+      } catch (error) {
+        status.textContent = String(error.message || error)
+        go.disabled = false
+      }
+    } })
+    shop.addEventListener('keydown', (event) => { if (event.key === 'Enter') go.click() })
+    return h('div', { class: 'ed-form ed-shopify' }, h('h3', { text: W.shopifyT }), h('p', { class: 'ed-note', text: W.shopifyHelp }), shop, go, status)
+  }
+  // A product dropped on the page becomes a section about it, with a button to where it is bought.
+  function blockFromItem(item) {
+    const words = [item.price, item.body].filter(Boolean).join('\n\n') || item.title
+    const button = { buttonLabel: String(item.linkLabel || W.buy).slice(0, 60), buttonHref: item.linkHref || `/product/${item.id}` }
+    return goodImage(item.imageUrl)
+      ? { type: 'split', heading: item.title, body: words.slice(0, 3000), imageUrl: item.imageUrl, imageAlt: String(item.imageAlt || item.title).slice(0, 200), ...button }
+      : { type: 'cta', heading: item.title, text: words.slice(0, 600), ...button }
+  }
+  function insertBlock(index, block) {
+    document.body.classList.remove('ed-is-empty')
+    document.querySelector('.ed-start')?.remove()
+    edit(() => blocks.splice(index, 0, block))
+    select(index, true)
+  }
+
   function openProduct(item) {
     let imageUrl = item.imageUrl || ''
     const pic = h('button', { type: 'button', class: 'ed-product-photo' })

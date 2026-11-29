@@ -16,6 +16,7 @@ import { siteFontNames, siteStyles } from './theme'
 import { findLivePage, listVersions, publishVersion, restoreVersion, unpublishedChanges } from './versions'
 import { formatMoney } from './money'
 import { orderStatuses, setOrderStatus } from './shop'
+import { pullFromShopify } from './shopify-link'
 import type { Block, Env, Settings, SiteRow } from './types'
 
 /**
@@ -175,7 +176,7 @@ async function panelData(env: Env, site: SiteRow, desk: Desk) {
   const settings = JSON.parse(site.settings) as Settings
   const [{ results: items }, { results: pages }, waiting, summary] = await Promise.all([
     allows(desk, 'products')
-      ? env.DB.prepare("SELECT id, title, price, compare_price AS comparePrice, category, stock, body, image_url AS imageUrl, image_alt AS imageAlt, published FROM items WHERE site_id = ? AND collection = 'products' ORDER BY sort, id LIMIT 200").bind(site.id).all()
+      ? env.DB.prepare("SELECT id, title, price, compare_price AS comparePrice, category, stock, body, image_url AS imageUrl, image_alt AS imageAlt, link_label AS linkLabel, link_href AS linkHref, published FROM items WHERE site_id = ? AND collection = 'products' ORDER BY sort, id LIMIT 200").bind(site.id).all()
       : Promise.resolve({ results: [] }),
     env.DB.prepare('SELECT slug, title, published, blocks FROM pages WHERE site_id = ? ORDER BY slug = \'home\' DESC, slug').bind(site.id).all<{ blocks: string; published: number; slug: string; title: string }>(),
     unpublishedChanges(env, site),
@@ -271,6 +272,15 @@ async function saveProduct(request: Request, env: Env, site: SiteRow, desk: Desk
   }
   const saved = await writeItem(env, site.id, parsed.data, id)
   return saved ? json({ ok: true, id: saved }) : json({ error: 'not found' }, 404)
+}
+
+/** Brings the products of the owner's Shopify shop in, one page of the shop's list per call. */
+async function pullShopify(request: Request, env: Env, site: SiteRow, desk: Desk) {
+  if (!allows(desk, 'products')) return json({ error: 'You may not change products.' }, 403)
+  const body = (await request.json().catch((): null => null)) as { page?: unknown; shop?: unknown } | null
+  const page = typeof body?.page === 'number' && Number.isInteger(body.page) && body.page >= 1 && body.page <= 10 ? body.page : 1
+  const result = await pullFromShopify(env, site, typeof body?.shop === 'string' ? body.shop : '', page)
+  return json(result, result.error ? 400 : 200)
 }
 
 /** A new page from a title: its address comes from the title, or page-2, page-3 … for titles in other scripts. */
@@ -397,6 +407,7 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
   if (action === 'panel') return json(await panelData(env, site, desk))
   if (action === 'settings') return saveSettings(request, env, site, desk)
   if (action === 'product') return saveProduct(request, env, site, desk)
+  if (action === 'shopify') return pullShopify(request, env, site, desk)
   if (action === 'new-page') return newPage(request, env, site, desk)
   if (action === 'publish') return publishNow(env, site, desk)
   if (action === 'order') return changeOrder(request, env, site, desk)
