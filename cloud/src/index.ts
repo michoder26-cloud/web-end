@@ -23,7 +23,7 @@ import { followRedirect } from './moving'
 import { browserWords, officeText } from './office-words'
 import { claimSite, getSite, isOwner, setupPage, shell } from './owner'
 import { sha256 } from './auth'
-import { renderPage } from './render'
+import { renderPage, type PageSection } from './render'
 import { version } from './version'
 import { cartCount, handleShop, releaseExpiredCardOrders } from './shop'
 import { cleanStats, countablePath, countConversion, countVisit } from './stats'
@@ -68,12 +68,14 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
   const [items, customer] = await Promise.all([loadItems(env, site.id, blocks, language), customerFor(request, env, site)])
   const actor = { admin: false, customer: customer ?? null }
   const records = await loadTableBlocks(env, site.id, blocks, actor, url.searchParams, await loadPageRecords(env, site.id, blocks, actor))
+  const sections: PageSection[] = []
   const rendered = renderPage(
     site,
     { ...page, blocks },
     {
       canonical: `${url.origin}${url.pathname}`,
       cartCount: cartCount(request),
+      collect: (section) => sections.push(section),
       customer,
       error: url.searchParams.get('error') ?? undefined,
       items,
@@ -87,13 +89,19 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
   if (env.reactPage && !isCopyPage(blocks) && request.method === 'GET') {
     const headers = { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders }
     // The hash covers everything this visitor's page shows (the published version, cart, login, messages) and
-    // the release, so a kept page is only ever sent to someone whose page would come out the same.
+    // the release and the build of the Next.js app, so a kept page is only ever sent to someone whose page would come out the same.
     const hash = await sha256(`${version}
+${env.reactBuild ?? ''}
 ${rendered}`)
     const path = `${language ?? ''}${url.pathname}`
-    const kept = await env.DB.prepare('SELECT html FROM react_pages WHERE site_id = ? AND path = ? AND hash = ?').bind(site.id, path, hash).first<{ html: string }>().catch((): null => null)
+    // Tests compare the two ways of drawing: ?__draw=html makes React draw every section from the site's own HTML.
+    // Only with the test-only switch on; a live site ignores it.
+    const fromHtml = env.WEBHOOK_ALLOW_HTTP === '1' && url.searchParams.get('__draw') === 'html'
+    const kept = fromHtml ? null : await env.DB.prepare('SELECT html FROM react_pages WHERE site_id = ? AND path = ? AND hash = ?').bind(site.id, path, hash).first<{ html: string }>().catch((): null => null)
     if (kept) return new Response(kept.html, { headers })
-    const drawn = await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered).catch((error: unknown) => {
+    // The page title comes before the sections on a page without a top banner.
+    const ordered = [...sections.filter((section) => !section.block), ...sections.filter((section) => section.block)]
+    const drawn = await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered, fromHtml ? undefined : ordered).catch((error: unknown) => {
       console.error('React could not draw the page', error)
       return null
     })

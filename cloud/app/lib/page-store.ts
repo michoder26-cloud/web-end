@@ -6,7 +6,7 @@ import { get, readHtml, stylePairs, type Element } from '../../src/html-tree'
  * its products and records, the visitor's cart and login) and hands the result here; the Next.js app turns it
  * into React. The Worker and the Next.js server are bundled apart, so they meet through one global store.
  */
-export type PageStore = { document?: PageDocument; html: string }
+export type PageStore = { document?: PageDocument; html: string; sections?: { block?: Record<string, any> & { type: string }; html: string; isMainHeading: boolean }[] }
 
 const key = Symbol.for('web-end.page')
 const holder = globalThis as unknown as Record<symbol, AsyncLocalStorage<PageStore> | undefined>
@@ -19,6 +19,8 @@ export type PageDocument = {
   head: (Element | string)[]
   lang: string
   main: (Element | string)[]
+  /** The page section by section, when the Worker sent them: each with what it was made from, and its HTML to fall back on. */
+  sections?: PageStore['sections']
 }
 
 /** Takes the page apart once per request: what goes in the head, on <body>, before <main>, in it and after it. */
@@ -46,5 +48,5 @@ function read(html: string): PageDocument {
 export function currentPage(): null | PageDocument {
   const store = pageStore.getStore()
   if (!store) return null
-  return (store.document ??= read(store.html))
+  return (store.document ??= { ...read(store.html), sections: store.sections })
 }

@@ -610,10 +610,13 @@ ${tabs}
 </html>`
 }
 
+/** One section of a page as it was drawn: its HTML, and what it was drawn from so the Next.js app can draw it with React. The page title has no block. */
+export type PageSection = { block?: Block; html: string; isMainHeading: boolean }
+
 export function renderPage(
   site: SiteRow,
   page: { blocks: Block[]; description: string; slug: string; title: string },
-  options: { canonical: string; cartCount?: number; customer: Customer | null; error?: string; items: Map<string, Item[]>; query?: URLSearchParams; records?: Map<number, PageRecords>; sent?: string; untranslated?: { blocks: Set<number>; label: string } },
+  options: { canonical: string; cartCount?: number; collect?: (section: PageSection) => void; customer: Customer | null; error?: string; items: Map<string, Item[]>; query?: URLSearchParams; records?: Map<number, PageRecords>; sent?: string; untranslated?: { blocks: Set<number>; label: string } },
 ) {
   // A page moved with its own look is drawn as it was, without this site's header and footer.
   if (isCopyPage(page.blocks)) return renderCopy(site, page, page.blocks[0], options.canonical)
@@ -626,10 +629,13 @@ export function renderPage(
       // A section's anchor, for menu links such as /#services. Blocks that write their own id keep it.
       const anchored = typeof block.id === 'string' && /^[a-z0-9-]{1,40}$/.test(block.id) && !/^<section[^>]*\sid=/.test(shown) ? shown.replace('<section ', `<section id="${block.id}" `) : shown
       // Only the owner's preview passes these, to mark sections still in the main language.
-      return options.untranslated?.blocks.has(index) ? anchored.replace('<section ', `<section data-untranslated="${escapeHtml(options.untranslated.label)}" `) : anchored
+      const html = options.untranslated?.blocks.has(index) ? anchored.replace('<section ', `<section data-untranslated="${escapeHtml(options.untranslated.label)}" `) : anchored
+      options.collect?.({ block, html, isMainHeading: index === firstHero })
+      return html
     })
     .join('')
   const title = firstHero === -1 ? `<section class="block block--title tone-plain"><div class="wrap"><h1>${escapeHtml(page.title)}</h1></div></section>` : ''
+  if (title) options.collect?.({ html: title, isMainHeading: true })
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'WebPage',

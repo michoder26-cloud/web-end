@@ -1,8 +1,10 @@
 import site from './src/index'
 import type { Env } from './src/types'
-import { pageStore } from './app/lib/page-store'
+import { pageStore, type PageStore } from './app/lib/page-store'
 // @ts-expect-error Made by `opennextjs-cloudflare build`.
 import next from './.open-next/worker.js'
+// @ts-expect-error A text file Next.js writes on every build. Kept pages are thrown away when it changes.
+import build from './.next/BUILD_ID'
 
 /**
  * The Worker that Cloudflare runs. Everything the site does stays where it was (src/index.ts): the back office,
@@ -11,8 +13,8 @@ import next from './.open-next/worker.js'
  */
 export default {
   fetch(request: Request, env: Env, context: ExecutionContext) {
-    const reactPage = (pageRequest: Request, html: string): Promise<Response> => pageStore.run({ html }, () => next.fetch(pageRequest, env, context))
-    return site.fetch(request, { ...env, reactPage }, context)
+    const reactPage = (pageRequest: Request, html: string, sections?: PageStore['sections']): Promise<Response> => pageStore.run({ html, sections }, () => next.fetch(pageRequest, env, context))
+    return site.fetch(request, { ...env, reactBuild: String(build).trim(), reactPage }, context)
   },
   scheduled: site.scheduled,
 } satisfies ExportedHandler<Env>
