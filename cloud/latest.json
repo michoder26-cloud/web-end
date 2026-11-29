@@ -1,4 +1,4 @@
 {
-  "version": "0.46.1",
-  "notes": "Faster pages for shoppers. A visitor with something in the cart or logged in gets the site's plain page again, which takes a fraction of the processing time, so a busy shop stays within Cloudflare's free plan. Everyone else still gets the page drawn by React. The shop, account and newsletter pages are now drawn by React too for visitors without a cart or login."
+  "version": "0.47.0",
+  "notes": "Bring in products from your Shopify shop. In the editor's Products tab, enter your shop address and press the button: products come in with photo, price, options and a button to their Shopify page, where customers buy. Drag a product from the list onto any page. Press it again to add new products and update prices."
 }
