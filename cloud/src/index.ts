@@ -23,7 +23,8 @@ import { followRedirect } from './moving'
 import { browserWords, officeText } from './office-words'
 import { claimSite, getSite, isOwner, setupPage, shell } from './owner'
 import { sha256 } from './auth'
-import { renderPage, type PageSection } from './render'
+import { outline } from './html-tree'
+import { renderPage, sectionTools, type PageFrame, type PageSection } from './render'
 import { version } from './version'
 import { cartCount, handleShop, releaseExpiredCardOrders } from './shop'
 import { cleanStats, countablePath, countConversion, countVisit } from './stats'
@@ -69,6 +70,7 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
   const actor = { admin: false, customer: customer ?? null }
   const records = await loadTableBlocks(env, site.id, blocks, actor, url.searchParams, await loadPageRecords(env, site.id, blocks, actor))
   const sections: PageSection[] = []
+  let frame: PageFrame | undefined
   const rendered = renderPage(
     site,
     { ...page, blocks },
@@ -76,6 +78,9 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
       canonical: `${url.origin}${url.pathname}`,
       cartCount: cartCount(request),
       collect: (section) => sections.push(section),
+      collectFrame: (drawn) => {
+        frame = drawn
+      },
       customer,
       error: url.searchParams.get('error') ?? undefined,
       items,
@@ -101,10 +106,17 @@ ${rendered}`)
     if (kept) return new Response(kept.html, { headers })
     // The page title comes before the sections on a page without a top banner.
     const ordered = [...sections.filter((section) => !section.block), ...sections.filter((section) => section.block)]
-    const drawn = await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered, fromHtml ? undefined : ordered).catch((error: unknown) => {
+    const drawn = await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered, fromHtml ? undefined : { frame, sections: ordered, tools: sectionTools }).catch((error: unknown) => {
       console.error('React could not draw the page', error)
       return null
     })
+    if (drawn?.status === 200 && !fromHtml && env.WEBHOOK_ALLOW_HTTP === '1') {
+      // On a test server every page drawn by the React sections is also drawn from the site's HTML and compared,
+      // so every page the tests open checks that both ways show the same. A difference is logged for the tests to find.
+      const [react, own] = [outline(await drawn.clone().text()), outline((await env.reactPage(new Request(url, { headers: { accept: 'text/html' } }), rendered).then((response) => response.text()).catch(() => '')))]
+      const at = react.findIndex((part, index) => part !== own[index])
+      if (at !== -1 || react.length !== own.length) console.error(`REACT PARITY ${url.pathname}${url.search} at ${at}: react ${JSON.stringify(react.slice(Math.max(0, at - 1), at + 2))} html ${JSON.stringify(own.slice(Math.max(0, at - 1), at + 2))}`)
+    }
     if (drawn?.status === 200) {
       // These pages have nothing for a browser to run: React drew them here, on the server. So the scripts Next.js
       // adds to wake a page up in the browser are left out, and the page stays as light and as locked down as before.

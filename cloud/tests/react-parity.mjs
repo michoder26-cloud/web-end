@@ -2,27 +2,9 @@
 // Every published page is asked for twice: as visitors get it, and with ?__draw=html, which makes React draw
 // each section from the site's HTML instead (only on a test server, see src/index.ts). The two are compared tag by tag.
 // Usage: BASE_URL=http://localhost:8799 node tests/react-parity.mjs [/extra-path ...]
-const base = process.env.BASE_URL || 'http://localhost:8799'
+import { outline } from '../src/html-tree.ts'
 
-/** A page's <main> as a list of tags and words, with the differences that mean nothing removed: attribute order, selected="" and <br/>. */
-function outline(html) {
-  const main = /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? ''
-  const parts = []
-  for (const match of main.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|([^<]+)/g)) {
-    if (match[4] !== undefined) {
-      if (match[4].trim()) parts.push(match[4])
-      continue
-    }
-    if (match[1]) {
-      parts.push(`</${match[2].toLowerCase()}>`)
-      continue
-    }
-    const attrs = [...match[3].matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)].map((one) => `${one[1].toLowerCase()}=${one[2] ?? ''}`).sort()
-    parts.push(`<${match[2].toLowerCase()} ${attrs.join(' ')}>`)
-  }
-  // <input> and <input/> are the same tag, and so are <span></span> and <span/>.
-  return parts
-}
+const base = process.env.BASE_URL || 'http://localhost:8799'
 
 const sitemap = await (await fetch(`${base}/sitemap.xml`)).text()
 const paths = [...new Set([...[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => new URL(match[1]).pathname), ...process.argv.slice(2)])]

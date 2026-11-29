@@ -29,7 +29,7 @@ const paragraphs = (text?: string) =>
         .join('')
     : ''
 
-type Context = {
+export type Context = {
   base: string
   blockIndex: number
   cart: boolean
@@ -518,6 +518,8 @@ const icons = {
 type LayoutOptions = {
   canonical: string
   cartCount?: number
+  /** Gets what the header and footer show, already worked out, so the Next.js app can draw them with React. */
+  collectFrame?: (frame: PageFrame) => void
   customer: Customer | null
   description: string
   head?: string
@@ -525,6 +527,30 @@ type LayoutOptions = {
   main: string
   robots?: string
   title: string
+}
+
+/**
+ * What the header and footer of a page show, with every decision already made: which menu links are safe, where a
+ * menu link to a section leads from this page, the other languages, the cart and account links and the shop's tabs.
+ */
+export type PageFrame = {
+  accounts: boolean
+  address?: string
+  cart: boolean
+  cartCount: number
+  customer: boolean
+  email?: string
+  headerButton: null | { href: string; label: string }
+  languages: { code: string; href: string; name: string }[]
+  links: { href: string; label: string }[]
+  name: string
+  phone?: string
+  productsHref: string
+  quiet: boolean
+  repository: string
+  tagline?: string
+  footerText?: string
+  words: { account: string; cart: string; home: string; logIn: string; products: string }
 }
 
 /** A site's look as the body of its pages carries it: the style name and the colour and font variables. */
@@ -579,6 +605,28 @@ export function renderLayout(site: SiteRow, options: LayoutOptions) {
     ? `<nav aria-label="${t.home}" class="tab-bar"><a href="/">${icons.home}<span>${t.home}</span></a><a href="${escapeHtml(link(fromMenu(productsLink ?? '/'), base) ?? '/')}">${icons.grid}<span>${t.products}</span></a><a href="/cart">${icons.bag}<span>${t.cart}${options.cartCount ? ` (${options.cartCount})` : ''}</span></a>${settings.accounts ? `<a href="${options.customer ? '/account' : '/login'}">${icons.person}<span>${options.customer ? t.account : t.logIn}</span></a>` : ''}</nav>`
     : ''
   const headerButton = settings.headerButtonLabel ? button(settings.headerButtonLabel, fromMenu(settings.headerButtonHref), base).replace('class="button"', 'class="button button--small"') : ''
+  options.collectFrame?.({
+    accounts: Boolean(settings.accounts),
+    address: settings.address,
+    cart: Boolean(settings.cart),
+    cartCount: options.cartCount ?? 0,
+    customer: Boolean(options.customer),
+    email: settings.email,
+    footerText: settings.footerText,
+    headerButton: settings.headerButtonLabel && link(fromMenu(settings.headerButtonHref), base) ? { href: link(fromMenu(settings.headerButtonHref), base) as string, label: settings.headerButtonLabel } : null,
+    languages: others.filter((one) => one.code !== settings.language).map((one) => ({ code: one.code, href: one.href, name: languageName(one.code) })),
+    links: (settings.nav ?? []).flatMap((item) => {
+      const target = link(fromMenu(item.href), base)
+      return target ? [{ href: target, label: item.label }] : []
+    }),
+    name: settings.name,
+    phone: settings.phone,
+    productsHref: link(fromMenu(productsLink ?? '/'), base) ?? '/',
+    quiet,
+    repository,
+    tagline: settings.tagline,
+    words: { account: t.account, cart: t.cart, home: t.home, logIn: t.logIn, products: t.products },
+  })
   // CSS never needs a raw "<", and removing it means the text cannot close the style tag.
   const customCss = settings.customCss ? `<style>${settings.customCss.replaceAll('<', '\\3C ')}</style>` : ''
 
@@ -611,12 +659,20 @@ ${tabs}
 }
 
 /** One section of a page as it was drawn: its HTML, and what it was drawn from so the Next.js app can draw it with React. The page title has no block. */
-export type PageSection = { block?: Block; html: string; isMainHeading: boolean }
+export type PageSection = { block?: Block; context?: Context; html: string; isMainHeading: boolean }
+
+/**
+ * The site's rules the React sections use: who may see and change a record, how a table is searched and sorted,
+ * whether a product is in stock, and the words of each language. They are handed to the Next.js app with the page,
+ * so the rules stay in one place and are not bundled twice.
+ */
+export const sectionTools = { canChange, canCreate, filterFields, isAvailable, isSafeHref, pageSizeOf, parsePrice, readState, showRecord, tableColumns, viewRows, visibleFields, words }
+export type SectionTools = typeof sectionTools
 
 export function renderPage(
   site: SiteRow,
   page: { blocks: Block[]; description: string; slug: string; title: string },
-  options: { canonical: string; cartCount?: number; collect?: (section: PageSection) => void; customer: Customer | null; error?: string; items: Map<string, Item[]>; query?: URLSearchParams; records?: Map<number, PageRecords>; sent?: string; untranslated?: { blocks: Set<number>; label: string } },
+  options: { canonical: string; cartCount?: number; collect?: (section: PageSection) => void; collectFrame?: (frame: PageFrame) => void; customer: Customer | null; error?: string; items: Map<string, Item[]>; query?: URLSearchParams; records?: Map<number, PageRecords>; sent?: string; untranslated?: { blocks: Set<number>; label: string } },
 ) {
   // A page moved with its own look is drawn as it was, without this site's header and footer.
   if (isCopyPage(page.blocks)) return renderCopy(site, page, page.blocks[0], options.canonical)
@@ -625,12 +681,13 @@ export function renderPage(
   const { style } = siteLook(settings)
   const blocks = page.blocks
     .map((block, index) => {
-      const shown = renderers[block.type]?.(block, { base: '', blockIndex: index, cart: Boolean(settings.cart), customer: options.customer, error: options.error, isMainHeading: index === firstHero, items: options.items, language: settings.language, pageSlug: page.slug, query: options.query, records: options.records, sent: options.sent, style }) ?? ''
+      const context: Context = { base: '', blockIndex: index, cart: Boolean(settings.cart), customer: options.customer, error: options.error, isMainHeading: index === firstHero, items: options.items, language: settings.language, pageSlug: page.slug, query: options.query, records: options.records, sent: options.sent, style }
+      const shown = renderers[block.type]?.(block, context) ?? ''
       // A section's anchor, for menu links such as /#services. Blocks that write their own id keep it.
       const anchored = typeof block.id === 'string' && /^[a-z0-9-]{1,40}$/.test(block.id) && !/^<section[^>]*\sid=/.test(shown) ? shown.replace('<section ', `<section id="${block.id}" `) : shown
       // Only the owner's preview passes these, to mark sections still in the main language.
       const html = options.untranslated?.blocks.has(index) ? anchored.replace('<section ', `<section data-untranslated="${escapeHtml(options.untranslated.label)}" `) : anchored
-      options.collect?.({ block, html, isMainHeading: index === firstHero })
+      options.collect?.({ block, context, html, isMainHeading: index === firstHero })
       return html
     })
     .join('')
@@ -655,6 +712,7 @@ export function renderPage(
   return renderLayout(site, {
     canonical: options.canonical,
     cartCount: options.cartCount,
+    collectFrame: options.collectFrame,
     customer: options.customer,
     description: page.description,
     head: `<script type="application/ld+json">${jsonLd}</script>`,

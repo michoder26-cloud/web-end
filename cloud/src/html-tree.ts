@@ -103,3 +103,32 @@ export const chosenOption = (select: Element) => {
   const chosen = select.children.find((child): child is Element => typeof child !== 'string' && child.tag === 'option' && child.attrs.some(([name]) => name.toLowerCase() === 'selected'))
   return chosen ? (get(chosen, 'value') ?? '') : undefined
 }
+
+/**
+ * A page's <body> as a list of tags and words, with the differences that mean nothing taken out: attribute order,
+ * selected="" against selected, <input/> against <input>, and the empty comments React puts between words.
+ * Two pages with the same outline show the same thing. Tests use it to compare React's drawing with the site's own.
+ */
+export function outline(html: string) {
+  const main = /<body[^>]*>([\s\S]*)<\/body>/.exec(html)?.[1] ?? /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? ''
+  const parts: string[] = []
+  let words = ''
+  for (const match of main.replace(/<!--[\s\S]*?-->/g, '').replace(/<script(?![^>]*application\/ld\+json)[^>]*>[\s\S]*?<\/script>/g, '').matchAll(/<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>|([^<]+)/g)) {
+    if (match[4] !== undefined) {
+      words += match[4]
+      continue
+    }
+    if (words.trim()) parts.push(words)
+    words = ''
+    if (match[1]) {
+      parts.push(`</${match[2].toLowerCase()}>`)
+      continue
+    }
+    const attrs = [...match[3].matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)].map((one) => `${one[1].toLowerCase()}=${one[2] ?? ''}`).sort()
+    parts.push(`<${match[2].toLowerCase()} ${attrs.join(' ')}>`)
+    // A tag with nothing inside it is the same whether it was written <span></span> or <span/>.
+    if (match[3].trimEnd().endsWith('/') && !voids.has(match[2].toLowerCase())) parts.push(`</${match[2].toLowerCase()}>`)
+  }
+  if (words.trim()) parts.push(words)
+  return parts
+}

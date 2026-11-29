@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { toReact } from './lib/elements'
 import { currentPage } from './lib/page-store'
+import { SiteFooter, SiteHeader, TabBar } from './sections/frame'
 
 // Every page depends on the request: the published version, the visitor's cart and login.
 export const dynamic = 'force-dynamic'
@@ -19,9 +20,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang={page.lang}>
       <head>{toReact(page.head)}</head>
       <body className={page.body.className} data-style={page.body.style} style={page.body.look as CSSProperties}>
-        {toReact(page.before)}
+        {page.frame ? <SiteHeader frame={page.frame} /> : toReact(page.before)}
         <main>{children}</main>
-        {toReact(page.after)}
+        {page.frame ? (
+          <>
+            <SiteFooter frame={page.frame} />
+            <TabBar frame={page.frame} />
+          </>
+        ) : (
+          toReact(page.after)
+        )}
       </body>
     </html>
   )

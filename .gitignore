@@ -30,3 +30,4 @@ playwright-report/
 # Made by Next.js, and the settings of one test site on Cloudflare
 next-env.d.ts
 wrangler.test.jsonc
+*.tsbuildinfo

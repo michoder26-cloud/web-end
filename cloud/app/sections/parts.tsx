@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { isSafeHref } from '../../src/theme'
+import type { Context, Tools } from './types'
 
 /** A section of a page as its component gets it: what the owner wrote, and where on the page it sits. */
 export type Block = Record<string, any> & { type: string }
@@ -7,8 +8,11 @@ export type SectionProps = {
   /** The section's anchor for menu links such as /#services, when the owner gave it one. */
   anchor?: string
   block: Block
+  /** What the section knows about this request, and the site's rules. Only the sections that show data use them. */
+  context?: Context
   /** True for the first top banner, whose heading is the page's main heading. */
   isMainHeading: boolean
+  tools?: Tools
 }
 
 /** Words as the page shows them: nothing for a missing value, never "undefined". */

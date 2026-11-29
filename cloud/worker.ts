@@ -13,7 +13,8 @@ import build from './.next/BUILD_ID'
  */
 export default {
   fetch(request: Request, env: Env, context: ExecutionContext) {
-    const reactPage = (pageRequest: Request, html: string, sections?: PageStore['sections']): Promise<Response> => pageStore.run({ html, sections }, () => next.fetch(pageRequest, env, context))
+    const reactPage = (pageRequest: Request, html: string, page?: { frame?: unknown; sections: unknown[]; tools: unknown }): Promise<Response> =>
+      pageStore.run({ frame: page?.frame as PageStore['frame'], html, sections: page?.sections as PageStore['sections'], tools: page?.tools as PageStore['tools'] }, () => next.fetch(pageRequest, env, context))
     return site.fetch(request, { ...env, reactBuild: String(build).trim(), reactPage }, context)
   },
   scheduled: site.scheduled,
