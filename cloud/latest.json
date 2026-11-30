@@ -1,4 +1,4 @@
 {
-  "version": "0.49.0",
-  "notes": "Move several parts at once on pages moved from another website. In their editor, hold Ctrl (Command on a Mac) and click each part, then drag one of them: they all move together. The arrow keys and Delete work on all of them too."
+  "version": "0.50.0",
+  "notes": "The Shopify panel on pages moved from another website now sits beside the page, which makes room for it, so it covers nothing. Drag a product from the list to any spot on the page and it lands right there, or drop it on a row of products to join the row."
 }

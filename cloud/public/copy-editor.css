@@ -9,12 +9,12 @@
   --we-shadow:0 0 0 1px rgba(26,26,25,.06),0 10px 28px -8px rgba(26,26,25,.28);
   --we-font:"Inter","Segoe UI","Noto Sans Thai",system-ui,-apple-system,sans-serif;
 }
-:is(#we-edit-bar,#we-tools,#we-panel,#we-panel-open,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help,#we-size){
+:is(#we-edit-bar,#we-tools,#we-panel,#we-panel-open,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help,#we-shop,#we-size){
   font:500 13px/1.4 var(--we-font);letter-spacing:0;text-transform:none;color:var(--we-ink);text-align:left;box-sizing:border-box;-webkit-font-smoothing:antialiased
 }
-:is(#we-edit-bar,#we-tools,#we-panel,#we-panel-open,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help) *{box-sizing:border-box;font:inherit;letter-spacing:inherit;text-transform:none;text-shadow:none}
-:is(#we-edit-bar,#we-tools,#we-panel,#we-panel-open,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help) :is(button,label,a){margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;text-decoration:none}
-:is(#we-phone-view,#we-note,#we-tip,#we-tools,#we-panel,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help,#we-edit-bar,#we-panel-open,#we-size)[hidden]{display:none!important}
+:is(#we-edit-bar,#we-tools,#we-panel,#we-panel-open,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help,#we-shop) *{box-sizing:border-box;font:inherit;letter-spacing:inherit;text-transform:none;text-shadow:none}
+:is(#we-edit-bar,#we-tools,#we-panel,#we-panel-open,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help,#we-shop) :is(button,label,a){margin:0;cursor:pointer;-webkit-appearance:none;appearance:none;text-decoration:none}
+:is(#we-phone-view,#we-note,#we-tip,#we-tools,#we-panel,#we-layers,#we-stack,#we-doctor,#we-history,#we-history-view,#we-ai,#we-add,#we-help,#we-shop,#we-edit-bar,#we-panel-open,#we-size)[hidden]{display:none!important}
 svg.we-i{width:16px!important;height:16px!important;flex:none;fill:none!important;stroke:currentColor!important;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;display:block}
 
 /* Shared controls. */
@@ -135,7 +135,11 @@ svg.we-i{width:16px!important;height:16px!important;flex:none;fill:none!importan
 #we-add p{margin:0 0 14px!important;color:var(--we-ink-3);font-size:12px!important}
 #we-add .we-add-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #we-add{max-height:calc(100vh - 120px);overflow-y:auto}
-#we-shop{margin-top:16px;padding-top:14px;border-top:1px solid var(--we-line)}
+#we-shop{position:fixed;top:12px;bottom:80px;right:12px;z-index:2147483646;width:320px;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;padding:0 16px 16px;border:1px solid var(--we-line);border-radius:12px;background:var(--we-surface);box-shadow:var(--we-shadow)}
+#we-shop h2{margin:0!important;font-size:14px!important;font-weight:600!important}
+#we-shop .we-shop-help{margin:10px 0 12px!important;color:var(--we-ink-3);font-size:12px!important}
+@media (min-width:900px){html.we-shop-docked{padding-right:344px!important;box-sizing:border-box}}
+#we-shop .we-shop-item{cursor:grab!important;touch-action:none}
 #we-shop[hidden],#we-shop .we-shop-said:empty{display:none!important}
 #we-shop input{display:block;width:100%;height:36px;margin:0 0 8px!important;padding:0 10px!important;border:1px solid var(--we-line)!important;border-radius:8px;background:var(--we-surface)!important;color:var(--we-ink-2)!important;font-size:13px!important}
 #we-shop .we-shop-go,#we-shop .we-shop-all{width:100%;min-height:36px;border:0;border-radius:8px;background:var(--we-accent);color:#fff;font-weight:600!important;font-size:13px!important}
@@ -144,7 +148,7 @@ svg.we-i{width:16px!important;height:16px!important;flex:none;fill:none!importan
 #we-shop .we-shop-said{margin:10px 0 0!important}
 #we-shop .we-shop-list{display:grid;gap:6px;margin-top:10px}
 #we-shop .we-shop-list p{margin:4px 0 0!important}
-#we-shop .we-shop-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--we-line);border-radius:8px;background:var(--we-surface);color:var(--we-ink-2);font-size:12px!important;text-align:left}
+#we-shop .we-shop-item{width:100%;min-width:0;display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--we-line);border-radius:8px;background:var(--we-surface);color:var(--we-ink-2);font-size:12px!important;text-align:left}
 #we-shop .we-shop-item:hover{border-color:var(--we-accent);background:var(--we-accent-soft)}
 #we-shop .we-shop-item img{width:34px;height:34px;border-radius:6px;object-fit:cover}
 #we-shop .we-shop-item span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

@@ -37,7 +37,7 @@
   Object.assign(say, th
     ? { historyLabel: 'ประวัติ', historyHint: 'ทุกครั้งที่บันทึกจะเก็บไว้ คลิกเพื่อดู แล้วกู้คืนได้ในคลิกเดียว', historyPage: 'หน้านี้', historySite: 'ทั้งเว็บ · ที่เคยเผยแพร่', historyNow: 'ตอนนี้', historyLive: 'ออนไลน์อยู่', historyHidden: 'ซ่อนอยู่', historyUnsaved: 'ยังไม่บันทึก', historyEmpty: 'ยังไม่มีประวัติ บันทึกครั้งแรกแล้วจะเริ่มเก็บ', historyLoading: 'กำลังโหลดประวัติ…', historyRestore: 'กู้คืนแบบนี้', historyBack: 'กลับไปแก้ต่อ', historySaved: 'บันทึกเมื่อ {when}', historyRestoring: 'กำลังกู้คืน…', historySiteAsk: 'ย้อนทั้งเว็บกลับไปเป็นแบบที่เผยแพร่เมื่อ {when}?\nคนที่เข้าเว็บจะเห็นแบบนั้นทันที ส่วนหน้าตอนนี้จะเก็บไว้ในประวัติของแต่ละหน้า', historyKept: 'หน้าตอนนี้จะเก็บไว้ในประวัติ ย้อนกลับได้เสมอ', justNow: 'เมื่อสักครู่', minutesAgo: '{n} นาทีที่แล้ว', today: 'วันนี้ {time}', yesterday: 'เมื่อวาน {time}' }
     : { historyLabel: 'History', historyHint: 'Every save is kept. Click one to see it, and put it back in one click.', historyPage: 'This page', historySite: 'Whole site · published versions', historyNow: 'Now', historyLive: 'Live', historyHidden: 'Hidden', historyUnsaved: 'Not saved', historyEmpty: 'No history yet. It starts with your first save.', historyLoading: 'Loading the history…', historyRestore: 'Restore this version', historyBack: 'Back to editing', historySaved: 'Saved {when}', historyRestoring: 'Restoring…', historySiteAsk: 'Put the whole site back to the version published {when}?\nVisitors see it at once. The pages as they are now are kept in each page’s history.', historyKept: 'The page as it is now stays in the history, so you can always go back.', justNow: 'just now', minutesAgo: '{n} min ago', today: 'Today {time}', yesterday: 'Yesterday {time}' })
-  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-drop-line, .we-guide, .we-handle, #we-size'
+  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
   // a note for work still going on stays until the next one.
@@ -246,7 +246,7 @@
     const highest = Math.min(box.top, ...group.map((node) => node.getBoundingClientRect().top))
     const top = Math.max(scrollY + 4, scrollY + highest - tools.offsetHeight - 8)
     // The bar stays clear of an open side panel, so none of its buttons hide behind it.
-    const sidePanel = [panel, doctorPanel()].find((one) => one && !one.hidden)
+    const sidePanel = [panel, doctorPanel(), document.getElementById('we-shop')].find((one) => one && !one.hidden)
     const rightEdge = sidePanel ? sidePanel.getBoundingClientRect().left - 8 : document.documentElement.clientWidth - 8
     const left = Math.min(scrollX + rightEdge - tools.offsetWidth, Math.max(scrollX + 4, scrollX + box.left))
     tools.style.top = `${top}px`
@@ -947,8 +947,8 @@
 
   // ---- Products from the owner's Shopify shop: brought into the site, then put on this page as cards -----------
   const shopWords = th
-    ? { title: 'สินค้าจาก Shopify', help: 'ใส่ที่อยู่ร้าน แล้วกดดึงสินค้า จากนั้นกดสินค้าเพื่อวางลงหน้านี้ ลูกค้าจะกดไปซื้อที่ร้าน Shopify', box: 'เช่น my-shop.myshopify.com', go: 'ดึงสินค้า', work: 'กำลังดึงสินค้า…', done: (a, u) => `เพิ่ม ${a} สินค้า · อัปเดตราคา ${u} สินค้า`, all: (n) => `วาง ${n} สินค้าแรกลงหน้านี้`, none: 'ยังไม่มีสินค้า', note: 'ราคาบนหน้านี้ไม่เปลี่ยนเอง ถ้าราคาในร้านเปลี่ยน ให้ลบการ์ดแล้ววางใหม่', buy: 'ซื้อเลย' }
-    : { title: 'Products from Shopify', help: 'Enter your shop address and bring the products in. Then click a product to put it on this page. People buy on your Shopify shop.', box: 'Such as my-shop.myshopify.com', go: 'Bring products in', work: 'Bringing products in…', done: (a, u) => `${a} added · ${u} prices updated`, all: (n) => `Put the first ${n} on this page`, none: 'No products yet', note: 'Prices on this page don’t change by themselves. After a price change in your shop, delete the card and add it again.', buy: 'Buy now' }
+    ? { title: 'สินค้าจาก Shopify', help: 'ใส่ที่อยู่ร้าน แล้วกดดึงสินค้า จากนั้นลากสินค้าไปวางตรงไหนก็ได้บนหน้า หรือกดสินค้าเพื่อเพิ่มต่อในแถว ลูกค้าจะกดไปซื้อที่ร้าน Shopify', box: 'เช่น my-shop.myshopify.com', go: 'ดึงสินค้า', work: 'กำลังดึงสินค้า…', done: (a, u) => `เพิ่ม ${a} สินค้า · อัปเดตราคา ${u} สินค้า`, all: (n) => `วาง ${n} สินค้าแรกลงหน้านี้`, none: 'ยังไม่มีสินค้า', drag: 'ลากไปวางบนหน้า หรือกดเพื่อเพิ่มต่อในแถว', note: 'ราคาบนหน้านี้ไม่เปลี่ยนเอง ถ้าราคาในร้านเปลี่ยน ให้ลบการ์ดแล้ววางใหม่', buy: 'ซื้อเลย' }
+    : { title: 'Products from Shopify', help: 'Enter your shop address and bring the products in. Then drag a product anywhere on the page, or click it to add it to a row. People buy on your Shopify shop.', box: 'Such as my-shop.myshopify.com', go: 'Bring products in', work: 'Bringing products in…', done: (a, u) => `${a} added · ${u} prices updated`, all: (n) => `Put the first ${n} on this page`, none: 'No products yet', drag: 'Drag onto the page, or click to add to the row', note: 'Prices on this page don’t change by themselves. After a price change in your shop, delete the card and add it again.', buy: 'Buy now' }
   const shopAsk = async (action, body) => {
     const response = await fetch(`${data.base}/editor/${data.slug}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
     const answer = await response.json().catch(() => ({}))
@@ -983,9 +983,78 @@
     changed()
     cards[0].scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
+  // A product dragged from the list: in free mode it lands exactly where it is let go, over the page, and moves
+  // nothing else; in order mode, or on a row of products, it goes into the page's order there.
+  const dropProduct = (item, x, y, under) => {
+    remember()
+    const card = productCard(item)
+    const row = under.closest('[data-products]')
+    if (row) {
+      const next = [...row.children].find((one) => one.contains(under))
+      if (!next) row.append(card)
+      else if (x > next.getBoundingClientRect().left + next.getBoundingClientRect().width / 2) next.after(card)
+      else next.before(card)
+    } else if (insertMode()) {
+      card.style.width = '260px'
+      card.style.flex = 'none'
+      card.style.margin = '16px auto'
+      const target = under === document.body || under === document.documentElement ? null : pick(under)
+      if (!target) (document.querySelector('main') ?? document.body).append(card)
+      else if (y > target.getBoundingClientRect().top + target.getBoundingClientRect().height / 2) target.after(card)
+      else target.before(card)
+    } else {
+      Object.assign(card.style, { position: 'absolute', left: '0px', top: '0px', zIndex: '5', width: '260px', margin: '0' })
+      document.body.append(card)
+      // Measured once in place, so a page whose body is itself positioned still gets the card under the pointer.
+      const at = card.getBoundingClientRect()
+      card.style.left = `${Math.round(x - 130 - at.left)}px`
+      card.style.top = `${Math.round(y - 60 - at.top)}px`
+    }
+    shelf = row ?? shelf
+    changed()
+    select(card)
+  }
+  const dragProduct = (event, item) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    const start = [event.clientX, event.clientY]
+    let ghost = null
+    const move = (step) => {
+      if (!ghost && Math.hypot(step.clientX - start[0], step.clientY - start[1]) < 5) return
+      if (!ghost) {
+        ghost = productCard(item)
+        ghost.id = 'we-shop-ghost'
+        Object.assign(ghost.style, { position: 'fixed', width: '220px', maxWidth: 'none', pointerEvents: 'none', opacity: '.85', zIndex: '2147483647', boxShadow: '0 12px 32px rgba(0,0,0,.25)' })
+        document.body.append(ghost)
+        document.documentElement.classList.add('we-dragging')
+      }
+      ghost.style.left = `${step.clientX - 110}px`
+      ghost.style.top = `${step.clientY - 50}px`
+    }
+    const up = (end) => {
+      removeEventListener('pointermove', move, true)
+      removeEventListener('pointerup', up, true)
+      if (!ghost) { putProducts([item]); return }
+      ghost.remove()
+      document.documentElement.classList.remove('we-dragging')
+      // Let go over the editor's own panels: nothing happens.
+      const under = document.elementsFromPoint(end.clientX, end.clientY)[0]
+      if (!under || ours(under)) return
+      dropProduct(item, end.clientX, end.clientY, under)
+    }
+    addEventListener('pointermove', move, true)
+    addEventListener('pointerup', up, true)
+  }
+  // The Shopify panel sits beside the page, and on a wide screen the page makes room for it, so it covers nothing.
   let shopForm = null
+  const dockShop = (open) => {
+    shopForm.hidden = !open
+    document.documentElement.classList.toggle('we-shop-docked', open)
+    if (open) { addMenu.hidden = true; panel.hidden = true }
+    place()
+  }
   function openShop() {
-    if (shopForm) { shopForm.hidden = !shopForm.hidden; return }
+    if (shopForm) { dockShop(shopForm.hidden); return }
     let saved = ''
     try { saved = localStorage.getItem('we-shopify') || '' } catch { /* private mode */ }
     const address = make('input', { type: 'text', maxlength: '200', placeholder: shopWords.box, 'aria-label': shopWords.box })
@@ -997,7 +1066,7 @@
       const found = (panel.items ?? []).filter((item) => item.published && /^https?:[/][/][^/]+[/]products[/]/.test(item.linkHref ?? ''))
       list.replaceChildren(...(found.length
         ? [make('button', { type: 'button', class: 'we-shop-all', text: shopWords.all(Math.min(found.length, 12)), onclick: () => putProducts(found.slice(0, 12)) }),
-          ...found.slice(0, 100).map((item) => make('button', { type: 'button', class: 'we-shop-item', onclick: () => putProducts([item]) },
+          ...found.slice(0, 100).map((item) => make('button', { type: 'button', class: 'we-shop-item', title: shopWords.drag, onpointerdown: (event) => dragProduct(event, item) },
             ...(item.imageUrl ? [make('img', { src: item.imageUrl, alt: '' })] : []), make('span', { text: item.title }), make('b', { text: item.price }))),
           make('p', { text: shopWords.note })]
         : [make('p', { text: shopWords.none })]))
@@ -1022,10 +1091,12 @@
       }
       go.disabled = false
     } })
-    shopForm = make('div', { id: 'we-shop' }, make('h2', { text: shopWords.title }), make('p', { text: shopWords.help }), address, go, said, list)
-    addMenu.append(shopForm)
+    shopForm = make('div', { id: 'we-shop' },
+      make('div', { class: 'we-panel-head' }, make('h2', { text: shopWords.title }), make('button', { type: 'button', class: 'we-close', 'aria-label': say.close, 'data-tip': say.close, onclick: () => dockShop(false) }, icon('close'))),
+      make('p', { class: 'we-shop-help', text: shopWords.help }), address, go, said, list)
+    document.body.append(shopForm)
+    dockShop(true)
     show().catch((error) => { said.textContent = error.message })
-    shopForm.scrollIntoView({ block: 'nearest' })
   }
 
   const help = make('div', { id: 'we-help', hidden: '' })
