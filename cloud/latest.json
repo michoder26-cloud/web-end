@@ -1,4 +1,4 @@
 {
-  "version": "0.47.0",
-  "notes": "Bring in products from your Shopify shop. In the editor's Products tab, enter your shop address and press the button: products come in with photo, price, options and a button to their Shopify page, where customers buy. Drag a product from the list onto any page. Press it again to add new products and update prices."
+  "version": "0.48.0",
+  "notes": "Pages moved from another website can show your Shopify products too. In the editor of such a page, open Add and press Shopify: enter your shop address, bring the products in, and click a product to put it on the page with its photo, price and a button to your shop, where customers buy."
 }

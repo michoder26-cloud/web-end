@@ -134,6 +134,21 @@ svg.we-i{width:16px!important;height:16px!important;flex:none;fill:none!importan
 :is(#we-add,#we-help) h2{margin:0 0 4px!important;font-size:14px!important;font-weight:600!important}
 #we-add p{margin:0 0 14px!important;color:var(--we-ink-3);font-size:12px!important}
 #we-add .we-add-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#we-add{max-height:calc(100vh - 120px);overflow-y:auto}
+#we-shop{margin-top:16px;padding-top:14px;border-top:1px solid var(--we-line)}
+#we-shop[hidden],#we-shop .we-shop-said:empty{display:none!important}
+#we-shop input{display:block;width:100%;height:36px;margin:0 0 8px!important;padding:0 10px!important;border:1px solid var(--we-line)!important;border-radius:8px;background:var(--we-surface)!important;color:var(--we-ink-2)!important;font-size:13px!important}
+#we-shop .we-shop-go,#we-shop .we-shop-all{width:100%;min-height:36px;border:0;border-radius:8px;background:var(--we-accent);color:#fff;font-weight:600!important;font-size:13px!important}
+#we-add p:hover,#we-add span:hover{outline:none!important}
+#we-shop .we-shop-go:disabled{opacity:.6}
+#we-shop .we-shop-said{margin:10px 0 0!important}
+#we-shop .we-shop-list{display:grid;gap:6px;margin-top:10px}
+#we-shop .we-shop-list p{margin:4px 0 0!important}
+#we-shop .we-shop-item{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid var(--we-line);border-radius:8px;background:var(--we-surface);color:var(--we-ink-2);font-size:12px!important;text-align:left}
+#we-shop .we-shop-item:hover{border-color:var(--we-accent);background:var(--we-accent-soft)}
+#we-shop .we-shop-item img{width:34px;height:34px;border-radius:6px;object-fit:cover}
+#we-shop .we-shop-item span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#we-shop .we-shop-item b{font-weight:600!important}
 #we-add .we-add-grid button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px 12px;border:1px solid var(--we-line);border-radius:10px;background:var(--we-surface);color:var(--we-ink-2);font-size:12px!important;font-weight:500!important}
 #we-add .we-add-grid button:hover{border-color:var(--we-accent);background:var(--we-accent-soft);color:var(--we-accent)}
 #we-add .we-add-icon .we-i{width:22px!important;height:22px!important;stroke-width:1.5}

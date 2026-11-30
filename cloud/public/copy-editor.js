@@ -136,6 +136,7 @@
     right: '<path d="M9 6l6 6-6 6"/>',
     down: '<path d="M6 9l6 6 6-6"/>',
     heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
+    bag: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     text: '<path d="M4 6h16M4 12h16M4 18h10"/>',
     button: '<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M9 12h6"/>',
     divider: '<path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity=".4"/>',
@@ -861,7 +862,8 @@
   addMenu.append(
     make('h2', { text: say.addTitle }),
     make('p', { text: say.addHint }),
-    make('div', { class: 'we-add-grid' }, ...Object.keys(parts).map((name) => make('button', { type: 'button', 'data-part': name }, make('span', { class: 'we-add-icon' }, icon(icons[name])), make('span', { text: say[name] })))),
+    make('div', { class: 'we-add-grid' }, ...Object.keys(parts).map((name) => make('button', { type: 'button', 'data-part': name }, make('span', { class: 'we-add-icon' }, icon(icons[name])), make('span', { text: say[name] }))),
+      make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' }))),
   )
   document.body.append(addMenu)
   // Where a new part goes: after the selected part, or after the part in the middle of the window.
@@ -873,6 +875,7 @@
   addMenu.addEventListener('click', (event) => {
     const name = event.target.closest('button')?.dataset.part
     if (!name) return
+    if (name === 'shop') { openShop(); return }
     addMenu.hidden = true
     remember()
     const made = parts[name]()
@@ -884,6 +887,89 @@
     made.scrollIntoView({ block: 'center', behavior: 'smooth' })
     if (name === 'image') file.click()
   })
+
+  // ---- Products from the owner's Shopify shop: brought into the site, then put on this page as cards -----------
+  const shopWords = th
+    ? { title: 'สินค้าจาก Shopify', help: 'ใส่ที่อยู่ร้าน แล้วกดดึงสินค้า จากนั้นกดสินค้าเพื่อวางลงหน้านี้ ลูกค้าจะกดไปซื้อที่ร้าน Shopify', box: 'เช่น my-shop.myshopify.com', go: 'ดึงสินค้า', work: 'กำลังดึงสินค้า…', done: (a, u) => `เพิ่ม ${a} สินค้า · อัปเดตราคา ${u} สินค้า`, all: (n) => `วาง ${n} สินค้าแรกลงหน้านี้`, none: 'ยังไม่มีสินค้า', note: 'ราคาบนหน้านี้ไม่เปลี่ยนเอง ถ้าราคาในร้านเปลี่ยน ให้ลบการ์ดแล้ววางใหม่', buy: 'ซื้อเลย' }
+    : { title: 'Products from Shopify', help: 'Enter your shop address and bring the products in. Then click a product to put it on this page. People buy on your Shopify shop.', box: 'Such as my-shop.myshopify.com', go: 'Bring products in', work: 'Bringing products in…', done: (a, u) => `${a} added · ${u} prices updated`, all: (n) => `Put the first ${n} on this page`, none: 'No products yet', note: 'Prices on this page don’t change by themselves. After a price change in your shop, delete the card and add it again.', buy: 'Buy now' }
+  const shopAsk = async (action, body) => {
+    const response = await fetch(`${data.base}/editor/${data.slug}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
+    const answer = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(answer.error || say.failed)
+    return answer
+  }
+  const productCard = (item) => {
+    const card = make('div', { style: 'flex:1 1 220px;max-width:300px;display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.12);border-radius:12px;overflow:hidden;background:#fff;color:#16201b;text-align:left' })
+    if (item.imageUrl) card.append(make('img', { src: item.imageUrl, alt: item.imageAlt || item.title, loading: 'lazy', style: 'display:block;width:100%;aspect-ratio:1/1;object-fit:cover;margin:0' }))
+    const price = make('p', { style: 'margin:0;font-size:16px;color:#16201b' }, make('span', { text: item.price }))
+    if (item.comparePrice) price.append(' ', make('s', { style: 'opacity:.55', text: item.comparePrice }))
+    const buy = make('a', { href: item.linkHref, style: `display:block;margin-top:auto;padding:11px 16px;border-radius:999px;background:${palette[0] ?? '#16201b'};color:#fff;font-size:14px;font-weight:700;text-align:center;text-decoration:none`, text: item.linkLabel || shopWords.buy })
+    card.append(make('div', { style: 'flex:1;display:flex;flex-direction:column;gap:8px;padding:14px' }, make('p', { style: 'margin:0;font-size:15px;font-weight:600;line-height:1.35;color:#16201b', text: item.title }), price, buy))
+    return card
+  }
+  // Cards go side by side in one row of products: the one a selected card is in, the last one added to, or a
+  // new one after the selected part.
+  let shelf = null
+  const putProducts = (items) => {
+    if (!items.length) return
+    remember()
+    let row = selected?.closest?.('[data-products]') ?? (shelf?.isConnected ? shelf : null)
+    if (!row) {
+      row = make('div', { 'data-products': '', style: 'display:flex;flex-wrap:wrap;justify-content:center;gap:20px;box-sizing:border-box;width:100%;margin:24px 0;padding:0 16px' })
+      const after = anchor()
+      if (after && after.parentElement) after.after(row)
+      else (document.querySelector('main') ?? document.body).append(row)
+    }
+    const cards = items.map(productCard)
+    row.append(...cards)
+    shelf = row
+    changed()
+    cards[0].scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+  let shopForm = null
+  function openShop() {
+    if (shopForm) { shopForm.hidden = !shopForm.hidden; return }
+    let saved = ''
+    try { saved = localStorage.getItem('we-shopify') || '' } catch { /* private mode */ }
+    const address = make('input', { type: 'text', maxlength: '200', placeholder: shopWords.box, 'aria-label': shopWords.box })
+    address.value = saved
+    const said = make('p', { class: 'we-shop-said', role: 'status' })
+    const list = make('div', { class: 'we-shop-list' })
+    const show = async () => {
+      const panel = await shopAsk('panel')
+      const found = (panel.items ?? []).filter((item) => item.published && /^https?:[/][/][^/]+[/]products[/]/.test(item.linkHref ?? ''))
+      list.replaceChildren(...(found.length
+        ? [make('button', { type: 'button', class: 'we-shop-all', text: shopWords.all(Math.min(found.length, 12)), onclick: () => putProducts(found.slice(0, 12)) }),
+          ...found.slice(0, 100).map((item) => make('button', { type: 'button', class: 'we-shop-item', onclick: () => putProducts([item]) },
+            ...(item.imageUrl ? [make('img', { src: item.imageUrl, alt: '' })] : []), make('span', { text: item.title }), make('b', { text: item.price }))),
+          make('p', { text: shopWords.note })]
+        : [make('p', { text: shopWords.none })]))
+    }
+    const go = make('button', { type: 'button', class: 'we-shop-go', text: shopWords.go, onclick: async () => {
+      go.disabled = true
+      said.textContent = shopWords.work
+      try {
+        let added = 0
+        let updated = 0
+        for (let page = 1; page <= 10; page++) {
+          const answer = await shopAsk('shopify', { shop: address.value, page })
+          added += answer.added
+          updated += answer.priceUpdated
+          if (!answer.more) break
+        }
+        try { localStorage.setItem('we-shopify', address.value.trim()) } catch { /* private mode */ }
+        await show()
+        said.textContent = shopWords.done(added, updated)
+      } catch (error) {
+        said.textContent = error.message
+      }
+      go.disabled = false
+    } })
+    shopForm = make('div', { id: 'we-shop' }, make('h2', { text: shopWords.title }), make('p', { text: shopWords.help }), address, go, said, list)
+    addMenu.append(shopForm)
+    show().catch((error) => { said.textContent = error.message })
+    shopForm.scrollIntoView({ block: 'nearest' })
+  }
 
   const help = make('div', { id: 'we-help', hidden: '' })
   const shortcuts = th
