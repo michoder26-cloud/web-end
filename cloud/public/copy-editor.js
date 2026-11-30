@@ -70,6 +70,8 @@
   const insertMode = () => document.getElementById('we-edit-free')?.checked
   let dirty = false
   let selected = null
+  // Parts chosen along with the selected one by Ctrl+click: they move and are removed together.
+  let group = []
   let editing = null
   const history = []
   const future = []
@@ -241,7 +243,8 @@
     }
     const box = selected.getBoundingClientRect()
     tools.hidden = false
-    const top = Math.max(scrollY + 4, scrollY + box.top - tools.offsetHeight - 8)
+    const highest = Math.min(box.top, ...group.map((node) => node.getBoundingClientRect().top))
+    const top = Math.max(scrollY + 4, scrollY + highest - tools.offsetHeight - 8)
     // The bar stays clear of an open side panel, so none of its buttons hide behind it.
     const sidePanel = [panel, doctorPanel()].find((one) => one && !one.hidden)
     const rightEdge = sidePanel ? sidePanel.getBoundingClientRect().left - 8 : document.documentElement.clientWidth - 8
@@ -267,6 +270,8 @@
   }
   const select = (element) => {
     if (element !== editing) stopEditing()
+    group.forEach((node) => node.removeAttribute('data-we-selected'))
+    group = []
     if (selected) selected.removeAttribute('data-we-selected')
     selected = element
     if (!element) {
@@ -295,6 +300,27 @@
     buildPanel()
     place()
     if (!layers.hidden) showInLayers(element)
+  }
+  const members = () => (selected ? [selected, ...group] : [])
+  // Ctrl+click: adds a part to the chosen ones, or takes it out. A part and a box around it are not both
+  // chosen, as moving the box already moves what is in it.
+  const pickMore = (element) => {
+    if (!selected || selected === document.body) return select(element)
+    const before = members()
+    const list = before.includes(element) ? before.filter((node) => node !== element) : [...before.filter((node) => !node.contains(element) && !element.contains(node)), element]
+    select(list.at(-1) ?? null)
+    if (list.length < 2) return
+    group = list.slice(0, -1)
+    group.forEach((node) => node.setAttribute('data-we-selected', ''))
+    panel.hidden = true
+    reopen.hidden = true
+    tools.replaceChildren(
+      make('span', { class: 'we-tools-many', text: th ? `เลือก ${list.length} ชิ้น ลากเพื่อย้ายพร้อมกัน` : `${list.length} parts: drag to move them together` }),
+      make('span', { class: 'we-tools-sep', 'aria-hidden': 'true' }),
+      button('trash', say.remove, 'remove', 'Delete'),
+      button('close', say.close, 'letGo', 'Esc'),
+    )
+    place()
   }
   const startEditing = (element, x, y) => {
     select(element)
@@ -440,6 +466,7 @@
       return
     }
     if (action === 'ai') return openAi()
+    if (action === 'letGo') return select(null)
     if (action === 'bigger') return select(selected.parentElement)
     if (action === 'type') return startEditing(selected)
     if (action === 'photo') return file.click()
@@ -471,15 +498,17 @@
       select(selected)
     } else if (action === 'remove') {
       remember()
-      const gone = selected
+      const gone = members()
       select(null)
-      gone.remove()
+      gone.forEach((node) => node.remove())
     }
     changed()
     place()
   }
   tools.addEventListener('pointerdown', (event) => event.stopPropagation())
   tools.addEventListener('click', (event) => {
+    // A Ctrl+click through the bar chooses a part under it; it never presses a button.
+    if (event.ctrlKey || event.metaKey) return
     const action = event.target.closest('button')?.dataset.action
     if (!action) return
     event.preventDefault()
@@ -530,7 +559,7 @@
   }
   const dropAt = (x, y) => {
     const target = document.elementFromPoint(x, y)
-    if (!target || ours(target) || target === document.body || target === document.documentElement || drag.element.contains(target)) return null
+    if (!target || ours(target) || target === document.body || target === document.documentElement || [drag, ...drag.others].some((one) => one.element.contains(target))) return null
     const box = target.getBoundingClientRect()
     const empty = !target.children.length && !flat(target.textContent || '') && !['IMG', 'INPUT', 'HR', 'BR', 'VIDEO'].includes(target.tagName) && !(target instanceof SVGElement)
     if (empty && box.width > 40 && box.height > 20) return { target, where: 'inside', box }
@@ -548,7 +577,7 @@
     else Object.assign(line.style, { left: `${box.left + scrollX}px`, top: `${(where === 'after' ? box.bottom : box.top) + scrollY - 2}px`, width: `${box.width}px`, height: '4px' })
   }
   // Lines to snap to: the page's middle, and the edges and middles of the parts near the one being moved.
-  const snapLines = (element) => {
+  const snapLines = (element, moving = []) => {
     const xs = [document.documentElement.clientWidth / 2]
     const ys = []
     const near = new Set()
@@ -557,7 +586,7 @@
       for (const child of level.children) near.add(child)
     }
     for (const other of near) {
-      if (other === element || element.contains(other) || other.contains(element) || ours(other)) continue
+      if (other === element || element.contains(other) || other.contains(element) || ours(other) || moving.some((one) => one === other || one.contains(other))) continue
       const box = other.getBoundingClientRect()
       if (!box.width || !box.height) continue
       xs.push(box.left, box.left + box.width / 2, box.right)
@@ -593,11 +622,24 @@
   const beginPress = (event, element, kind, side) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return
     const box = element.getBoundingClientRect()
-    drag = { kind, side, element, pressed: event.target, x: event.clientX, y: event.clientY, from: translateOf(element), box, before: content(), moved: false, spot: null, lines: kind === 'move' ? snapLines(element) : null, width: box.width, height: box.height }
+    // The other chosen parts go where this one goes.
+    const along = kind === 'move' && members().includes(element) ? members().filter((node) => node !== element) : []
+    drag = { kind, side, element, others: along.map((node) => ({ element: node, from: translateOf(node) })), pressed: event.target, x: event.clientX, y: event.clientY, from: translateOf(element), box, before: content(), moved: false, spot: null, lines: kind === 'move' ? snapLines(element, along) : null, width: box.width, height: box.height }
   }
   document.addEventListener('pointerdown', (event) => {
     const target = event.target
     if (!(target instanceof Element)) return
+    // Ctrl+click chooses several parts. The bar and corner dots of a chosen part may lie over the next part
+    // wanted, so there the page under them counts.
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.button === 0 && !(editing && editing.contains(target))) {
+      const under = target.closest('#we-tools, .we-handle') ? document.elementsFromPoint(event.clientX, event.clientY).find((node) => !ours(node)) : ours(target) ? null : target
+      if (under && under !== document.body && under !== document.documentElement) {
+        event.preventDefault()
+        window.focus()
+        pickMore(pick(under))
+        return
+      }
+    }
     const handle = target.closest('.we-handle')
     if (handle && selected) {
       event.preventDefault()
@@ -621,8 +663,9 @@
       // Delete and the arrows reach the editor, also when it sits in a frame of another page.
       if (document.activeElement && document.activeElement !== document.body && document.activeElement !== editing) document.activeElement.blur()
       window.focus()
-      if (!selected || !selected.contains(target) || selected === document.body) select(pick(target))
-      beginPress(event, selected, 'move')
+      const member = group.length ? members().find((node) => node.contains(target)) : null
+      if (!member && (group.length || !selected || !selected.contains(target) || selected === document.body)) select(pick(target))
+      beginPress(event, member ?? selected, 'move')
     }
   }, true)
 
@@ -636,6 +679,10 @@
       // The site's own animations would make the part slide behind the pointer.
       drag.transition = drag.element.style.getPropertyValue('transition')
       drag.element.style.setProperty('transition', 'none', 'important')
+      for (const one of drag.others) {
+        one.transition = one.element.style.getPropertyValue('transition')
+        one.element.style.setProperty('transition', 'none', 'important')
+      }
       document.documentElement.classList.add('we-dragging')
       getSelection()?.removeAllRanges()
     }
@@ -654,7 +701,7 @@
       return
     }
     if (insertMode()) {
-      element.classList.add('we-ghost')
+      for (const one of [drag, ...drag.others]) one.element.classList.add('we-ghost')
       drag.spot = dropAt(event.clientX, event.clientY)
       showLine(drag.spot)
       if (event.clientY < 60) scrollBy(0, -20)
@@ -670,20 +717,23 @@
       if (snapX) { dx += snapX.gap; guideX.hidden = false; guideX.style.left = `${snapX.at}px` }
       if (snapY) { dy += snapY.gap; guideY.hidden = false; guideY.style.top = `${snapY.at}px` }
     }
-    element.style.translate = `${Math.round(drag.from[0] + dx)}px ${Math.round(drag.from[1] + dy)}px`
+    for (const one of [drag, ...drag.others]) one.element.style.translate = `${Math.round(one.from[0] + dx)}px ${Math.round(one.from[1] + dy)}px`
     place()
   })
 
   const endPress = () => {
     if (!drag) return
-    const { element, spot, moved, before, kind, pressed, transition } = drag
+    const { element, others, spot, moved, before, kind, pressed } = drag
+    const moving = [drag, ...others]
     drag = null
-    if (moved) {
-      element.style.removeProperty('transition')
-      if (transition) element.style.setProperty('transition', transition)
+    for (const one of moving) {
+      if (moved) {
+        one.element.style.removeProperty('transition')
+        if (one.transition) one.element.style.setProperty('transition', one.transition)
+      }
+      one.element.classList.remove('we-ghost')
+      if (!one.element.classList.length) one.element.removeAttribute('class')
     }
-    element.classList.remove('we-ghost')
-    if (!element.classList.length) element.removeAttribute('class')
     document.documentElement.classList.remove('we-dragging')
     line.hidden = true
     guideX.hidden = true
@@ -691,6 +741,8 @@
     sizeTip.hidden = true
     // A click without dragging, inside the selected frame, picks the smaller part that was clicked.
     if (!moved) {
+      // A click on one of several chosen parts, without dragging, chooses just that one.
+      if (kind === 'move' && others.length) { select(pick(pressed)); return }
       if (kind === 'move' && pressed !== element && element.contains(pressed) && !ours(pressed) && pick(pressed) !== element) select(pick(pressed))
       return
     }
@@ -699,15 +751,18 @@
     setTimeout(() => { justDragged = false }, 300)
     if (kind === 'move' && insertMode()) {
       if (!spot) return
-      if (spot.where === 'inside') spot.target.append(element)
-      else spot.target[spot.where](element)
+      // Several parts keep the order they had on the page.
+      const nodes = moving.map((one) => one.element).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+      if (spot.where === 'inside') spot.target.append(...nodes)
+      else spot.target[spot.where](...nodes)
     }
     history.push(before)
     if (history.length > 60) history.shift()
     future.length = 0
     historyButtons()
     changed()
-    select(element)
+    if (others.length) place()
+    else select(element)
   }
   document.addEventListener('pointerup', endPress)
   document.addEventListener('pointercancel', endPress)
@@ -762,10 +817,12 @@
     else if (event.key.startsWith('Arrow')) {
       event.preventDefault()
       const step = event.shiftKey ? 10 : 1
-      const [x, y] = translateOf(selected)
       const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key]
       if (!event.repeat) remember()
-      selected.style.translate = `${x + move[0]}px ${y + move[1]}px`
+      for (const node of members()) {
+        const [x, y] = translateOf(node)
+        node.style.translate = `${x + move[0]}px ${y + move[1]}px`
+      }
       changed()
       place()
     }
@@ -973,8 +1030,8 @@
 
   const help = make('div', { id: 'we-help', hidden: '' })
   const shortcuts = th
-    ? [['คลิก', 'เลือก'], ['ลาก', 'ย้าย (เส้นชมพูช่วยจัดแนว, กด Alt ค้างเพื่อไม่ให้ดูด)'], ['ลากจุดที่มุม', 'ย่อขยาย'], ['ดับเบิลคลิก หรือ Enter', 'พิมพ์แก้ข้อความ'], ['ลูกศร / Shift+ลูกศร', 'ขยับทีละ 1 / 10'], ['Ctrl+Z', 'เลิกทำ'], ['Ctrl+Y', 'ทำซ้ำ'], ['Ctrl+D', 'ทำซ้ำชิ้นนี้'], ['Ctrl+Alt+C / V', 'คัดลอก / วางสไตล์'], ['Delete', 'ลบ'], ['Esc', 'เลิกเลือก'], ['?', 'เปิดหน้านี้']]
-    : [['Click', 'Select'], ['Drag', 'Move (pink guides line it up; hold Alt to stop snapping)'], ['Drag a corner dot', 'Resize'], ['Double-click or Enter', 'Type'], ['Arrows / Shift+arrows', 'Nudge by 1 / 10'], ['Ctrl+Z', 'Undo'], ['Ctrl+Y', 'Redo'], ['Ctrl+D', 'Repeat this part'], ['Ctrl+Alt+C / V', 'Copy / paste style'], ['Delete', 'Remove'], ['Esc', 'Let go'], ['?', 'Show this']]
+    ? [['คลิก', 'เลือก'], ['Ctrl+คลิก', 'เลือกหลายชิ้น แล้วลากย้ายพร้อมกัน'], ['ลาก', 'ย้าย (เส้นชมพูช่วยจัดแนว, กด Alt ค้างเพื่อไม่ให้ดูด)'], ['ลากจุดที่มุม', 'ย่อขยาย'], ['ดับเบิลคลิก หรือ Enter', 'พิมพ์แก้ข้อความ'], ['ลูกศร / Shift+ลูกศร', 'ขยับทีละ 1 / 10'], ['Ctrl+Z', 'เลิกทำ'], ['Ctrl+Y', 'ทำซ้ำ'], ['Ctrl+D', 'ทำซ้ำชิ้นนี้'], ['Ctrl+Alt+C / V', 'คัดลอก / วางสไตล์'], ['Delete', 'ลบ'], ['Esc', 'เลิกเลือก'], ['?', 'เปิดหน้านี้']]
+    : [['Click', 'Select'], ['Ctrl+click', 'Choose several, then drag them together'], ['Drag', 'Move (pink guides line it up; hold Alt to stop snapping)'], ['Drag a corner dot', 'Resize'], ['Double-click or Enter', 'Type'], ['Arrows / Shift+arrows', 'Nudge by 1 / 10'], ['Ctrl+Z', 'Undo'], ['Ctrl+Y', 'Redo'], ['Ctrl+D', 'Repeat this part'], ['Ctrl+Alt+C / V', 'Copy / paste style'], ['Delete', 'Remove'], ['Esc', 'Let go'], ['?', 'Show this']]
   help.append(make('h2', { text: say.howTo }), make('p', { class: 'we-help-how', text: say.hint }), make('h2', { text: say.helpTitle }), make('dl', {}, ...shortcuts.flatMap(([keys, what]) => [make('dt', { text: keys }), make('dd', { text: what })])), make('button', { type: 'button', text: say.close, onclick: () => { help.hidden = true } }))
   document.body.append(help)
   function toggleHelp() { help.hidden = !help.hidden }

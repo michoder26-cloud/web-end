@@ -185,6 +185,7 @@ svg.we-i{width:16px!important;height:16px!important;flex:none;fill:none!importan
 
 /* Marks on the page itself. */
 [data-we-selected]{outline:1.5px solid var(--we-accent)!important;outline-offset:3px;touch-action:none;cursor:move}
+#we-tools .we-tools-many{padding:0 8px;color:var(--we-ink-2);font-size:12px!important;white-space:nowrap}
 [contenteditable="true"]{outline:2px solid var(--we-accent)!important;outline-offset:3px;cursor:text!important;box-shadow:0 0 0 6px var(--we-accent-soft)}
 /* Some sites hide empty elements: one being typed into stays, even while it is empty for a moment. */
 [contenteditable="true"]:empty{display:block!important;min-height:1em;min-width:2ch}

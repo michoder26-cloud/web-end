@@ -1,4 +1,4 @@
 {
-  "version": "0.48.0",
-  "notes": "Pages moved from another website can show your Shopify products too. In the editor of such a page, open Add and press Shopify: enter your shop address, bring the products in, and click a product to put it on the page with its photo, price and a button to your shop, where customers buy."
+  "version": "0.49.0",
+  "notes": "Move several parts at once on pages moved from another website. In their editor, hold Ctrl (Command on a Mac) and click each part, then drag one of them: they all move together. The arrow keys and Delete work on all of them too."
 }
