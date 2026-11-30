@@ -332,7 +332,7 @@ const ownerDashboard = await (await fetch(`${owner}/dashboard`)).text()
 check(ownerDashboard.includes('cms-mode-tabs') && ownerDashboard.includes('Preview') && ownerDashboard.includes('Dashboard') && ownerDashboard.includes('Edit site') && ownerDashboard.includes('cms-command-card') && ownerDashboard.includes('/automations'), 'the owner dashboard groups preview, editing and operational controls')
 // Until there is an email sign-in, the private link is the only key, so the back office offers one without pasting anything.
 const accountCard = ownerDashboard.slice(ownerDashboard.indexOf('id="owner-account"'))
-check(ownerDashboard.includes('id="owner-account"') && accountCard.includes('action="/admin/claim"') && accountCard.includes(`name="code" type="hidden" value="${code}"`), 'the overview offers to create the owner sign-in, with the private code already filled in')
+check(ownerDashboard.includes('id="owner-account"') && accountCard.includes('action="/admin/claim"') && hasTag(accountCard, 'input', { name: 'code', type: 'hidden', value: code }), 'the overview offers to create the owner sign-in, with the private code already filled in')
 const ordersBanner = await (await fetch(`${owner}/orders`)).text()
 check(ordersBanner.includes('Keep your way back in') && ordersBanner.includes(`${owner.slice(base.length)}/dashboard#owner-account`), 'other back office pages remind the owner to keep a way back in')
 // Everyday pages stay in view; the rarely used ones fold under More, which opens while one of them is in use.
@@ -343,7 +343,8 @@ for (const [method, area] of [['GET', '/settings'], ['POST', '/settings'], ['POS
 }
 
 // Reads a form as a browser would, so the test saves exactly what the owner's editor would send.
-const decode = (value) => value.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&amp;', '&')
+// Reads characters written as entities, by name or by number (&#39; or &#x27;, as React writes it).
+const decode = (value) => value.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(lt|gt|quot|amp|apos));/gi, (_, hex, dec, name) => (hex ? String.fromCodePoint(parseInt(hex, 16)) : dec ? String.fromCodePoint(Number(dec)) : { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' }[name.toLowerCase()]))
 const formValues = (body) => {
   const form = body.slice(body.indexOf('cms-form'))
   const values = new URLSearchParams()
@@ -356,7 +357,7 @@ const formValues = (body) => {
         if (attributes.includes(' checked')) values.append(decode(name), 'on')
       } else values.append(decode(name), decode(attributes.match(/value="([^"]*)"/)?.[1] ?? ''))
     } else if (match[2] !== undefined) values.append(decode(name), decode(match[3]))
-    else values.append(decode(name), decode(match[5].match(/<option value="([^"]*)" selected>/)?.[1] ?? match[5].match(/<option value="([^"]*)"/)?.[1] ?? ''))
+    else values.append(decode(name), decode((match[5].match(/<option value="([^"]*)" selected(?:="")?>/) ?? match[5].match(/<option selected(?:="")? value="([^"]*)">/))?.[1] ?? match[5].match(/<option value="([^"]*)"/)?.[1] ?? ''))
   }
   return values
 }
@@ -1297,7 +1298,7 @@ check((await staffGet('/staff/media')).status === 200, 'staff with products can 
 const access = new URLSearchParams([['area', 'pages'], ['area', 'data'], ['area', 'customers'], ['area', 'not-an-area']])
 check((await fetch(`${owner}/customers/${bobCustomer.id}/access`, { body: access, method: 'POST', redirect: 'manual' })).status === 303, 'the owner can change what a staff member can do')
 const ownerCustomers = await (await fetch(`${owner}/customers`)).text()
-check(ownerCustomers.includes(`action="/owner/${code}/customers/${bobCustomer.id}/access"`) && ownerCustomers.includes('value="pages" checked') && !ownerCustomers.includes('value="orders" checked') && ownerCustomers.includes(`${base}/staff`), 'the Customers page shows each staff member’s areas and the staff link')
+check(ownerCustomers.includes(`action="/owner/${code}/customers/${bobCustomer.id}/access"`) && hasTag(ownerCustomers, 'input', { checked: true, value: 'pages' }) && !hasTag(ownerCustomers, 'input', { checked: true, value: 'orders' }) && ownerCustomers.includes(`${base}/staff`), 'the Customers page shows each staff member’s areas and the staff link')
 check((await staffGet('/staff/orders')).status === 403 && (await staffPost(`/staff/orders/${orderId}`, { status: 'shipped' })).status === 403 && (await staffGet('/staff/items')).status === 403, 'areas taken away are refused at once')
 check(!(await apiJson('/orders', { token: bobToken })).body.orders.some((row) => row.id === p_orderId), 'without orders, staff see only their own orders through the API')
 const staffPages = await staffGet('/staff/pages')
@@ -2792,7 +2793,7 @@ thaiEditorValues.set('op', 'save')
 const homeBlocksBefore = JSON.stringify((await call('get_page', { slug: 'home' })).data.blocks)
 check((await fetch(`${owner}/page/home`, { body: thaiEditorValues, method: 'POST', redirect: 'manual' })).status === 303 && JSON.stringify((await call('get_page', { slug: 'home' })).data.blocks) === homeBlocksBefore, 'the Thai page editor saves a page unchanged')
 const thaiOrders = await officePage('/orders')
-check(thaiOrders.includes('ตรวจยอดโอนเงิน') && thaiOrders.includes('จัดส่งแล้ว') && thaiOrders.includes('value="paid">ยืนยันว่าได้รับเงินแล้ว<'), 'the orders page is in Thai, with the same order states underneath')
+check(thaiOrders.includes('ตรวจยอดโอนเงิน') && thaiOrders.includes('จัดส่งแล้ว') && /value="paid"[^>]*>ยืนยันว่าได้รับเงินแล้ว</.test(thaiOrders), 'the orders page is in Thai, with the same order states underneath')
 const thaiSettings = await officePage('/settings')
 check(thaiSettings.includes('ภาษาของหลังบ้าน') && thaiSettings.includes('บันทึกการตั้งค่า') && thaiSettings.includes('name="officeLanguage"'), 'the settings page is in Thai')
 check(thaiSettings.includes('อีเมลผู้ส่ง') && thaiSettings.includes('name="emailFrom"') && thaiSettings.includes('name="notifyEmail"') && !thaiSettings.includes('Send emails from'), 'the email settings are in Thai')
@@ -2859,7 +2860,7 @@ const kept = await contentBefore()
 const notEmpty = await call('apply_starter', { starter: 'shop' })
 check(notEmpty.isError && notEmpty.text.includes('replacePages true') && JSON.stringify(await contentBefore()) === JSON.stringify(kept), 'Claude cannot put a starter on a site with content unless the owner agreed', notEmpty.text)
 const fullStarters = await ownerPage('/starters')
-check(fullStarters.includes('name="confirm" required type="checkbox"') && fullStarters.includes('role="alert">Your site already has'), 'the starters page asks before replacing anything')
+check(hasTag(fullStarters, 'input', { name: 'confirm', required: true, type: 'checkbox' }) && fullStarters.includes('role="alert">Your site already has'), 'the starters page asks before replacing anything')
 const unconfirmed = await fetch(`${owner}/starters`, { body: new URLSearchParams({ starter: 'shop', language: 'en' }), method: 'POST', redirect: 'manual' })
 check(unconfirmed.status === 409 && (await unconfirmed.text()).includes('Nothing changed') && JSON.stringify(await contentBefore()) === JSON.stringify(kept), 'the back office refuses a starter on a site with content without the tick')
 check((await fetch(`${owner}/starters`, { body: new URLSearchParams({ starter: 'nope', language: 'en', confirm: 'on' }), method: 'POST', redirect: 'manual' })).status === 404, 'only real starters can be chosen')
@@ -3252,7 +3253,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   const staffStatsHtml = await staffStats.text()
   check(JSON.stringify(granted.data.areas) === '["stats"]' && staffStats.status === 200 && staffStatsHtml.includes('>Statistics</h1>') && (await (await asStaff('/staff')).text()).includes('href="/staff/stats"') && !staffStatsHtml.includes(code), 'the owner can give staff Statistics, without their private link')
   check((await asStaff('/staff/stats', 'POST')).status === 403 && (await asStaff('/staff/orders')).status === 403, 'staff with Statistics can only look, and nothing else opens')
-  check((await (await fetch(`${owner}/customers`)).text()).includes('value="stats" checked'), 'the Customers page shows the Statistics area')
+  check(hasTag(await (await fetch(`${owner}/customers`)).text(), 'input', { checked: true, value: 'stats' }), 'the Customers page shows the Statistics area')
   await call('set_customer_role', { id: statsStaff.id, role: 'member' })
 
   // Taking everything with you: counts only, never an address, a browser name, a hash or the salt
@@ -3271,7 +3272,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   check(offSaved.data.live === true && off.views === converted.views && off.visitors === converted.visitors && off.conversions.total === converted.conversions.total && off.counting.startsWith('off'), 'turning statistics off stops counting views and conversions at once', `${off.views} ${converted.views}`)
   check((await (await fetch(`${owner}/stats`)).text()).includes('Counting is off'), 'the Statistics page says counting is off')
   const settingsHtml = await (await fetch(`${owner}/settings`)).text()
-  check(settingsHtml.includes('name="statistics" type="checkbox">') && !settingsHtml.includes('name="statistics" type="checkbox" checked'), 'Settings shows counting is off')
+  check(hasTag(settingsHtml, 'input', { checked: false, name: 'statistics', type: 'checkbox' }), 'Settings shows counting is off')
   await call('update_site', { statistics: true })
   await visit('/', desktop, { 'CF-Connecting-IP': '198.51.100.12' })
   await settle()

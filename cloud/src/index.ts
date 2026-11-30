@@ -22,6 +22,7 @@ import { addSubscriber, handleNewsLink, runNews } from './news'
 import { followRedirect } from './moving'
 import { browserWords, officeText } from './office-words'
 import { claimSite, getSite, isOwner, setupPage, shell } from './owner'
+import { outline } from './html-tree'
 import { drawWithReact, viaReact } from './react-page'
 import { renderPage, type PageFrame, type PageSection } from './render'
 import { cartCount, handleShop, releaseExpiredCardOrders } from './shop'
@@ -357,7 +358,7 @@ export default {
     const testLanguage = /^\/(owner|admin|staff|mcp|api|stripe)(\/|$)/.test(path) ? null : await testModeLanguage(request, env).catch((): null => null)
     if (path === '/test-mode/end' && request.method === 'POST') return await endTestMode(env, new URL(request.url))
     if (testLanguage) env.test = true
-    const answered = await answerOrRedirect(request, env)
+    const answered = await backOfficeViaReact(env, request, path, await answerOrRedirect(request, env))
     const response = previewable(request, path, testLanguage ? withTestBanner(answered, testLanguage) : answered)
     // Counts a public page view after it is sent, with no cookies and nothing kept about the visitor. See stats.ts.
     countVisit(env, request, new URL(request.url).pathname, response.status)
@@ -380,6 +381,32 @@ export default {
     await cleanStats(env, now).catch((error) => console.error('Statistics could not be cleaned up', error))
   },
 } satisfies ExportedHandler<Env>
+
+/**
+ * The back office (the owner's link, /admin and /staff) is drawn by React too, straight from the page the back office
+ * wrote: it is the owner's own and never the same twice, so the Next.js app's extra processing time is not spent on it.
+ * A page moved with its old look, and its editor, are documents of their own and stay as they are. Downloads, redirects
+ * and errors go out unchanged. A test server compares React's drawing with the original and logs any difference.
+ */
+async function backOfficeViaReact(env: Env, request: Request, path: string, response: Response) {
+  if (!env.reactDirect || request.method !== 'GET' || response.status !== 200 || !/^\/(owner\/[^/]+|admin|staff)(\/|$)/.test(path)) return response
+  if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response
+  const html = await response.text()
+  if (html.includes('we-copy-menu') || html.includes('copy-edit-data') || !/<body[^>]*>/.test(html)) return new Response(html, response)
+  let drawn: string
+  try {
+    drawn = env.reactDirect(html)
+  } catch (error) {
+    console.error('React could not draw the back office page', error)
+    return new Response(html, response)
+  }
+  if (env.WEBHOOK_ALLOW_HTTP === '1') {
+    const [react, own] = [outline(drawn), outline(html)]
+    const at = react.findIndex((part, index) => part !== own[index])
+    if (at !== -1 || react.length !== own.length) console.error(`REACT PARITY ${path} at ${at}: react ${JSON.stringify(react.slice(Math.max(0, at - 1), at + 2))} html ${JSON.stringify(own.slice(Math.max(0, at - 1), at + 2))}`)
+  }
+  return new Response(drawn, response)
+}
 
 async function answerOrRedirect(request: Request, env: Env) {
   const response = await answer(request, env)

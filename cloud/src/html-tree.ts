@@ -102,12 +102,14 @@ export function stylePairs(css: string): [string, string][] {
 /** The option a select starts on, if one is marked. */
 export const chosenOption = (select: Element) => {
   const chosen = select.children.find((child): child is Element => typeof child !== 'string' && child.tag === 'option' && child.attrs.some(([name]) => name.toLowerCase() === 'selected'))
-  return chosen ? (get(chosen, 'value') ?? '') : undefined
+  // An option without a value attribute has its words as its value.
+  const words = (node: Element): string => node.children.map((child) => (typeof child === 'string' ? child : words(child))).join('')
+  return chosen ? (get(chosen, 'value') ?? words(chosen).trim()) : undefined
 }
 
 /**
  * A page's <body> as a list of tags and words, with the differences that mean nothing taken out: attribute order,
- * selected="" against selected, <input/> against <input>, and the empty comments React puts between words.
+ * selected="" against selected, <input/> against <input>, &#39; against &#x27;, and the empty comments React puts between words.
  * Two pages with the same outline show the same thing. Tests use it to compare React's drawing with the site's own.
  */
 export function outline(html: string) {
@@ -119,17 +121,17 @@ export function outline(html: string) {
       words += match[4]
       continue
     }
-    if (words.trim()) parts.push(words)
+    if (words.trim()) parts.push(decode(words))
     words = ''
     if (match[1]) {
       parts.push(`</${match[2].toLowerCase()}>`)
       continue
     }
-    const attrs = [...match[3].matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)].map((one) => `${one[1].toLowerCase()}=${one[2] ?? ''}`).sort()
+    const attrs = [...match[3].matchAll(/([^\s"'<>/=]+)(?:="([^"]*)")?/g)].map((one) => `${one[1].toLowerCase()}=${decode(one[2] ?? '')}`).sort()
     parts.push(`<${match[2].toLowerCase()} ${attrs.join(' ')}>`)
     // A tag with nothing inside it is the same whether it was written <span></span> or <span/>.
     if (match[3].trimEnd().endsWith('/') && !voids.has(match[2].toLowerCase())) parts.push(`</${match[2].toLowerCase()}>`)
   }
-  if (words.trim()) parts.push(words)
+  if (words.trim()) parts.push(decode(words))
   return parts
 }

@@ -12,6 +12,8 @@ export type Env = {
   // The build of the Next.js app, so a page it drew is not reused after the app changes.
   reactBuild?: string
   // The page's sections and the site's rules come as they are: the Next.js app runs in this same Worker.
+  // Set by worker.ts: React draws a whole page the site wrote, without the Next.js app. Used for the back office.
+  reactDirect?: (html: string) => string
   reactPage?: (request: Request, html: string, page?: { frame?: unknown; sections: unknown[]; tools: unknown }) => Promise<Response>
   RESEND_API_BASE?: string
   RESEND_API_KEY?: string

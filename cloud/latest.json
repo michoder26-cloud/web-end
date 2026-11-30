@@ -1,4 +1,4 @@
 {
-  "version": "0.51.1",
-  "notes": "The link box on pages moved from another website is short and easy: type to find a page, one line per page with its short name and address, and Enter links to the first one found."
+  "version": "0.52.0",
+  "notes": "The back office is drawn by React too, like the public pages. It looks and works the same as before."
 }
