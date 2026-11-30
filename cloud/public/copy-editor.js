@@ -1101,9 +1101,10 @@
 
   // ---- Pages: the site's pages, a new one, and links to them ------------------------------------------------
   const pageWords = th
-    ? { title: 'หน้าในเว็บ', open: 'เปิด', here: 'หน้านี้', name: 'ชื่อหน้าใหม่ เช่น เกี่ยวกับเรา', same: 'สร้างหน้าใหม่ หน้าตาเหมือนหน้านี้', blank: 'สร้างหน้าเปล่า', making: 'กำลังสร้างหน้า…', unsaved: 'บันทึกหน้านี้ก่อน แล้วค่อยเปิดหน้าอื่น', linkTitle: 'ลิงก์', linkHint: 'เลือกหน้าในเว็บ หรือพิมพ์ที่อยู่ เช่น https://… หรือ #ส่วนในหน้า', linkSave: 'ใส่ลิงก์', linkRemove: 'เอาลิงก์ออก', linkBad: 'ที่อยู่ต้องขึ้นต้นด้วย / หรือ https:// หรือ # หรือ mailto: หรือ tel:', home: 'หน้าแรก' }
-    : { title: 'Pages', open: 'Open', here: 'this page', name: 'Name of the new page, such as About us', same: 'New page that looks like this one', blank: 'New blank page', making: 'Making the page…', unsaved: 'Save this page first, then open another one', linkTitle: 'Link', linkHint: 'Choose a page of the site, or type an address such as https://… or #a-part', linkSave: 'Add link', linkRemove: 'Remove link', linkBad: 'An address starts with /, https://, #, mailto: or tel:', home: 'Home' }
+    ? { title: 'หน้าในเว็บ', open: 'เปิด', here: 'หน้านี้', name: 'ชื่อหน้าใหม่ เช่น เกี่ยวกับเรา', same: 'สร้างหน้าใหม่ หน้าตาเหมือนหน้านี้', blank: 'สร้างหน้าเปล่า', making: 'กำลังสร้างหน้า…', unsaved: 'บันทึกหน้านี้ก่อน แล้วค่อยเปิดหน้าอื่น', linkTitle: 'ลิงก์', linkHint: 'ค้นหาหน้า หรือพิมพ์ https://…', noMatch: 'ไม่พบหน้าที่ชื่อนี้', linkSave: 'ใส่ลิงก์', linkRemove: 'เอาลิงก์ออก', linkBad: 'ที่อยู่ต้องขึ้นต้นด้วย / หรือ https:// หรือ # หรือ mailto: หรือ tel:', home: 'หน้าแรก' }
+    : { title: 'Pages', open: 'Open', here: 'this page', name: 'Name of the new page, such as About us', same: 'New page that looks like this one', blank: 'New blank page', making: 'Making the page…', unsaved: 'Save this page first, then open another one', linkTitle: 'Link', linkHint: 'Search pages, or type https://…', noMatch: 'No page by that name', linkSave: 'Add link', linkRemove: 'Remove link', linkBad: 'An address starts with /, https://, #, mailto: or tel:', home: 'Home' }
   const pageHref = (slug) => (slug === 'home' ? '/' : `/${slug}`)
+  const shortTitle = (page) => (String(page.title || '').split(/\s+[|–—-]\s+/)[0].trim() || page.slug)
   const sitePages = async () => (await shopAsk('panel')).pages ?? []
   let pagesPanel = null
   const dockPages = (open) => {
@@ -1137,7 +1138,7 @@
         if (page.slug === data.slug) return
         if (dirty) { said.textContent = pageWords.unsaved; return }
         location.href = `${data.base}/editor/${page.slug}`
-      } }, make('span', { text: page.title || page.slug }), make('b', { text: page.slug === data.slug ? pageWords.here : pageHref(page.slug) }))))).catch((error) => { said.textContent = error.message })
+      } }, make('span', { text: shortTitle(page), title: page.title }), make('b', { text: page.slug === data.slug ? pageWords.here : pageHref(page.slug) }))))).catch((error) => { said.textContent = error.message })
     }
     dockPages(pagesPanel.hidden)
   }
@@ -1148,12 +1149,11 @@
     const part = selected
     if (!part) return
     const anchor = part.closest('a')
-    const address = make('input', { type: 'text', maxlength: '500', value: anchor?.getAttribute('href') ?? '', placeholder: '/contact' })
+    const address = make('input', { type: 'text', maxlength: '500', placeholder: pageWords.linkHint, 'aria-label': pageWords.linkHint })
     address.value = anchor?.getAttribute('href') ?? ''
     const said = make('p', { class: 'we-shop-said', role: 'status' })
     const choices = make('div', { class: 'we-link-pages' })
-    const put = () => {
-      const href = address.value.trim()
+    const put = (href = address.value.trim()) => {
       if (!/^(\/|#|https?:\/\/|mailto:|tel:)/.test(href)) { said.textContent = pageWords.linkBad; return }
       remember()
       if (anchor) anchor.setAttribute('href', href)
@@ -1173,20 +1173,41 @@
       changed()
       select(part.isConnected ? part : null)
     } })
-    address.addEventListener('keydown', (event) => { if (event.key === 'Enter') put(); if (event.key === 'Escape') linkBox.hidden = true })
+    // The pages, short, one line each; typing narrows them down, unless it is an address.
+    let pages = []
+    const draw = () => {
+      const typed = address.value.trim().toLowerCase()
+      const isAddress = /^(\/|#|https?:|mailto:|tel:)/.test(typed)
+      const shown = isAddress || !typed ? pages : pages.filter((page) => `${shortTitle(page)} ${page.title} ${page.slug}`.toLowerCase().includes(typed))
+      choices.replaceChildren(...(shown.length ? shown.map((page) => make('button', { type: 'button', class: `we-link-page${(anchor?.getAttribute('href') ?? '') === pageHref(page.slug) ? ' we-on' : ''}`, title: page.title, onclick: () => put(pageHref(page.slug)) },
+        make('span', { text: page.slug === 'home' ? `${pageWords.home} · ${shortTitle(page)}` : shortTitle(page) }), make('b', { text: pageHref(page.slug) }))) : [make('p', { class: 'we-link-none', text: pageWords.noMatch })]))
+    }
+    address.addEventListener('input', draw)
+    address.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') { linkBox.hidden = true; return }
+      if (event.key !== 'Enter') return
+      const first = choices.querySelector('.we-link-page')
+      if (/^(\/|#|https?:\/\/|mailto:|tel:)/.test(address.value.trim()) || !first) put()
+      else first.click()
+    })
     linkBox.replaceChildren(
       make('div', { class: 'we-panel-head' }, make('h2', { text: pageWords.linkTitle }), make('button', { type: 'button', class: 'we-close', 'aria-label': say.close, onclick: () => { linkBox.hidden = true } }, icon('close'))),
-      make('p', { class: 'we-shop-help', text: pageWords.linkHint }), choices, address,
-      make('button', { type: 'button', class: 'we-shop-go', text: pageWords.linkSave, onclick: put }),
+      address, choices,
+      make('button', { type: 'button', class: 'we-shop-go', text: pageWords.linkSave, onclick: () => put() }),
       ...(anchor ? [remove] : []), said)
     const box = part.getBoundingClientRect()
     linkBox.hidden = false
-    linkBox.style.top = `${scrollY + Math.min(Math.max(8, box.bottom + 10), innerHeight - linkBox.offsetHeight - 90)}px`
-    linkBox.style.left = `${scrollX + Math.max(8, Math.min(box.left, document.documentElement.clientWidth - linkBox.offsetWidth - 8))}px`
+    const place = () => {
+      linkBox.style.top = `${scrollY + Math.max(8, Math.min(box.bottom + 10, innerHeight - linkBox.offsetHeight - 90))}px`
+      linkBox.style.left = `${scrollX + Math.max(8, Math.min(box.left, document.documentElement.clientWidth - linkBox.offsetWidth - 8))}px`
+    }
+    place()
     address.focus()
+    address.select()
     try {
-      const pages = await sitePages()
-      choices.replaceChildren(...pages.map((page) => make('button', { type: 'button', class: `we-link-page${address.value === pageHref(page.slug) ? ' we-on' : ''}`, text: page.slug === 'home' ? `${page.title || pageWords.home}` : page.title || page.slug, onclick: () => { address.value = pageHref(page.slug); put() } })))
+      pages = await sitePages()
+      draw()
+      place()
     } catch (error) { said.textContent = error.message }
   }
   addEventListener('pointerdown', (event) => { if (!linkBox.hidden && !linkBox.contains(event.target) && !event.target.closest?.('#we-tools')) linkBox.hidden = true }, true)
