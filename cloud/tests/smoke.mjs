@@ -337,7 +337,7 @@ const ordersBanner = await (await fetch(`${owner}/orders`)).text()
 check(ordersBanner.includes('Keep your way back in') && ordersBanner.includes(`${owner.slice(base.length)}/dashboard#owner-account`), 'other back office pages remind the owner to keep a way back in')
 // Everyday pages stay in view; the rarely used ones fold under More, which opens while one of them is in use.
 const moreMenu = ownerDashboard.slice(ownerDashboard.indexOf('cms-nav-more'), ownerDashboard.indexOf('</details>', ownerDashboard.indexOf('cms-nav-more')))
-check(['/data', '/changes', '/move', '/wordpress', '/nextjs', '/system', '/updates'].every((path) => moreMenu.includes(`${path}"`)) && !moreMenu.includes('/orders"') && !moreMenu.includes('/connect"') && !moreMenu.includes(' open>') && (await (await fetch(`${owner}/system`)).text()).includes('cms-nav-more" open'), 'the menu keeps Connect in Setup and folds Data, Move, WordPress, System and Updates under More tools')
+check(['/pages', '/data', '/changes', '/connect', '/move', '/wordpress', '/nextjs', '/system', '/updates'].every((path) => moreMenu.includes(`${path}"`)) && !moreMenu.includes('/orders"') && !moreMenu.includes('/items"') && !moreMenu.includes(' open>') && (await (await fetch(`${owner}/system`)).text()).includes('cms-nav-more" open'), 'the menu shows the everyday places and folds the rest, Connect and System included, under More')
 for (const [method, area] of [['GET', '/settings'], ['POST', '/settings'], ['POST', '/pages'], ['POST', '/items'], ['POST', '/customers/1/reset']]) {
   check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd${area}`, { method, redirect: 'manual' })).status === 404, `a wrong link cannot reach: ${method} ${area}`)
 }
@@ -811,7 +811,7 @@ await call('update_order', { id: promptPayOrder.id, status: 'paid' })
 check(!(await (await fetch(`${base}${promptPayPath}`)).text()).includes('promptpay-qr'), 'the QR code goes away once the owner confirms the payment')
 // Thai words, for customers and the owner.
 const languageBeforeQr = (await call('get_site')).data.settings.language
-await call('update_site', { language: 'th' })
+await call('update_site', { language: 'th', officeLanguage: 'auto' })
 const thaiCart = cartCookieOf(await postForm('/cart/add', { item: String(promptPayStore) }))
 check((await (await fetch(`${base}/checkout`, { headers: { Cookie: thaiCart } })).text()).includes('พร้อมเพย์ (สแกนคิวอาร์)'), 'checkout names PromptPay in Thai')
 const thaiPromptPay = await (await fetch(new URL((await postForm('/checkout', { ...order, payment: 'promptpay' }, thaiCart)).headers.get('location') ?? '', base))).text()
@@ -1208,7 +1208,7 @@ check(brokenReview.includes('"nothing"') && brokenReview.includes('only select a
 await call('delete_page', { slug: 'brokentable' })
 check((await call('get_guide', { topic: 'screens' })).data?.toString().includes('table block') || JSON.stringify((await call('get_guide', { topic: 'screens' })).data).includes('table block'), 'table block: the guide explains it')
 const thaiBefore = (await call('get_site')).data.settings.language
-await call('update_site', { language: 'th' })
+await call('update_site', { language: 'th', officeLanguage: 'auto' })
 const thaiTable = await tablePage('?t1q=zzz')
 await call('update_site', { language: thaiBefore ?? 'en' })
 check(thaiTable.includes('ค้นหา') && thaiTable.includes('ไม่พบรายการที่ตรงกัน') && thaiTable.includes('เรียงตาม'), 'table block: speaks Thai on a Thai site')
@@ -2051,7 +2051,7 @@ if (hasEmailTest) {
   if (noEmailOrder) await call('update_order', { id: noEmailOrder.id, status: 'done' })
   await settle()
   check(mail.length === 0, 'an order without an email sends nothing')
-  await call('update_site', { language: 'th' })
+  await call('update_site', { language: 'th', officeLanguage: 'auto' })
   await call('publish_site', { note: 'Thai status email' })
   await setStatus('done')
   await settle()
@@ -2513,7 +2513,7 @@ if (process.env.GOOGLE_TEST === '1') {
 
   // The back office in Thai
   const languageWas = (await call('get_site')).data.settings.language
-  await call('update_site', { language: 'th' })
+  await call('update_site', { language: 'th', officeLanguage: 'auto' })
   const thaiList = await (await fetch(`${owner}/automations`)).text()
   check(thaiList.includes('>ระบบอัตโนมัติ</h1>') && thaiList.includes('เมื่อสถานะคำสั่งซื้อเป็น จัดส่งแล้ว → ส่งอีเมลถึงลูกค้า') && thaiList.includes('>ปิดใช้<') && thaiList.includes('การทำงานล่าสุด') && !thaiList.includes('>Turn off<'), 'the automations page is in Thai')
   await call('update_site', { language: languageWas })
@@ -2635,7 +2635,7 @@ if (process.env.GOOGLE_TEST === '1') {
   const officeEnglish = await (await fetch(`${owner}/automations`)).text()
   check(officeEnglish.includes('Every day at 09:00 (Asia/Bangkok) → add a record to Sched log') && officeEnglish.includes(`Next run: ${localDate(firstNext)} 09:00 (Asia/Bangkok). Runs happen within about 15 minutes of the time.`) && officeEnglish.includes('or at a set time'), 'the back office shows a schedule and its next run in plain words')
   const languageWas = (await call('get_site')).data.settings.language
-  await call('update_site', { language: 'th' })
+  await call('update_site', { language: 'th', officeLanguage: 'auto' })
   const officeThai = await (await fetch(`${owner}/automations`)).text()
   check(officeThai.includes('ทุกวัน เวลา 09:00 (Asia/Bangkok) → เพิ่มรายการใน Sched log') && officeThai.includes('ทุกวันจันทร์ ศุกร์ เวลา 07:30 (Asia/Bangkok)') && officeThai.includes(`ทำงานครั้งถัดไป: ${localDate(firstNext)} 09:00 (Asia/Bangkok)`) && officeThai.includes('ทุกเดือน วันที่ 31 (หรือวันสุดท้ายของเดือนที่สั้นกว่า)') && !officeThai.includes('Next run'), 'the schedule and its next run are in Thai')
   check((await (await fetch(`${owner}/settings`)).text()).includes('เขตเวลา เช่น Asia/Bangkok'), 'the time zone setting is in Thai')
@@ -2783,7 +2783,7 @@ if (process.env.GOOGLE_TEST === '1') {
 // The back office in Thai
 const officePage = async (area = '/dashboard') => (await fetch(`${owner}${area}`)).text()
 const languageBefore = (await call('get_site')).data.settings.language
-await call('update_site', { language: 'th' })
+await call('update_site', { language: 'th', officeLanguage: 'auto' })
 const thaiOverview = await officePage()
 check(thaiOverview.includes('<html lang="th">') && thaiOverview.includes('>ภาพรวม</h1>') && thaiOverview.includes('>คำสั่งซื้อ</span></a>') && thaiOverview.includes('แก้ไขเว็บด้วย Claude') && !thaiOverview.includes('>Overview<'), 'a Thai site gets a Thai back office')
 const thaiEditor = await officePage('/page/home')
@@ -2810,13 +2810,13 @@ const thaiWordpress = await officePage('/wordpress')
 check(thaiWordpress.includes('รหัสผ่านของลูกค้าย้ายไประบบอื่นไม่ได้') && !thaiWordpress.includes("Customer passwords can't move"), 'what needs attention before WordPress is in Thai')
 for (const area of ['/items', '/data', '/media', '/customers', '/publish', '/connect', '/move', '/wordpress', '/updates']) {
   const body = await officePage(area)
-  check(body.includes('<html lang="th">') && body.includes('aria-label="หลังบ้าน"') && body.includes('>ภาพรวม</span></a>') && !body.includes('>Open website<'), `the back office is in Thai: ${area}`)
+  check(body.includes('<html lang="th">') && body.includes('aria-label="หลังบ้าน"') && body.includes('>หน้าแรก</span></a>') && !body.includes('>Open website<'), `the back office is in Thai: ${area}`)
 }
 check((await (await fetch(`${owner}/pages`, { body: new URLSearchParams({ slug: 'Bad Slug', title: 'x' }), method: 'POST' })).text()).includes('ใส่ชื่อหน้า'), 'back office errors are in Thai')
 check((await (await fetch(`${owner}/data/classes`, { body: new URLSearchParams({ op: 'add' }), method: 'POST' })).text()).includes('ต้องกรอก &quot;Title&quot;'), 'errors from shared code are shown in Thai')
 check((await call('get_page', { slug: 'no-such-page' })).text.includes('There is no page') && (await call('save_record', { table: 'classes', values: {} })).text.includes('is required'), 'Claude still gets English')
 const thaiSaved = formValues(thaiSettings)
-check((await fetch(`${owner}/settings`, { body: thaiSaved, method: 'POST', redirect: 'manual' })).status === 303 && (await call('get_site')).data.settings.language === 'th' && (await call('get_site')).data.settings.officeLanguage === undefined, 'saving Thai settings keeps them, and the back office keeps following the site')
+check((await fetch(`${owner}/settings`, { body: thaiSaved, method: 'POST', redirect: 'manual' })).status === 303 && (await call('get_site')).data.settings.language === 'th' && (await call('get_site')).data.settings.officeLanguage === 'auto', 'saving Thai settings keeps them, and the back office keeps following the site')
 check(!(await call('update_site', { officeLanguage: 'en' })).isError && (await officePage()).includes('>Overview</h1>') && (await officePage()).includes('<html lang="en">'), 'Claude can switch a Thai site to an English back office')
 check((await call('update_site', { officeLanguage: 'fr' })).isError, 'only languages the back office has can be chosen')
 check(!(await call('update_site', { officeLanguage: 'de' })).isError && (await officePage()).includes('>Übersicht</h1>') && (await officePage()).includes('<html lang="de">') && /<option value="de" selected(?:="")?>Deutsch<\/option>/.test(await officePage('/settings')), 'the back office can be in German')
@@ -3016,6 +3016,7 @@ for (const language of ['en', 'th']) {
       }
     }
   }
+  await call('update_site', { officeLanguage: 'auto' })
   check((await ownerPage('/starters')).includes(language === 'th' ? '>เว็บตั้งต้น</h1>' : '>Starters</h1>'), `the starters page follows the site's language: ${language}`)
 }
 check((await call('apply_starter', {})).data.starters.length === 10, 'Claude can list the starters')

@@ -1925,10 +1925,14 @@ const th: OfficeWords = {
 
 const languages: Record<OfficeLanguage, OfficeWords> = { en, th, de }
 
-/** The back office follows the site's language unless the owner chose one: German or Thai for a site in that language, English otherwise. */
+/**
+ * The back office is in English unless the owner chose German or Thai, or chose "auto" to follow the website's language
+ * (German or Thai for a site in that language, English otherwise).
+ */
 export const officeLanguage = (settings: Pick<Settings, 'language' | 'officeLanguage'>): OfficeLanguage => {
   const chosen = settings.officeLanguage
   if (chosen && (officeLanguages as readonly string[]).includes(chosen)) return chosen as OfficeLanguage
+  if (chosen !== 'auto') return 'en'
   const site = settings.language?.toLowerCase() ?? ''
   return site.startsWith('th') ? 'th' : site.startsWith('de') ? 'de' : 'en'
 }

@@ -1,4 +1,4 @@
 {
-  "version": "0.53.0",
-  "notes": "A clearer back office. The menu is grouped into Website, Business and Setup, with rarely used tools under More tools. The Overview shows your site with its address, four numbers (visitors, orders to handle, new messages, products), who can see the site, and what needs you. The back office can now be in German: choose Deutsch in Settings, or it follows a German site."
+  "version": "0.54.0",
+  "notes": "A calmer, simpler back office. The home page shows your site by name with a small likeness in its own colours, the few things to do now, everyday actions in one row and the last 7 days. The menu has seven places, the rest under More. Choose Light, Dark or Auto at the bottom of the menu. The back office is in English unless you choose German or Thai in Settings."
 }

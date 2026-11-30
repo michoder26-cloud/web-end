@@ -54,7 +54,7 @@ export const staffDesk = (staff: StaffMember): Desk => ({ accountOwner: false, b
 export const allows = (desk: Desk, area: StaffArea) => !desk.staff || desk.staff.permissions.includes(area)
 
 // The menu entries staff can see, with the area each one needs. Anything else in the menu is for the owner alone.
-const staffMenu: Record<string, StaffArea> = { '/customers': 'customers', '/data': 'data', '/items': 'products', '/media': 'products', '/news': 'news', '/orders': 'orders', '/pages': 'pages', '/publish': 'publish', '/stats': 'stats' }
+const staffMenu: Record<string, StaffArea> = { '/messages': 'messages', '/customers': 'customers', '/data': 'data', '/items': 'products', '/media': 'products', '/news': 'news', '/orders': 'orders', '/pages': 'pages', '/publish': 'publish', '/stats': 'stats' }
 
 // Staff addresses hold no secret, and their changes are checked by where they come from, which needs the browser to say so.
 const staffHeaders = { ...privateHeaders, 'Referrer-Policy': 'same-origin' }
@@ -99,6 +99,8 @@ export const testBadge = (t: OfficeWords) => `<span class="test-badge">${t.test.
 // A small line icon for each place in the back office's side menu.
 const navIcons: Record<string, string> = {
   '/dashboard': '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  '/edit': '<path d="M4 20l4-1L19 8l-3-3L5 16z"/>',
+  '/messages': '<path d="M4 5h16v11H9l-5 4z"/>',
   '/pages': '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
   '/items': '<path d="M4 7l8-4 8 4-8 4z"/><path d="M4 7v10l8 4 8-4V7"/>',
   '/data': '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
@@ -129,14 +131,14 @@ export const office = (site: SiteRow, at: Desk | string, title: string, body: st
   const settings = JSON.parse(site.settings) as Settings
   const t = officeText(site)
   const base = `${escapeHtml(desk.base)}`
-  const links: [string, string][] = [['/dashboard', t.nav.overview], ['/changes', t.nav.changes], ['/access', t.nav.access], ['/stats', t.nav.stats], ['/orders', t.nav.orders], ['/pages', t.nav.pages], ['/items', t.nav.products], ['/data', t.nav.data], ['/approvals', approvalWords(site).title], ['/automations', t.automations.title], ['/media', t.nav.images], ['/customers', t.nav.customers], ['/news', t.news.title], ['/publish', t.nav.publish], ['/connect', t.nav.connect], ['/move', t.nav.move], ['/wordpress', t.nav.wordpress], ['/nextjs', t.nav.nextjs], ['/settings', t.nav.settings], ['/system', t.nav.system], ['/updates', t.nav.updates]]
+  const links: [string, string][] = [['/dashboard', t.nav.overview], ['/changes', t.nav.changes], ['/access', t.nav.access], ['/stats', t.nav.stats], ['/orders', t.nav.orders], ['/pages', t.nav.pages], ['/items', t.nav.products], ['/data', t.nav.data], ['/approvals', approvalWords(site).title], ['/automations', t.automations.title], ['/media', t.nav.images], ['/customers', t.nav.customers], ['/messages', t.messagesHeading], ['/news', t.news.title], ['/publish', t.nav.publish], ['/connect', t.nav.connect], ['/move', t.nav.move], ['/wordpress', t.nav.wordpress], ['/nextjs', t.nav.nextjs], ['/settings', t.nav.settings], ['/system', t.nav.system], ['/updates', t.nav.updates]]
   // Any staff member may be an approver, so Approvals is always in their menu. The page shows only what they may see.
   const shown = desk.staff ? links.filter(([path]) => path === '/dashboard' || path === '/approvals' || (staffMenu[path] && allows(desk, staffMenu[path]))) : links
   const copy = t.lang === 'th'
-    ? { website: 'เว็บไซต์', business: 'ธุรกิจ', setup: 'ตั้งค่า', more: 'เครื่องมืออื่น', build: 'สร้างและจัดการ', run: 'ดูแลระบบ', preview: 'ดูเว็บ', dashboard: 'หลังบ้าน', edit: 'แก้ไขเว็บ', live: 'เปิดหน้าเว็บ', workspace: 'พื้นที่ของเจ้าของ' }
+    ? { home: 'หน้าแรก', messages: 'ข้อความ', light: 'สว่าง', dark: 'มืด', auto: 'อัตโนมัติ', theme: 'สีหน้าจอ', website: 'เว็บไซต์', business: 'ธุรกิจ', setup: 'ตั้งค่า', more: 'อื่นๆ', build: 'สร้างและจัดการ', run: 'ดูแลระบบ', preview: 'ดูเว็บ', dashboard: 'หลังบ้าน', edit: 'แก้ไขเว็บ', live: 'เปิดหน้าเว็บ', workspace: 'พื้นที่ของเจ้าของ' }
     : t.lang === 'de'
-      ? { website: 'Website', business: 'Geschäft', setup: 'Einrichtung', more: 'Weitere Werkzeuge', build: 'Aufbauen', run: 'Betreiben', preview: 'Vorschau', dashboard: 'Verwaltung', edit: 'Website bearbeiten', live: 'Website öffnen', workspace: 'Ihr Arbeitsbereich' }
-      : { website: 'Website', business: 'Business', setup: 'Setup', more: 'More tools', build: 'Build and manage', run: 'Run the business', preview: 'Preview', dashboard: 'Dashboard', edit: 'Edit site', live: 'Open site', workspace: 'Owner workspace' }
+      ? { home: 'Start', messages: 'Nachrichten', light: 'Hell', dark: 'Dunkel', auto: 'Automatisch', theme: 'Farben', website: 'Website', business: 'Geschäft', setup: 'Einrichtung', more: 'Mehr', build: 'Aufbauen', run: 'Betreiben', preview: 'Vorschau', dashboard: 'Verwaltung', edit: 'Website bearbeiten', live: 'Website öffnen', workspace: 'Ihr Arbeitsbereich' }
+      : { home: 'Home', messages: 'Messages', light: 'Light', dark: 'Dark', auto: 'Auto', theme: 'Colours', website: 'Website', business: 'Business', setup: 'Setup', more: 'More', build: 'Build and manage', run: 'Run the business', preview: 'Preview', dashboard: 'Dashboard', edit: 'Edit site', live: 'Open site', workspace: 'Owner workspace' }
   const item = new Map(shown)
   const isAvailable = (path: string) => item.has(path)
   const activePath = links.find(([, label]) => label === title)?.[0] ?? '/dashboard'
@@ -182,12 +184,10 @@ ${keepKey}<div class="cms-console">
   <aside class="cms-sidebar">
     <p class="cms-sidebar-label">${escapeHtml(copy.dashboard)}</p>
     <nav aria-label="${escapeHtml(t.navLabel)}" class="cms-nav">
-      <div class="cms-nav-group cms-nav-top">${navLink('/dashboard')}</div>
-      ${group(copy.website, ['/pages', '/items', '/media', '/publish'])}
-      ${group(copy.business, ['/orders', '/customers', '/stats', '/news'])}
-      ${group(copy.setup, ['/settings', '/access', '/connect'])}
-      ${more(copy.more, ['/data', '/changes', '/approvals', '/automations', '/move', '/wordpress', '/nextjs', '/system', '/updates'])}
+      <div class="cms-nav-group cms-nav-main">${navLink('/dashboard', copy.home)}${isAvailable('/pages') ? `<a href="${base}">${navIcon('/edit')}<span>${escapeHtml(copy.edit)}</span></a>` : ''}${navLink('/items')}${navLink('/orders')}${navLink('/customers')}${isAvailable('/messages') ? navLink('/messages', copy.messages) : ''}${navLink('/settings')}</div>
+      ${more(copy.more, ['/pages', '/media', '/publish', '/stats', '/news', '/data', '/changes', '/approvals', '/automations', '/access', '/connect', '/move', '/wordpress', '/nextjs', '/system', '/updates'])}
     </nav>
+    <div class="cms-theme" role="group" aria-label="${escapeHtml(copy.theme)}">${(['light', 'dark', 'auto'] as const).map((mode) => `<a data-mode="${mode}" href="${base}/theme/${mode}?back=${encodeURIComponent(`${desk.base}${activePath}`)}">${escapeHtml(copy[mode])}</a>`).join('')}</div>
     ${who}
   </aside>
   <section class="cms-content">
@@ -410,7 +410,7 @@ async function overview(env: Env, url: URL, site: SiteRow, desk: Desk) {
   const attention: [string, string, string, string, boolean][] = [
     ...(!site.live_version && allows(desk, 'publish') ? [[att.publishT, att.publishD, `${b}/publish`, att.publishB, true] as [string, string, string, string, boolean]] : []),
     ...(waitingCount && allows(desk, 'publish') ? [[att.waitingT, att.waitingD, `${b}/publish`, att.waitingB, true] as [string, string, string, string, boolean]] : []),
-    ...(desk.code && !site.owner_customer_id ? [[att.keyT, att.keyD, '#owner-account', att.keyB, false] as [string, string, string, string, boolean]] : []),
+    ...(desk.code && !site.owner_customer_id ? [[att.keyT, att.keyD, `${b}/dashboard?signin=1#owner-account`, att.keyB, false] as [string, string, string, string, boolean]] : []),
     ...(tests.active ? [[att.testT, att.testD, '#test-mode', att.testB, false] as [string, string, string, string, boolean]] : []),
     ...(steps && !steps.claude && desk.code ? [[att.claudeT, att.claudeD, `${b}/connect`, att.claudeB, false] as [string, string, string, string, boolean]] : []),
     [att.doctorT, att.doctorD, b, att.doctorB, false],
@@ -434,6 +434,34 @@ async function overview(env: Env, url: URL, site: SiteRow, desk: Desk) {
     ...(ordersWaiting && allows(desk, 'orders') ? [[o.ordersT(ordersWaiting), o.ordersD, `${b}/orders`, o.ordersB, true] as [string, string, string, string, boolean]] : []),
     ...(newMessages && allows(desk, 'messages') ? [[o.messagesT(newMessages), o.messagesD, '#messages', o.messagesB, false] as [string, string, string, string, boolean]] : []),
   )
+  const [week] = await Promise.all([
+    env.DB.prepare(`SELECT
+      (SELECT COUNT(*) FROM orders WHERE site_id = ?1 AND test = 0 AND created_at >= datetime('now', '-7 days')) AS orders,
+      (SELECT COUNT(*) FROM entries WHERE site_id = ?1 AND test = 0 AND created_at >= datetime('now', '-7 days')) AS messages`).bind(site.id).first<{ messages: number; orders: number }>(),
+  ])
+  const h = t.lang === 'th'
+    ? { hello: 'สวัสดีครับ', ask: 'วันนี้อยากทำอะไรกับเว็บ?', view: 'ดูเว็บ', doNow: 'ต้องทำตอนนี้', moreToDo: (n: number) => `และอีก ${n} อย่าง`, allGood: 'ไม่มีอะไรต้องทำตอนนี้ เยี่ยมเลย', what: 'ทำอะไรดี', edit: 'แก้ไขเว็บ', editD: 'เปลี่ยนข้อความ รูป', product: 'เพิ่มสินค้า', productD: 'รูป ราคา ชื่อ', orders: 'คำสั่งซื้อ', ordersD: (n: number) => (n ? `${n} รอจัดการ` : 'ไม่มีค้าง'), publish: 'เผยแพร่', publishD: (n: number, live: boolean) => (!live ? 'ยังไม่ออนไลน์' : n ? `${n} อย่างรออยู่` : 'เผยแพร่ครบแล้ว'), week: '7 วันที่ผ่านมา', visitors: 'คนเข้าเว็บ', weekOrders: 'คำสั่งซื้อ', weekMessages: 'ข้อความ' }
+    : t.lang === 'de'
+      ? { hello: 'Hallo', ask: 'Was möchten Sie heute an Ihrer Website machen?', view: 'Website ansehen', doNow: 'Jetzt zu tun', moreToDo: (n: number) => `und ${n} weitere`, allGood: 'Gerade ist nichts zu tun. Sehr gut.', what: 'Was möchten Sie tun?', edit: 'Website bearbeiten', editD: 'Texte und Bilder ändern', product: 'Produkt hinzufügen', productD: 'Bild, Preis, Name', orders: 'Bestellungen', ordersD: (n: number) => (n ? `${n} offen` : 'Nichts offen'), publish: 'Veröffentlichen', publishD: (n: number, live: boolean) => (!live ? 'Noch nicht online' : n ? `${n} ${n === 1 ? 'Änderung wartet' : 'Änderungen warten'}` : 'Alles veröffentlicht'), week: 'Letzte 7 Tage', visitors: 'Besucher', weekOrders: 'Bestellungen', weekMessages: 'Nachrichten' }
+      : { hello: 'Hello', ask: 'What would you like to do with your site today?', view: 'View site', doNow: 'To do now', moreToDo: (n: number) => `and ${n} more`, allGood: 'Nothing to do right now. Nice.', what: 'What would you like to do?', edit: 'Edit site', editD: 'Change words and photos', product: 'Add a product', productD: 'Photo, price, name', orders: 'Orders', ordersD: (n: number) => (n ? `${n} to handle` : 'Nothing waiting'), publish: 'Publish', publishD: (n: number, live: boolean) => (!live ? 'Not online yet' : n ? `${n} ${n === 1 ? 'change waits' : 'changes wait'}` : 'All published'), week: 'Last 7 days', visitors: 'Visitors', weekOrders: 'Orders', weekMessages: 'Messages' }
+  // The home page: the site itself first (its name, whether it is live, a small likeness in its own colours), then the
+  // few things to do, a row of everyday actions and the last seven days. Plain type and hairlines, no decoration.
+  const yourSite = t.lang === 'th' ? 'เว็บไซต์ของคุณ' : t.lang === 'de' ? 'Ihre Website' : 'Your website'
+  const actionIcon = (path: string) => navIcon(path)
+  const quick = [
+    ...(isAvailableOwner(desk) ? [[b, '/edit', h.edit]] : []),
+    ...(allows(desk, 'products') ? [[`${b}/items#new-item`, '/items', h.product]] : []),
+    ...(allows(desk, 'orders') ? [[`${b}/orders`, '/orders', `${h.orders}${counts?.orders ? ` · ${counts.orders}` : ''}`]] : []),
+    ...(allows(desk, 'publish') ? [[`${b}/publish`, '/publish', `${h.publish}${waitingCount ? ` · ${waitingCount}` : ''}`]] : []),
+  ]
+  const tiles = quick.length ? `<section class="cms-section"><h2 class="cms-section__title">${escapeHtml(h.what)}</h2><nav class="cms-quick">${quick.map(([href, icon, label]) => `<a href="${escapeHtml(href)}">${actionIcon(icon)}<span>${escapeHtml(label)}</span></a>`).join('')}</nav></section>` : ''
+  const weekNums = `<section class="cms-section"><h2 class="cms-section__title">${escapeHtml(h.week)}</h2><div class="cms-week">${[[h.visitors, visitors?.total ?? 0, `${b}/stats`], [h.weekOrders, week?.orders ?? 0, `${b}/orders`], [h.weekMessages, week?.messages ?? 0, `${b}/messages`]].map(([label, value, href]) => `<a class="cms-num" href="${escapeHtml(String(href))}"><b>${Number(value).toLocaleString(t.lang === 'de' ? 'de-AT' : 'en')}</b><small>${escapeHtml(String(label))}</small></a>`).join('')}</div></section>`
+  const shown = attention.slice(0, 3)
+  const rest = attention.slice(3)
+  const todoRow = ([title, text, href, action]: [string, string, string, string, boolean], index: number) => `<li><span class="cms-todo-list__n">${index + 1}</span><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p></div><a class="button button--small${index === 0 ? '' : ' button--ghost'}" href="${escapeHtml(href)}">${escapeHtml(action)}</a></li>`
+  const doNow = `<section class="cms-section"><h2 class="cms-section__title">${escapeHtml(h.doNow)}</h2>${shown.length ? `<ol class="cms-todo-list">${shown.map(todoRow).join('')}</ol>${rest.length ? `<details class="cms-todo-more"><summary>${escapeHtml(h.moreToDo(rest.length))}</summary><ol class="cms-todo-list" start="4">${rest.map((item, index) => todoRow(item, index + 3)).join('')}</ol></details>` : ''}` : `<p class="cms-quiet">${escapeHtml(h.allGood)}</p>`}</section>`
+  const hello = ''
+  const siteCard = `<section class="cms-hero"><div class="cms-hero__text"><p class="cms-eyebrow">${escapeHtml(yourSite)}</p><h2 class="cms-hero__name">${escapeHtml(settings.name)}</h2><p class="cms-hero__meta"><span class="cms-status${site.live_version ? ' is-live' : ''}">${escapeHtml(site.live_version ? att.live : att.notLive)}</span><a href="/" target="_blank" rel="noopener">${escapeHtml(host)} ↗</a></p><div class="cms-hero__acts">${isAvailableOwner(desk) ? `<a class="button" href="${b}">${escapeHtml(h.edit)}</a>` : ''}<a class="button button--ghost" href="/" target="_blank" rel="noopener">${escapeHtml(h.view)}</a></div></div><a class="cms-likeness" href="/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true" style="--site-accent:${escapeHtml(settings.accent || '#1f4d3a')};--site-bg:${escapeHtml(settings.background || '#fbfaf6')};--site-ink:${escapeHtml(settings.text || '#16201b')}"><span class="cms-likeness__bar"><i></i><i></i><i></i><span>${escapeHtml(host)}</span></span><span class="cms-likeness__page"><span class="cms-likeness__nav"><b>${escapeHtml(settings.name)}</b><i></i><i></i><i></i></span><strong>${escapeHtml(settings.tagline || settings.name)}</strong><span class="cms-likeness__lines"><i></i><i></i></span><em></em></span></a></section>`
   const stat = (label: string, value: number, href: string) => `<a class="cms-stat" href="${escapeHtml(href)}"><small>${escapeHtml(label)}</small><b>${value.toLocaleString(t.lang === 'de' ? 'de-AT' : 'en')}</b></a>`
   const numbers = `<section class="cms-stats">${stat(o.visitors, visitors?.total ?? 0, `${b}/stats`)}${stat(o.orders, ordersWaiting, `${b}/orders`)}${stat(o.messages, newMessages, '#messages')}${stat(o.products, counts?.products ?? 0, `${b}/items`)}</section>`
   const cards = `<section class="cms-cards"><article class="cms-card"><h2>${escapeHtml(o.seeT)}</h2><p>${escapeHtml(o.seeD)}</p><div class="cms-state"><span class="cms-live-dot${site.live_version ? ' is-live' : ''}"></span><div><b>${escapeHtml(site.live_version ? o.liveAll : o.notYet)}</b><small>${escapeHtml(waitingCount ? o.waiting(waitingCount) : site.live_version ? o.upToDate : att.publishD)}</small></div>${allows(desk, 'publish') ? `<a class="button button--small${waitingCount || !site.live_version ? '' : ' button--ghost'}" href="${b}/publish">${escapeHtml(o.publish)}</a>` : ''}</div></article>
@@ -455,7 +483,7 @@ async function overview(env: Env, url: URL, site: SiteRow, desk: Desk) {
     site,
     desk,
     t.nav.overview,
-    `${started}${changed}${newer}${siteHead}${buildChoice}<h2 id="messages">${t.messagesHeading}</h2>${await messageList(env, site, desk)}${account}<details class="cms-overview-more"${tests.active ? ' open' : ''}><summary>${escapeHtml(o.more)}</summary>${firstTime}${commandCenter}${testCard}</details>
+    `<div class="cms-home">${started}${changed}${newer}${hello}${siteCard}${buildChoice}${doNow}${tiles}${url.searchParams.has('signin') ? account : ''}${weekNums}<details class="cms-overview-more"${tests.active ? ' open' : ''}><summary>${escapeHtml(o.more)}</summary>${url.searchParams.has('signin') ? '' : account}${siteHead}${firstTime}${commandCenter}${testCard}<h2 id="messages">${t.messagesHeading}</h2>${await messageList(env, site, desk)}</details></div>
 ${site.live_version ? `<p>${t.seeWaiting(`${escapeHtml(desk.base)}/publish`)}</p>` : ''}
 ${steps?.build ? `<details class="cms-claude-help"><summary>${escapeHtml(t.claudeHeading)}</summary><div class="contact-form"><p>${escapeHtml(dashboard.claudeHelp)}</p>${claudeSetup}</div></details>` : ''}`,
   )
@@ -685,7 +713,7 @@ ${text('name', t.siteName)}${text('tagline', t.tagline)}${text('language', t.sit
 <label>${t.siteLanguages}<input name="languages" pattern="[a-z, -]*" value="${escapeHtml((settings.languages ?? []).join(', '))}"></label>
 ${extraLanguages(settings).map((code) => `<p><a href="${escapeHtml(desk.base)}/settings?lang=${code}">${escapeHtml(t.translateSite(languageName(code, t.lang)))}</a> · ${escapeHtml(t.leftToTranslate(siteMissing(settings, code).length))}</p>`).join('')}
 ${text('timeZone', t.timeZone)}
-<label>${t.officeLanguage}<select name="officeLanguage">${[['', t.officeLanguageSame], ['en', 'English'], ['de', 'Deutsch'], ['th', 'ภาษาไทย']].map(([value, name]) => `<option value="${value}"${value === (settings.officeLanguage === 'auto' ? '' : (settings.officeLanguage ?? '')) ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+<label>${t.officeLanguage}<select name="officeLanguage">${[['en', 'English'], ['de', 'Deutsch'], ['th', 'ภาษาไทย'], ['auto', t.officeLanguageSame]].map(([value, name]) => `<option value="${value}"${value === (settings.officeLanguage || 'en') ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
 <label>${t.style}<select name="style">${siteStyles.map((style) => `<option${style === settings.style ? ' selected' : ''}>${style}</option>`).join('')}</select></label>
 ${(['headingFont', 'bodyFont'] as const).map((key) => `<label>${key === 'headingFont' ? 'Heading font' : 'Body font'}<select name="${key}"><option value="">From the style</option>${siteFontNames.map((font) => `<option${font === settings[key] ? ' selected' : ''}>${font}</option>`).join('')}</select></label>`).join('\n')}
 ${text('accent', t.accent, 'color').replace('value=""', 'value="#1f4d3a"')}${text('background', t.background, 'color').replace('value=""', 'value="#fbfaf6"')}${text('text', t.textColour, 'color').replace('value=""', 'value="#16201b"')}
@@ -794,6 +822,7 @@ export async function staffEntry(request: Request, env: Env, url: URL, working: 
 export function staffMay(staff: StaffMember, post: boolean, area?: string, id?: string, action?: string, extra?: string) {
   const has = (need: StaffArea) => staff.permissions.includes(need)
   if (!area || area === 'dashboard') return !post
+  if (area === 'theme' || area === 'messages') return area === 'theme' ? !post : has('messages') && !post
   if (area === 'orders') return has('orders')
   if (area === 'items' || area === 'media') return has('products')
   if (area === 'pages' || area === 'page' || area === 'preview' || area === 'editor') return has('pages')
@@ -828,6 +857,12 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
   // The front door is the drag-and-drop editor, like the site builders owners know. Staff without pages see the dashboard.
   if (!area) return post ? notFound() : !desk.staff || allows(desk, 'pages') ? editorPage(env, site, desk, 'home') : overview(env, url, site, desk)
   if (area === 'dashboard' && !id) return post ? notFound() : overview(env, url, site, desk)
+  if (area === 'theme' && !post && (id === 'light' || id === 'dark' || id === 'auto') && !action) {
+    const back = url.searchParams.get('back') ?? ''
+    const to = back.startsWith(`${owner}/`) && !back.includes('//') ? back : `${owner}/dashboard`
+    return see(url, to, `we_theme=${id}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`)
+  }
+  if (area === 'messages' && !id) return post ? notFound() : office(site, desk, t.messagesHeading, await messageList(env, site, desk))
 
   const platform = handlePlatform(request, env, url, site, desk, area, id, action, extra, saved)
   if (platform) return platform
@@ -840,12 +875,12 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
     const form = await request.formData().catch((): null => null)
     const status = form?.get('status')
     if (status === 'delete') {
-      if (form?.get('confirm') !== 'on') return see(url, `${owner}/dashboard`)
+      if (form?.get('confirm') !== 'on') return see(url, `${owner}/messages`)
       await env.DB.prepare('DELETE FROM entries WHERE id = ? AND site_id = ?').bind(Number(id), site.id).run()
     } else if (typeof status === 'string' && statuses.includes(status)) {
       await env.DB.prepare('UPDATE entries SET status = ? WHERE id = ? AND site_id = ?').bind(status, Number(id), site.id).run()
     }
-    return see(url, `${owner}/dashboard`)
+    return see(url, `${owner}/messages`)
   }
 
   if (area === 'orders') {

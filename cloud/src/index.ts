@@ -389,9 +389,12 @@ export default {
  * and errors go out unchanged. A test server compares React's drawing with the original and logs any difference.
  */
 async function backOfficeViaReact(env: Env, request: Request, path: string, response: Response) {
-  if (!env.reactDirect || request.method !== 'GET' || response.status !== 200 || !/^\/(owner\/[^/]+|admin|staff)(\/|$)/.test(path)) return response
+  if (request.method !== 'GET' || response.status !== 200 || !/^\/(owner\/[^/]+|admin|staff)(\/|$)/.test(path)) return response
   if (!(response.headers.get('content-type') ?? '').startsWith('text/html')) return response
-  const html = await response.text()
+  // Light, dark, or the device's own choice, as the owner picked at the bottom of the menu.
+  const theme = /(?:^|;\s*)we_theme=(light|dark|auto)\b/.exec(request.headers.get('cookie') ?? '')?.[1] ?? 'auto'
+  const html = (await response.text()).replace('<div class="cms-workspace">', `<div class="cms-workspace" data-theme="${theme}">`)
+  if (!env.reactDirect) return new Response(html, response)
   if (html.includes('we-copy-menu') || html.includes('copy-edit-data') || !/<body[^>]*>/.test(html)) return new Response(html, response)
   let drawn: string
   try {

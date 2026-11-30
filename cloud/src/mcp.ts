@@ -190,7 +190,7 @@ export const settingsShape = {
   tagline: optional(160),
   language: z.string().regex(/^[a-zA-Z-]{2,12}$/).optional().describe('Such as en, de or th'),
   languages: z.array(z.string().regex(languageCodePattern, 'Use a short language code in small letters, such as th or en.')).max(5).optional().describe('For a site in more than one language: the main language first, then the extra ones, such as ["th", "en"]. The main language stays at the usual addresses, and each extra one gets its own, such as /en/about. An empty list or one language means a single-language site. Read the languages guide first.'),
-  officeLanguage: z.enum(['auto', 'en', 'de', 'th']).optional().describe("Language of the owner's back office: de for German, th for Thai, en for English, or auto to follow the site's language, which is the default"),
+  officeLanguage: z.enum(['auto', 'en', 'de', 'th']).optional().describe("Language of the owner's back office: en for English, which is the default, de for German, th for Thai, or auto to follow the site's language, which is the default"),
   style: z.enum(siteStyles).optional(),
   headingFont: z.enum(siteFontNames).optional().describe("Replaces the style's heading font. Leave out to keep it."),
   bodyFont: z.enum(siteFontNames).optional().describe("Replaces the style's body font. Leave out to keep it."),
