@@ -1,4 +1,4 @@
 {
-  "version": "0.50.0",
-  "notes": "The Shopify panel on pages moved from another website now sits beside the page, which makes room for it, so it covers nothing. Drag a product from the list to any spot on the page and it lands right there, or drop it on a row of products to join the row."
+  "version": "0.51.0",
+  "notes": "Pages and links on pages moved from another website. In their editor, Add then Page lists the site's pages to open, and makes a new page: one that looks like the page you are on, or a blank one. The link tool now works on any part: choose a page of the site, or type an address."
 }

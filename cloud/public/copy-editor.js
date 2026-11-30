@@ -37,7 +37,7 @@
   Object.assign(say, th
     ? { historyLabel: 'ประวัติ', historyHint: 'ทุกครั้งที่บันทึกจะเก็บไว้ คลิกเพื่อดู แล้วกู้คืนได้ในคลิกเดียว', historyPage: 'หน้านี้', historySite: 'ทั้งเว็บ · ที่เคยเผยแพร่', historyNow: 'ตอนนี้', historyLive: 'ออนไลน์อยู่', historyHidden: 'ซ่อนอยู่', historyUnsaved: 'ยังไม่บันทึก', historyEmpty: 'ยังไม่มีประวัติ บันทึกครั้งแรกแล้วจะเริ่มเก็บ', historyLoading: 'กำลังโหลดประวัติ…', historyRestore: 'กู้คืนแบบนี้', historyBack: 'กลับไปแก้ต่อ', historySaved: 'บันทึกเมื่อ {when}', historyRestoring: 'กำลังกู้คืน…', historySiteAsk: 'ย้อนทั้งเว็บกลับไปเป็นแบบที่เผยแพร่เมื่อ {when}?\nคนที่เข้าเว็บจะเห็นแบบนั้นทันที ส่วนหน้าตอนนี้จะเก็บไว้ในประวัติของแต่ละหน้า', historyKept: 'หน้าตอนนี้จะเก็บไว้ในประวัติ ย้อนกลับได้เสมอ', justNow: 'เมื่อสักครู่', minutesAgo: '{n} นาทีที่แล้ว', today: 'วันนี้ {time}', yesterday: 'เมื่อวาน {time}' }
     : { historyLabel: 'History', historyHint: 'Every save is kept. Click one to see it, and put it back in one click.', historyPage: 'This page', historySite: 'Whole site · published versions', historyNow: 'Now', historyLive: 'Live', historyHidden: 'Hidden', historyUnsaved: 'Not saved', historyEmpty: 'No history yet. It starts with your first save.', historyLoading: 'Loading the history…', historyRestore: 'Restore this version', historyBack: 'Back to editing', historySaved: 'Saved {when}', historyRestoring: 'Restoring…', historySiteAsk: 'Put the whole site back to the version published {when}?\nVisitors see it at once. The pages as they are now are kept in each page’s history.', historyKept: 'The page as it is now stays in the history, so you can always go back.', justNow: 'just now', minutesAgo: '{n} min ago', today: 'Today {time}', yesterday: 'Yesterday {time}' })
-  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost'
+  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
   // a note for work still going on stays until the next one.
@@ -139,6 +139,7 @@
     down: '<path d="M6 9l6 6 6-6"/>',
     heading: '<path d="M6 4v16M18 4v16M6 12h12"/>',
     bag: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    page: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 13h5M12.5 10.5v5"/>',
     text: '<path d="M4 6h16M4 12h16M4 18h10"/>',
     button: '<rect x="3" y="7" width="18" height="10" rx="5"/><path d="M9 12h6"/>',
     divider: '<path d="M3 12h18"/><path d="M8 7h8M8 17h8" opacity=".4"/>',
@@ -246,7 +247,7 @@
     const highest = Math.min(box.top, ...group.map((node) => node.getBoundingClientRect().top))
     const top = Math.max(scrollY + 4, scrollY + highest - tools.offsetHeight - 8)
     // The bar stays clear of an open side panel, so none of its buttons hide behind it.
-    const sidePanel = [panel, doctorPanel(), document.getElementById('we-shop')].find((one) => one && !one.hidden)
+    const sidePanel = [panel, doctorPanel(), document.getElementById('we-shop'), document.getElementById('we-pages')].find((one) => one && !one.hidden)
     const rightEdge = sidePanel ? sidePanel.getBoundingClientRect().left - 8 : document.documentElement.clientWidth - 8
     const left = Math.min(scrollX + rightEdge - tools.offsetWidth, Math.max(scrollX + 4, scrollX + box.left))
     tools.style.top = `${top}px`
@@ -289,7 +290,7 @@
       ...(element.parentElement && element.parentElement !== document.body ? [button('frame', say.bigger, 'bigger')] : []),
       ...(hasWords(element) ? [button('type', say.type, 'type', 'Enter')] : []),
       ...(element instanceof HTMLImageElement ? [button('image', say.photo, 'photo')] : []),
-      ...(element.closest('a') ? [button('link', say.link, 'link')] : []),
+      button('link', say.link, 'link'),
       button('duplicate', say.copy, 'copy', 'Ctrl+D'),
       button('brush', say.copyStyle, 'copyStyle', 'Ctrl+Alt+C'),
       ...(copiedStyle ? [button('paste', say.pasteStyle, 'pasteStyle', 'Ctrl+Alt+V')] : []),
@@ -478,11 +479,8 @@
       selected.after(twin)
       select(twin)
     } else if (action === 'link') {
-      const anchor = selected.closest('a')
-      const next = prompt(say.linkAsk, anchor.getAttribute('href') ?? '')
-      if (next === null || !/^(\/|#|https?:\/\/|mailto:|tel:)/.test(next.trim())) return
-      remember()
-      anchor.setAttribute('href', next.trim())
+      openLink()
+      return
     } else if (action === 'front') {
       // Above what it now overlaps: the highest layer among the page's own parts, plus one.
       remember()
@@ -920,7 +918,8 @@
     make('h2', { text: say.addTitle }),
     make('p', { text: say.addHint }),
     make('div', { class: 'we-add-grid' }, ...Object.keys(parts).map((name) => make('button', { type: 'button', 'data-part': name }, make('span', { class: 'we-add-icon' }, icon(icons[name])), make('span', { text: say[name] }))),
-      make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' }))),
+      make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' })),
+      make('button', { type: 'button', 'data-part': 'pages' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'หน้า' : 'Page' }))),
   )
   document.body.append(addMenu)
   // Where a new part goes: after the selected part, or after the part in the middle of the window.
@@ -933,6 +932,7 @@
     const name = event.target.closest('button')?.dataset.part
     if (!name) return
     if (name === 'shop') { openShop(); return }
+    if (name === 'pages') { openPages(); return }
     addMenu.hidden = true
     remember()
     const made = parts[name]()
@@ -1098,6 +1098,98 @@
     dockShop(true)
     show().catch((error) => { said.textContent = error.message })
   }
+
+  // ---- Pages: the site's pages, a new one, and links to them ------------------------------------------------
+  const pageWords = th
+    ? { title: 'หน้าในเว็บ', open: 'เปิด', here: 'หน้านี้', name: 'ชื่อหน้าใหม่ เช่น เกี่ยวกับเรา', same: 'สร้างหน้าใหม่ หน้าตาเหมือนหน้านี้', blank: 'สร้างหน้าเปล่า', making: 'กำลังสร้างหน้า…', unsaved: 'บันทึกหน้านี้ก่อน แล้วค่อยเปิดหน้าอื่น', linkTitle: 'ลิงก์', linkHint: 'เลือกหน้าในเว็บ หรือพิมพ์ที่อยู่ เช่น https://… หรือ #ส่วนในหน้า', linkSave: 'ใส่ลิงก์', linkRemove: 'เอาลิงก์ออก', linkBad: 'ที่อยู่ต้องขึ้นต้นด้วย / หรือ https:// หรือ # หรือ mailto: หรือ tel:', home: 'หน้าแรก' }
+    : { title: 'Pages', open: 'Open', here: 'this page', name: 'Name of the new page, such as About us', same: 'New page that looks like this one', blank: 'New blank page', making: 'Making the page…', unsaved: 'Save this page first, then open another one', linkTitle: 'Link', linkHint: 'Choose a page of the site, or type an address such as https://… or #a-part', linkSave: 'Add link', linkRemove: 'Remove link', linkBad: 'An address starts with /, https://, #, mailto: or tel:', home: 'Home' }
+  const pageHref = (slug) => (slug === 'home' ? '/' : `/${slug}`)
+  const sitePages = async () => (await shopAsk('panel')).pages ?? []
+  let pagesPanel = null
+  const dockPages = (open) => {
+    pagesPanel.hidden = !open
+    document.documentElement.classList.toggle('we-shop-docked', open || !(document.getElementById('we-shop')?.hidden ?? true))
+    if (open) { addMenu.hidden = true; panel.hidden = true; const shop = document.getElementById('we-shop'); if (shop) shop.hidden = true }
+    place()
+  }
+  function openPages() {
+    if (!pagesPanel) {
+      const list = make('div', { class: 'we-pages-list' })
+      const name = make('input', { type: 'text', maxlength: '120', placeholder: pageWords.name, 'aria-label': pageWords.name })
+      const said = make('p', { class: 'we-shop-said', role: 'status' })
+      const create = async (same) => {
+        if (!name.value.trim()) { name.focus(); return }
+        said.textContent = pageWords.making
+        try {
+          if (dirty) await save()
+          const made = await shopAsk('new-page', { title: name.value.trim(), ...(same ? { from: data.slug } : {}) })
+          location.href = made.url
+        } catch (error) { said.textContent = error.message }
+      }
+      pagesPanel = make('div', { id: 'we-pages', hidden: '' },
+        make('div', { class: 'we-panel-head' }, make('h2', { text: pageWords.title }), make('button', { type: 'button', class: 'we-close', 'aria-label': say.close, 'data-tip': say.close, onclick: () => dockPages(false) }, icon('close'))),
+        list, name,
+        make('button', { type: 'button', class: 'we-shop-go', text: pageWords.same, onclick: () => create(true) }),
+        make('button', { type: 'button', class: 'we-pages-blank', text: pageWords.blank, onclick: () => create(false) }),
+        said)
+      document.body.append(pagesPanel)
+      sitePages().then((pages) => list.replaceChildren(...pages.map((page) => make('button', { type: 'button', class: `we-shop-item${page.slug === data.slug ? ' we-here' : ''}`, onclick: () => {
+        if (page.slug === data.slug) return
+        if (dirty) { said.textContent = pageWords.unsaved; return }
+        location.href = `${data.base}/editor/${page.slug}`
+      } }, make('span', { text: page.title || page.slug }), make('b', { text: page.slug === data.slug ? pageWords.here : pageHref(page.slug) }))))).catch((error) => { said.textContent = error.message })
+    }
+    dockPages(pagesPanel.hidden)
+  }
+  // A link on the selected part: a page of the site, or any address. A part without a link gets one around it.
+  const linkBox = make('div', { id: 'we-link', hidden: '' })
+  document.body.append(linkBox)
+  async function openLink() {
+    const part = selected
+    if (!part) return
+    const anchor = part.closest('a')
+    const address = make('input', { type: 'text', maxlength: '500', value: anchor?.getAttribute('href') ?? '', placeholder: '/contact' })
+    address.value = anchor?.getAttribute('href') ?? ''
+    const said = make('p', { class: 'we-shop-said', role: 'status' })
+    const choices = make('div', { class: 'we-link-pages' })
+    const put = () => {
+      const href = address.value.trim()
+      if (!/^(\/|#|https?:\/\/|mailto:|tel:)/.test(href)) { said.textContent = pageWords.linkBad; return }
+      remember()
+      if (anchor) anchor.setAttribute('href', href)
+      else {
+        const wrap = make('a', { href, style: 'color:inherit;text-decoration:none' })
+        part.before(wrap)
+        wrap.append(part)
+      }
+      linkBox.hidden = true
+      changed()
+      select(part)
+    }
+    const remove = make('button', { type: 'button', class: 'we-pages-blank', text: pageWords.linkRemove, onclick: () => {
+      remember()
+      anchor.replaceWith(...anchor.childNodes)
+      linkBox.hidden = true
+      changed()
+      select(part.isConnected ? part : null)
+    } })
+    address.addEventListener('keydown', (event) => { if (event.key === 'Enter') put(); if (event.key === 'Escape') linkBox.hidden = true })
+    linkBox.replaceChildren(
+      make('div', { class: 'we-panel-head' }, make('h2', { text: pageWords.linkTitle }), make('button', { type: 'button', class: 'we-close', 'aria-label': say.close, onclick: () => { linkBox.hidden = true } }, icon('close'))),
+      make('p', { class: 'we-shop-help', text: pageWords.linkHint }), choices, address,
+      make('button', { type: 'button', class: 'we-shop-go', text: pageWords.linkSave, onclick: put }),
+      ...(anchor ? [remove] : []), said)
+    const box = part.getBoundingClientRect()
+    linkBox.hidden = false
+    linkBox.style.top = `${scrollY + Math.min(Math.max(8, box.bottom + 10), innerHeight - linkBox.offsetHeight - 90)}px`
+    linkBox.style.left = `${scrollX + Math.max(8, Math.min(box.left, document.documentElement.clientWidth - linkBox.offsetWidth - 8))}px`
+    address.focus()
+    try {
+      const pages = await sitePages()
+      choices.replaceChildren(...pages.map((page) => make('button', { type: 'button', class: `we-link-page${address.value === pageHref(page.slug) ? ' we-on' : ''}`, text: page.slug === 'home' ? `${page.title || pageWords.home}` : page.title || page.slug, onclick: () => { address.value = pageHref(page.slug); put() } })))
+    } catch (error) { said.textContent = error.message }
+  }
+  addEventListener('pointerdown', (event) => { if (!linkBox.hidden && !linkBox.contains(event.target) && !event.target.closest?.('#we-tools')) linkBox.hidden = true }, true)
 
   const help = make('div', { id: 'we-help', hidden: '' })
   const shortcuts = th

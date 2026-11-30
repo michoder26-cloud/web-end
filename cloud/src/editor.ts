@@ -285,9 +285,13 @@ async function pullShopify(request: Request, env: Env, site: SiteRow, desk: Desk
 
 /** A new page from a title: its address comes from the title, or page-2, page-3 … for titles in other scripts. */
 async function newPage(request: Request, env: Env, site: SiteRow, desk: Desk) {
-  const body = (await request.json().catch((): null => null)) as { title?: unknown } | null
+  const body = (await request.json().catch((): null => null)) as { from?: unknown; title?: unknown } | null
   const title = String(body?.title ?? '').trim().slice(0, 120)
   if (!title) return json({ error: 'Give the page a name.' }, 400)
+  // From a page moved from another website: the new page is a copy of it, with its look, to change from there.
+  const from = typeof body?.from === 'string' && /^[a-z0-9-]{1,60}$/.test(body.from) ? await env.DB.prepare('SELECT blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, body.from).first<{ blocks: string }>() : null
+  const fromBlocks = from ? (JSON.parse(from.blocks) as Block[]) : null
+  const startWith = fromBlocks && isCopyPage(fromBlocks) ? from!.blocks : JSON.stringify([{ type: 'hero', heading: title }])
   const { results } = await env.DB.prepare('SELECT slug FROM pages WHERE site_id = ?').bind(site.id).all<{ slug: string }>()
   if (results.length >= maxPagesPerSite) return json({ error: `A site can have up to ${maxPagesPerSite} pages.` }, 400)
   const taken = new Set(results.map((row) => row.slug))
@@ -296,7 +300,7 @@ async function newPage(request: Request, env: Env, site: SiteRow, desk: Desk) {
   for (let n = 2; !slug; n++) if (!taken.has(`${base}-${n}`) && pageSlugSchema.safeParse(`${base}-${n}`).success) slug = `${base}-${n}`
   await rememberPage(env, site.id, slug)
   await env.DB.prepare('INSERT INTO pages (site_id, slug, title, description, published, blocks) VALUES (?, ?, ?, ?, 1, ?)')
-    .bind(site.id, slug, title, title, JSON.stringify([{ type: 'hero', heading: title }])).run()
+    .bind(site.id, slug, title, title, startWith).run()
   return json({ ok: true, slug, url: `${desk.base}/editor/${slug}` })
 }
 
