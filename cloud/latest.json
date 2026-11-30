@@ -1,4 +1,4 @@
 {
-  "version": "0.54.0",
-  "notes": "A calmer, simpler back office. The home page shows your site by name with a small likeness in its own colours, the few things to do now, everyday actions in one row and the last 7 days. The menu has seven places, the rest under More. Choose Light, Dark or Auto at the bottom of the menu. The back office is in English unless you choose German or Thai in Settings."
+  "version": "0.55.0",
+  "notes": "Products from your Shopify shop: the button of a product with one choice now opens Shopify's checkout with it already in, and a product that is sold out in Shopify shows Sold out instead of its button. Press Bring products in again to update your products."
 }

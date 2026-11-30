@@ -947,8 +947,8 @@
 
   // ---- Products from the owner's Shopify shop: brought into the site, then put on this page as cards -----------
   const shopWords = th
-    ? { title: 'สินค้าจาก Shopify', help: 'ใส่ที่อยู่ร้าน แล้วกดดึงสินค้า จากนั้นลากสินค้าไปวางตรงไหนก็ได้บนหน้า หรือกดสินค้าเพื่อเพิ่มต่อในแถว ลูกค้าจะกดไปซื้อที่ร้าน Shopify', box: 'เช่น my-shop.myshopify.com', go: 'ดึงสินค้า', work: 'กำลังดึงสินค้า…', done: (a, u) => `เพิ่ม ${a} สินค้า · อัปเดตราคา ${u} สินค้า`, all: (n) => `วาง ${n} สินค้าแรกลงหน้านี้`, none: 'ยังไม่มีสินค้า', drag: 'ลากไปวางบนหน้า หรือกดเพื่อเพิ่มต่อในแถว', note: 'ราคาบนหน้านี้ไม่เปลี่ยนเอง ถ้าราคาในร้านเปลี่ยน ให้ลบการ์ดแล้ววางใหม่', buy: 'ซื้อเลย' }
-    : { title: 'Products from Shopify', help: 'Enter your shop address and bring the products in. Then drag a product anywhere on the page, or click it to add it to a row. People buy on your Shopify shop.', box: 'Such as my-shop.myshopify.com', go: 'Bring products in', work: 'Bringing products in…', done: (a, u) => `${a} added · ${u} prices updated`, all: (n) => `Put the first ${n} on this page`, none: 'No products yet', drag: 'Drag onto the page, or click to add to the row', note: 'Prices on this page don’t change by themselves. After a price change in your shop, delete the card and add it again.', buy: 'Buy now' }
+    ? { title: 'สินค้าจาก Shopify', help: 'ใส่ที่อยู่ร้าน แล้วกดดึงสินค้า จากนั้นลากสินค้าไปวางตรงไหนก็ได้บนหน้า หรือกดสินค้าเพื่อเพิ่มต่อในแถว ลูกค้าจะกดไปซื้อที่ร้าน Shopify', box: 'เช่น my-shop.myshopify.com', go: 'ดึงสินค้า', work: 'กำลังดึงสินค้า…', done: (a, u) => `เพิ่ม ${a} สินค้า · อัปเดตราคา ${u} สินค้า`, all: (n) => `วาง ${n} สินค้าแรกลงหน้านี้`, none: 'ยังไม่มีสินค้า', soldOut: 'สินค้าหมด', drag: 'ลากไปวางบนหน้า หรือกดเพื่อเพิ่มต่อในแถว', note: 'ราคาบนหน้านี้ไม่เปลี่ยนเอง ถ้าราคาในร้านเปลี่ยน ให้ลบการ์ดแล้ววางใหม่', buy: 'ซื้อเลย' }
+    : { title: 'Products from Shopify', help: 'Enter your shop address and bring the products in. Then drag a product anywhere on the page, or click it to add it to a row. People buy on your Shopify shop.', box: 'Such as my-shop.myshopify.com', go: 'Bring products in', work: 'Bringing products in…', done: (a, u) => `${a} added · ${u} prices updated`, all: (n) => `Put the first ${n} on this page`, none: 'No products yet', soldOut: 'Sold out', drag: 'Drag onto the page, or click to add to the row', note: 'Prices on this page don’t change by themselves. After a price change in your shop, delete the card and add it again.', buy: 'Buy now' }
   const shopAsk = async (action, body) => {
     const response = await fetch(`${data.base}/editor/${data.slug}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) })
     const answer = await response.json().catch(() => ({}))
@@ -960,7 +960,8 @@
     if (item.imageUrl) card.append(make('img', { src: item.imageUrl, alt: item.imageAlt || item.title, loading: 'lazy', style: 'display:block;width:100%;aspect-ratio:1/1;object-fit:cover;margin:0' }))
     const price = make('p', { style: 'margin:0;font-size:16px;color:#16201b' }, make('span', { text: item.price }))
     if (item.comparePrice) price.append(' ', make('s', { style: 'opacity:.55', text: item.comparePrice }))
-    const buy = make('a', { href: item.linkHref, style: `display:block;margin-top:auto;padding:11px 16px;border-radius:999px;background:${palette[0] ?? '#16201b'};color:#fff;font-size:14px;font-weight:700;text-align:center;text-decoration:none`, text: item.linkLabel || shopWords.buy })
+    const soldOut = item.stock === 0
+    const buy = soldOut ? make('p', { style: 'margin:auto 0 0;padding:11px 0;color:#7a7368;font-size:14px;font-weight:700;text-align:center', text: shopWords.soldOut }) : make('a', { href: item.linkHref, style: `display:block;margin-top:auto;padding:11px 16px;border-radius:999px;background:${palette[0] ?? '#16201b'};color:#fff;font-size:14px;font-weight:700;text-align:center;text-decoration:none`, text: item.linkLabel || shopWords.buy })
     card.append(make('div', { style: 'flex:1;display:flex;flex-direction:column;gap:8px;padding:14px' }, make('p', { style: 'margin:0;font-size:15px;font-weight:600;line-height:1.35;color:#16201b', text: item.title }), price, buy))
     return card
   }
@@ -1063,7 +1064,7 @@
     const list = make('div', { class: 'we-shop-list' })
     const show = async () => {
       const panel = await shopAsk('panel')
-      const found = (panel.items ?? []).filter((item) => item.published && /^https?:[/][/][^/]+[/]products[/]/.test(item.linkHref ?? ''))
+      const found = (panel.items ?? []).filter((item) => item.published && /^https?:[/][/][^/]+[/](products[/]|cart[/][0-9]+:)/.test(item.linkHref ?? ''))
       list.replaceChildren(...(found.length
         ? [make('button', { type: 'button', class: 'we-shop-all', text: shopWords.all(Math.min(found.length, 12)), onclick: () => putProducts(found.slice(0, 12)) }),
           ...found.slice(0, 100).map((item) => make('button', { type: 'button', class: 'we-shop-item', title: shopWords.drag, onpointerdown: (event) => dragProduct(event, item) },

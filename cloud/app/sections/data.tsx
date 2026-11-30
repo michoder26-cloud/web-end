@@ -164,6 +164,8 @@ export function Collection({ block, context, tools }: SectionProps) {
           </button>
         </form>
       )
+    ) : target && item.link_href && !available ? (
+      <p className="product__sold-out">{t.soldOut}</p>
     ) : (
       <Button href={target} label={item.link_label || block.buttonLabel} />
     )

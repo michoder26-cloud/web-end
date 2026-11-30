@@ -285,7 +285,9 @@ const renderers: Record<string, (block: Block, context: Context) => string> = {
             : options.length
               ? `<a class="button button--ghost" href="${detail}">${t.chooseOption}</a>`
               : `<form action="/cart/add" class="product__buy" method="post"><input name="item" type="hidden" value="${item.id}"><button class="button" type="submit">${escapeHtml(item.link_label || block.buttonLabel || t.addToCart)}</button></form>`
-          : button(item.link_label || block.buttonLabel, target, base)
+          : target && item.link_href && !available
+            ? `<p class="product__sold-out">${t.soldOut}</p>`
+            : button(item.link_label || block.buttonLabel, target, base)
         const badge = !available ? t.soldOut : item.compare_price ? t.sale : ''
         // Brand shops show a photo, a name and a price. The whole card opens the product's page, where the size and the bag are.
         if (style === 'boutique' && !target) {

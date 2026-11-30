@@ -3875,6 +3875,53 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
 
 }
 
+// Shopify products: a fake shop on this computer stands in for a real one (the test server allows http addresses).
+{
+  const { createServer } = await import('node:http')
+  let round = 1
+  const shopProducts = () => [
+    { id: 11, title: 'Shop serum', handle: 'shop-serum', product_type: 'Care', body_html: '<p>Test</p>', images: [], variants: [{ id: 111, title: 'Default Title', price: '19.90', available: round === 1 }] },
+    { id: 12, title: 'Shop cream', handle: 'shop-cream', product_type: 'Care', body_html: '', images: [], variants: [{ id: 121, title: 'Default Title', price: '15.00', available: true }] },
+    { id: 13, title: 'Shop towel', handle: 'shop-towel', product_type: 'Home', body_html: '', images: [], variants: [{ id: 131, title: 'Blue', price: '8.50', available: true }, { id: 132, title: 'Red', price: '8.50', available: false }] },
+  ]
+  const fakeShop = createServer((request, response) => {
+    const where = new URL(request.url, 'http://x')
+    response.setHeader('Content-Type', 'application/json')
+    if (where.pathname === '/products.json') return response.end(JSON.stringify({ products: where.searchParams.get('page') === '1' ? shopProducts() : [] }))
+    if (where.pathname === '/meta.json') return response.end('{"currency":"EUR"}')
+    response.statusCode = 404
+    response.end('{}')
+  })
+  await new Promise((done) => fakeShop.listen(0, '127.0.0.1', done))
+  const shopAt = `http://127.0.0.1:${fakeShop.address().port}`
+  const pull = async () => (await fetch(`${owner}/editor/home/shopify`, { body: JSON.stringify({ shop: shopAt, page: 1 }), headers: { 'Content-Type': 'application/json' }, method: 'POST' })).json()
+  const shopItems = async () => ((await (await fetch(`${owner}/editor/home/panel`, { method: 'POST' })).json()).items ?? []).filter((item) => String(item.linkHref).startsWith(shopAt))
+  const first = await pull()
+  if (first.error) console.log(`skip  Shopify products: ${first.error}`)
+  else {
+    const items = await shopItems()
+    const byTitle = (title) => items.find((item) => item.title === title)
+    check(first.added === 3 && byTitle('Shop serum')?.linkHref === `${shopAt}/cart/111:1` && byTitle('Shop cream')?.linkHref === `${shopAt}/cart/121:1` && byTitle('Shop towel')?.linkHref === `${shopAt}/products/shop-towel`, 'a Shopify product with one choice goes straight to checkout, one with several to its page', JSON.stringify(items.map((item) => [item.title, item.linkHref])))
+    check(byTitle('Shop serum')?.stock === null && byTitle('Shop cream')?.stock === null, 'Shopify products that can be bought have no stock limit here')
+    round = 2
+    const second = await pull()
+    const after = await shopItems()
+    check(second.added === 0 && after.length === 3 && after.find((item) => item.title === 'Shop serum')?.stock === 0, 'bringing products in again adds nothing twice and marks a product sold out in Shopify as sold out', JSON.stringify(second))
+    const soldOutSite = await call('save_page', { slug: 'shop-test', title: 'Shop test', description: 'Shop test', published: true, blocks: [{ type: 'collection', collection: 'products', heading: 'From the shop' }] })
+    // Visitors see the published site, so the page goes live first.
+    await call('publish_site', { note: 'Shopify products' })
+    const drawnPage = await fetch(`${base}/shop-test`)
+    const drawnStatus = drawnPage.status
+    const drawn = await drawnPage.text()
+    const serumCard = drawn.slice(drawn.indexOf('Shop serum'), drawn.indexOf('</article>', drawn.indexOf('Shop serum')))
+    const creamCard = drawn.slice(drawn.indexOf('Shop cream'), drawn.indexOf('</article>', drawn.indexOf('Shop cream')))
+    check(!soldOutSite.isError && serumCard.includes('product__sold-out') && !serumCard.includes('/cart/111:1') && !creamCard.includes('product__sold-out'), 'on the site, a sold-out Shopify product says so instead of offering its button', soldOutSite.isError ? soldOutSite.text : JSON.stringify({ status: drawnStatus, serum: serumCard.slice(0, 600), cream: creamCard.slice(0, 400), size: drawn.length }))
+    await call('delete_page', { slug: 'shop-test' })
+    for (const item of after) await call('delete_item', { id: item.id })
+  }
+  fakeShop.close()
+}
+
 // Last, because it replaces the private link every check above uses: the signed-in owner makes a new Claude link.
 const ownerLogin = await fetch(`${base}/admin/login`, { body: new URLSearchParams({ email: 'owner@admin.test', password: 'new-owner-password-123' }), method: 'POST', redirect: 'manual' })
 const ownerCookie = (ownerLogin.headers.get('set-cookie') ?? '').split(';')[0]

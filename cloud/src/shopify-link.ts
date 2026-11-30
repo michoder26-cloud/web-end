@@ -19,8 +19,21 @@ export interface ShopProduct {
   category: string
   body: string
   imageUrl: string
+  /** Where the button goes: straight to Shopify's checkout for a product with one choice, else its product page. */
   linkHref: string
-  variants: { name: string; price: string }[]
+  /** Ways the same product may already be stored: its page (by handle) and its one-choice checkout. */
+  keys: string[]
+  /** Whether any of its choices can be bought now. Stored as stock 0 when not, so the site shows Sold out. */
+  available: boolean
+  variants: { available: boolean; name: string; price: string }[]
+}
+
+/** The same product, however its link was stored: a product page (by handle) or a one-choice checkout (by variant). */
+export function shopKey(href: string) {
+  const page = /\/products\/([^/?#]+)/.exec(href)
+  if (page) return `p:${decodeURIComponent(page[1])}`
+  const cart = /\/cart\/(\d{1,20}):\d+/.exec(href)
+  return cart ? `v:${cart[1]}` : ''
 }
 
 const plain = (value: unknown) =>
@@ -51,6 +64,10 @@ export function readShopProducts(list: unknown, origin: string, sign: string): S
     const source = product.images?.[0]?.src ?? product.image?.src
     const named = variants.filter((variant) => typeof variant?.title === 'string' && variant.title && variant.title !== 'Default Title' && variant.title.length <= 60)
     const names = new Set<string>()
+    // Shopify says available: false when nothing is in stock and the shop does not keep selling.
+    const canBuy = (variant: Record<string, any>) => variant?.available !== false
+    const firstId = Number.isSafeInteger(first.id) ? String(first.id) : /^\d{1,20}$/.test(String(first.id ?? '')) ? String(first.id) : ''
+    const page = `${origin}/products/${encodeURIComponent(product.handle)}`
     return [{
       title: product.title.trim().slice(0, 160),
       price: money(first.price),
@@ -58,13 +75,16 @@ export function readShopProducts(list: unknown, origin: string, sign: string): S
       category: String(product.product_type ?? '').trim().slice(0, 60),
       body: plain(product.body_html).slice(0, 4000),
       imageUrl: typeof source === 'string' && source.startsWith('https://') && source.length <= 1000 ? source : '',
-      linkHref: `${origin}/products/${encodeURIComponent(product.handle)}`,
+      // One choice: the cart link opens Shopify's checkout with it already in. Several: the page, to choose.
+      linkHref: named.length <= 1 && firstId ? `${origin}/cart/${firstId}:1` : page,
+      keys: [`p:${product.handle}`, ...(firstId ? [`v:${firstId}`] : [])],
+      available: variants.some(canBuy),
       variants: named.length > 1
         ? named.slice(0, 30).flatMap((variant) => {
             const name = variant.title.trim()
             if (!name || names.has(name)) return []
             names.add(name)
-            return [{ name, price: variant.price !== first.price ? money(variant.price) : '' }]
+            return [{ available: canBuy(variant), name, price: variant.price !== first.price ? money(variant.price) : '' }]
           })
         : [],
     }]
@@ -90,29 +110,38 @@ export async function pullFromShopify(env: Env, site: SiteRow, typed: string, pa
   const found = readShopProducts(data.products, origin, sign)
 
   const [{ results: existing }, count] = await Promise.all([
-    env.DB.prepare("SELECT id, link_href AS linkHref, price, compare_price AS comparePrice FROM items WHERE site_id = ? AND collection = 'products' AND link_href LIKE ?").bind(site.id, `${origin}/products/%`).all<{ comparePrice: string; id: number; linkHref: string; price: string }>(),
+    env.DB.prepare("SELECT id, link_href AS linkHref, price, compare_price AS comparePrice, stock FROM items WHERE site_id = ? AND collection = 'products' AND link_href LIKE ?").bind(site.id, `${origin}/%`).all<{ comparePrice: string; id: number; linkHref: string; price: string; stock: null | number }>(),
     env.DB.prepare('SELECT COUNT(*) AS total FROM items WHERE site_id = ?').bind(site.id).first<{ total: number }>(),
   ])
-  const have = new Map(existing.map((row) => [row.linkHref, row]))
-  const fresh = found.filter((product) => !have.has(product.linkHref))
+  const have = new Map(existing.flatMap((row) => (shopKey(row.linkHref) ? [[shopKey(row.linkHref), row] as const] : [])))
+  const rowOf = (product: ShopProduct) => product.keys.map((key) => have.get(key)).find(Boolean)
+  const stockOf = (product: ShopProduct) => (product.available ? null : 0)
+  const fresh = found.filter((product) => !rowOf(product))
   const changed = found.filter((product) => {
-    const row = have.get(product.linkHref)
-    return row && (row.price !== product.price || row.comparePrice !== product.comparePrice)
+    const row = rowOf(product)
+    return row && (row.price !== product.price || row.comparePrice !== product.comparePrice || row.stock !== stockOf(product) || row.linkHref !== product.linkHref)
   })
   const chosen = fresh.slice(0, Math.max(maxItems - (count?.total ?? 0), 0))
   const label = th ? 'ซื้อเลย' : 'Buy now'
   if (chosen.length) {
     const inserted = await env.DB.batch<{ id: number }>(
       chosen.map((product) =>
-        env.DB.prepare('INSERT INTO items (site_id, collection, title, price, compare_price, category, stock, body, image_url, image_alt, link_label, link_href, sort, published) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, 0, 1) RETURNING id')
-          .bind(site.id, 'products', product.title, product.price, product.comparePrice, product.category, product.body, product.imageUrl, product.imageUrl ? product.title.slice(0, 200) : '', label, product.linkHref),
+        env.DB.prepare('INSERT INTO items (site_id, collection, title, price, compare_price, category, stock, body, image_url, image_alt, link_label, link_href, sort, published) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1) RETURNING id')
+          .bind(site.id, 'products', product.title, product.price, product.comparePrice, product.category, stockOf(product), product.body, product.imageUrl, product.imageUrl ? product.title.slice(0, 200) : '', label, product.linkHref),
       ),
     )
-    const variants = chosen.flatMap((product, index) => product.variants.map((variant, sort) => env.DB.prepare('INSERT INTO item_variants (item_id, name, price, compare_price, stock, sort) VALUES (?, ?, ?, ?, NULL, ?)').bind(inserted[index].results[0].id, variant.name, variant.price, '', sort)))
+    const variants = chosen.flatMap((product, index) => product.variants.map((variant, sort) => env.DB.prepare('INSERT INTO item_variants (item_id, name, price, compare_price, stock, sort) VALUES (?, ?, ?, ?, ?, ?)').bind(inserted[index].results[0].id, variant.name, variant.price, '', variant.available ? null : 0, sort)))
     if (variants.length) await env.DB.batch(variants)
   }
   if (changed.length) {
-    await env.DB.batch(changed.map((product) => env.DB.prepare("UPDATE items SET price = ?, compare_price = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND site_id = ?").bind(product.price, product.comparePrice, have.get(product.linkHref)!.id, site.id)))
+    await env.DB.batch(changed.flatMap((product) => {
+      const id = rowOf(product)!.id
+      return [
+        env.DB.prepare("UPDATE items SET price = ?, compare_price = ?, stock = ?, link_href = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND site_id = ?").bind(product.price, product.comparePrice, stockOf(product), product.linkHref, id, site.id),
+        // Each choice that sold out, or came back, by its name.
+        ...product.variants.map((variant) => env.DB.prepare('UPDATE item_variants SET stock = ? WHERE item_id = ? AND name = ?').bind(variant.available ? null : 0, id, variant.name)),
+      ]
+    }))
   }
   return {
     ok: true,
