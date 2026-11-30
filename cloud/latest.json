@@ -1,4 +1,4 @@
 {
-  "version": "0.52.0",
-  "notes": "The back office is drawn by React too, like the public pages. It looks and works the same as before."
+  "version": "0.53.0",
+  "notes": "A clearer back office. The menu is grouped into Website, Business and Setup, with rarely used tools under More tools. The Overview shows your site with its address, four numbers (visitors, orders to handle, new messages, products), who can see the site, and what needs you. The back office can now be in German: choose Deutsch in Settings, or it follows a German site."
 }

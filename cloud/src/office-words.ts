@@ -1,11 +1,12 @@
 import type { Weekday } from './clock'
+import { de } from './office-words-de'
 import type { StaffArea } from './staff'
 import type { Settings, SiteRow } from './types'
 
 // The words of the back office, the owner's private pages. Visitors' words are in text.ts.
 // To add a language, copy `th`, translate it, and add it to `languages`.
 
-export const officeLanguages = ['en', 'th'] as const
+export const officeLanguages = ['en', 'th', 'de'] as const
 export type OfficeLanguage = (typeof officeLanguages)[number]
 
 const en = {
@@ -1922,13 +1923,14 @@ const th: OfficeWords = {
   },
 }
 
-const languages: Record<OfficeLanguage, OfficeWords> = { en, th }
+const languages: Record<OfficeLanguage, OfficeWords> = { en, th, de }
 
-/** The back office follows the site's language unless the owner chose one: Thai for a Thai site, English otherwise. */
+/** The back office follows the site's language unless the owner chose one: German or Thai for a site in that language, English otherwise. */
 export const officeLanguage = (settings: Pick<Settings, 'language' | 'officeLanguage'>): OfficeLanguage => {
   const chosen = settings.officeLanguage
   if (chosen && (officeLanguages as readonly string[]).includes(chosen)) return chosen as OfficeLanguage
-  return settings.language?.toLowerCase().startsWith('th') ? 'th' : 'en'
+  const site = settings.language?.toLowerCase() ?? ''
+  return site.startsWith('th') ? 'th' : site.startsWith('de') ? 'de' : 'en'
 }
 
 export const officeWords = (language: OfficeLanguage = 'en') => languages[language] ?? en
@@ -1936,4 +1938,7 @@ export const officeWords = (language: OfficeLanguage = 'en') => languages[langua
 export const officeText = (site: SiteRow) => officeWords(officeLanguage(JSON.parse(site.settings) as Settings))
 
 /** For pages shown before the site has an owner: the browser's first choice between Thai and English. */
-export const browserWords = (request: Request) => officeWords(/^\s*th\b/i.test(request.headers.get('accept-language') ?? '') ? 'th' : 'en')
+export const browserWords = (request: Request) => {
+  const first = request.headers.get('accept-language') ?? ''
+  return officeWords(/^\s*th\b/i.test(first) ? 'th' : /^\s*de\b/i.test(first) ? 'de' : 'en')
+}

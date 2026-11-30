@@ -337,7 +337,7 @@ const ordersBanner = await (await fetch(`${owner}/orders`)).text()
 check(ordersBanner.includes('Keep your way back in') && ordersBanner.includes(`${owner.slice(base.length)}/dashboard#owner-account`), 'other back office pages remind the owner to keep a way back in')
 // Everyday pages stay in view; the rarely used ones fold under More, which opens while one of them is in use.
 const moreMenu = ownerDashboard.slice(ownerDashboard.indexOf('cms-nav-more'), ownerDashboard.indexOf('</details>', ownerDashboard.indexOf('cms-nav-more')))
-check(['/connect', '/move', '/wordpress', '/nextjs', '/system', '/updates'].every((path) => moreMenu.includes(`${path}"`)) && !moreMenu.includes('/orders"') && !moreMenu.includes(' open>') && (await (await fetch(`${owner}/system`)).text()).includes('cms-nav-more" open'), 'the menu folds Connect, Move, WordPress, System and Updates under More')
+check(['/data', '/changes', '/move', '/wordpress', '/nextjs', '/system', '/updates'].every((path) => moreMenu.includes(`${path}"`)) && !moreMenu.includes('/orders"') && !moreMenu.includes('/connect"') && !moreMenu.includes(' open>') && (await (await fetch(`${owner}/system`)).text()).includes('cms-nav-more" open'), 'the menu keeps Connect in Setup and folds Data, Move, WordPress, System and Updates under More tools')
 for (const [method, area] of [['GET', '/settings'], ['POST', '/settings'], ['POST', '/pages'], ['POST', '/items'], ['POST', '/customers/1/reset']]) {
   check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd${area}`, { method, redirect: 'manual' })).status === 404, `a wrong link cannot reach: ${method} ${area}`)
 }
@@ -2819,6 +2819,7 @@ const thaiSaved = formValues(thaiSettings)
 check((await fetch(`${owner}/settings`, { body: thaiSaved, method: 'POST', redirect: 'manual' })).status === 303 && (await call('get_site')).data.settings.language === 'th' && (await call('get_site')).data.settings.officeLanguage === undefined, 'saving Thai settings keeps them, and the back office keeps following the site')
 check(!(await call('update_site', { officeLanguage: 'en' })).isError && (await officePage()).includes('>Overview</h1>') && (await officePage()).includes('<html lang="en">'), 'Claude can switch a Thai site to an English back office')
 check((await call('update_site', { officeLanguage: 'fr' })).isError, 'only languages the back office has can be chosen')
+check(!(await call('update_site', { officeLanguage: 'de' })).isError && (await officePage()).includes('>Übersicht</h1>') && (await officePage()).includes('<html lang="de">') && /<option value="de" selected(?:="")?>Deutsch<\/option>/.test(await officePage('/settings')), 'the back office can be in German')
 await call('update_site', { language: languageBefore, officeLanguage: 'auto' })
 check((await officePage()).includes('>Overview</h1>'), 'auto makes the back office follow the site again')
 const englishSettings = formValues(await officePage('/settings'))

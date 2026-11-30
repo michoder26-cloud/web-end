@@ -133,8 +133,10 @@ export const office = (site: SiteRow, at: Desk | string, title: string, body: st
   // Any staff member may be an approver, so Approvals is always in their menu. The page shows only what they may see.
   const shown = desk.staff ? links.filter(([path]) => path === '/dashboard' || path === '/approvals' || (staffMenu[path] && allows(desk, staffMenu[path]))) : links
   const copy = t.lang === 'th'
-    ? { build: 'สร้างและจัดการ', run: 'ดูแลระบบ', more: 'เพิ่มเติม: เชื่อมต่อ ย้ายเว็บ ระบบ', preview: 'ดูเว็บ', dashboard: 'หลังบ้าน', edit: 'แก้ไขเว็บ', live: 'เปิดหน้าเว็บ', workspace: 'พื้นที่ของเจ้าของ' }
-    : { build: 'Build and manage', run: 'Run the business', more: 'More: connect, move, system', preview: 'Preview', dashboard: 'Dashboard', edit: 'Edit site', live: 'Open site', workspace: 'Owner workspace' }
+    ? { website: 'เว็บไซต์', business: 'ธุรกิจ', setup: 'ตั้งค่า', more: 'เครื่องมืออื่น', build: 'สร้างและจัดการ', run: 'ดูแลระบบ', preview: 'ดูเว็บ', dashboard: 'หลังบ้าน', edit: 'แก้ไขเว็บ', live: 'เปิดหน้าเว็บ', workspace: 'พื้นที่ของเจ้าของ' }
+    : t.lang === 'de'
+      ? { website: 'Website', business: 'Geschäft', setup: 'Einrichtung', more: 'Weitere Werkzeuge', build: 'Aufbauen', run: 'Betreiben', preview: 'Vorschau', dashboard: 'Verwaltung', edit: 'Website bearbeiten', live: 'Website öffnen', workspace: 'Ihr Arbeitsbereich' }
+      : { website: 'Website', business: 'Business', setup: 'Setup', more: 'More tools', build: 'Build and manage', run: 'Run the business', preview: 'Preview', dashboard: 'Dashboard', edit: 'Edit site', live: 'Open site', workspace: 'Owner workspace' }
   const item = new Map(shown)
   const isAvailable = (path: string) => item.has(path)
   const activePath = links.find(([, label]) => label === title)?.[0] ?? '/dashboard'
@@ -180,9 +182,11 @@ ${keepKey}<div class="cms-console">
   <aside class="cms-sidebar">
     <p class="cms-sidebar-label">${escapeHtml(copy.dashboard)}</p>
     <nav aria-label="${escapeHtml(t.navLabel)}" class="cms-nav">
-      ${group(copy.build, ['/dashboard', '/pages', '/items', '/data', '/media', '/news', '/changes'])}
-      ${group(copy.run, ['/stats', '/orders', '/customers', '/approvals', '/automations', '/publish', '/access', '/settings'])}
-      ${more(copy.more, ['/connect', '/move', '/wordpress', '/nextjs', '/system', '/updates'])}
+      <div class="cms-nav-group cms-nav-top">${navLink('/dashboard')}</div>
+      ${group(copy.website, ['/pages', '/items', '/media', '/publish'])}
+      ${group(copy.business, ['/orders', '/customers', '/stats', '/news'])}
+      ${group(copy.setup, ['/settings', '/access', '/connect'])}
+      ${more(copy.more, ['/data', '/changes', '/approvals', '/automations', '/move', '/wordpress', '/nextjs', '/system', '/updates'])}
     </nav>
     ${who}
   </aside>
@@ -336,7 +340,7 @@ async function savePageFromForm(request: Request, env: Env, url: URL, site: Site
 /** Messages and bookings sent through forms, with buttons to move them along. */
 async function messageList(env: Env, site: SiteRow, desk: Desk) {
   const [{ results: pages }, { results: entries }] = await Promise.all([
-    env.DB.prepare('SELECT slug, blocks FROM pages WHERE site_id = ?').bind(site.id).all<{ blocks: string; slug: string }>(),
+    env.DB.prepare(`SELECT slug, blocks FROM pages WHERE site_id = ? AND blocks LIKE '%"type":"form"%'`).bind(site.id).all<{ blocks: string; slug: string }>(),
     env.DB.prepare('SELECT entries.id, form, page, data, status, entries.test, entries.created_at, customers.email AS customer FROM entries LEFT JOIN customers ON customers.id = entries.customer_id WHERE entries.site_id = ? ORDER BY entries.id DESC LIMIT 200').bind(site.id).all<{ created_at: string; customer: null | string; data: string; form: string; id: number; page: string; status: string; test: number }>(),
   ])
   const t = officeText(site)
@@ -366,6 +370,8 @@ const adminClaude = (steps: FirstSteps | null, t: OfficeWords) => {
   if (steps && !steps.claude) return `<p>${a.claudeNotYet}</p><form action="/admin/claude-link" method="post"><button class="button" type="submit">${a.makeLink}</button></form>`
   return `<p role="status"><b>${t.start.claudeConnected}</b></p><details><summary>${a.makeNewLink}</summary><form action="/admin/claude-link" class="contact-form" method="post"><p>${a.claudeConnected}</p><label class="check"><input name="confirm" required type="checkbox"> ${a.confirmNewLink}</label><button class="button" type="submit">${a.makeNewLink}</button></form></details>`
 }
+
+const isAvailableOwner = (desk: Desk) => !desk.staff || allows(desk, 'pages')
 
 async function overview(env: Env, url: URL, site: SiteRow, desk: Desk) {
   const t = officeText(site)
@@ -410,7 +416,29 @@ async function overview(env: Env, url: URL, site: SiteRow, desk: Desk) {
     [att.doctorT, att.doctorD, b, att.doctorB, false],
   ]
   const host = new URL(url.origin).host
-  const siteHead = `<section class="cms-site-head"><span class="cms-site-icon" aria-hidden="true">${escapeHtml(settings.name.trim().charAt(0).toUpperCase() || 'W')}</span><div class="cms-site-head__text"><h2>${escapeHtml(settings.name)}</h2><p><span class="cms-live-dot${site.live_version ? ' is-live' : ''}"></span>${escapeHtml(site.live_version ? att.live : att.notLive)} · <a href="/" target="_blank" rel="noopener">${escapeHtml(host)}</a></p></div><div class="cms-site-head__acts"><a class="button button--small button--ghost" href="/" target="_blank" rel="noopener">${escapeHtml(att.openSite)} ↗</a></div></section>
+  const [counts, visitors] = await Promise.all([
+    env.DB.prepare(`SELECT
+      (SELECT COUNT(*) FROM orders WHERE site_id = ?1 AND status IN ('pending', 'paid') AND test = 0) AS orders,
+      (SELECT COUNT(*) FROM entries WHERE site_id = ?1 AND status = 'new' AND test = 0) AS messages,
+      (SELECT COUNT(*) FROM items WHERE site_id = ?1 AND collection = 'products' AND published = 1) AS products`).bind(site.id).first<{ messages: number; orders: number; products: number }>(),
+    env.DB.prepare("SELECT COALESCE(SUM(visitors), 0) AS total FROM stats_daily WHERE site_id = ? AND day >= date('now', '-6 days')").bind(site.id).first<{ total: number }>(),
+  ])
+  const o = t.lang === 'th'
+    ? { visitors: 'ผู้เข้าชม 7 วันล่าสุด', orders: 'คำสั่งซื้อที่รอจัดการ', messages: 'ข้อความใหม่', products: 'สินค้าที่ขายอยู่', domain: '+ ใช้โดเมนของคุณเอง', edit: 'แก้ไขเว็บ', seeT: 'ใครเห็นเว็บของคุณ', seeD: 'สิ่งที่แก้จะเป็นส่วนตัวจนกว่าคุณจะเผยแพร่', liveAll: 'ทุกคนเห็นเว็บแล้ว', notYet: 'ยังไม่มีใครเห็นเว็บ', waiting: (n: number) => `มี ${n} อย่างที่ยังไม่ได้เผยแพร่`, upToDate: 'ทุกอย่างเผยแพร่แล้ว', publish: 'เผยแพร่', teamT: 'ทำงานร่วมกัน', teamD: 'ให้ทีมมีที่เข้าระบบของตัวเอง หรือให้ Claude ช่วย', team: 'เพิ่มคนในทีม', claude: 'เชื่อมต่อ Claude', ordersT: (n: number) => `มีคำสั่งซื้อ ${n} รายการรอจัดการ`, ordersD: 'ตรวจการชำระเงินและส่งของให้ลูกค้า', ordersB: 'ดูคำสั่งซื้อ', messagesT: (n: number) => `มีข้อความใหม่ ${n} ข้อความ`, messagesD: 'ข้อความและการจองจากแบบฟอร์มในเว็บ', messagesB: 'อ่านข้อความ', more: 'ตัวเลือกเพิ่มเติม' }
+    : t.lang === 'de'
+      ? { visitors: 'Besucher, letzte 7 Tage', orders: 'Offene Bestellungen', messages: 'Neue Nachrichten', products: 'Produkte im Verkauf', domain: '+ Eigene Domain verbinden', edit: 'Website bearbeiten', seeT: 'Wer Ihre Website sieht', seeD: 'Änderungen bleiben privat, bis Sie veröffentlichen.', liveAll: 'Für alle online', notYet: 'Noch nicht online', waiting: (n: number) => `${n} ${n === 1 ? 'Änderung ist' : 'Änderungen sind'} noch nicht veröffentlicht`, upToDate: 'Alles ist veröffentlicht', publish: 'Veröffentlichen', teamT: 'Gemeinsam arbeiten', teamD: 'Geben Sie Ihrem Team eigene Zugänge, oder lassen Sie Claude helfen.', team: 'Teammitglied einladen', claude: 'Claude verbinden', ordersT: (n: number) => `${n} ${n === 1 ? 'offene Bestellung' : 'offene Bestellungen'}`, ordersD: 'Zahlung prüfen und an Ihre Kundschaft versenden.', ordersB: 'Bestellungen ansehen', messagesT: (n: number) => `${n} ${n === 1 ? 'neue Nachricht' : 'neue Nachrichten'}`, messagesD: 'Nachrichten und Buchungen aus den Formularen Ihrer Website.', messagesB: 'Nachrichten lesen', more: 'Weitere Optionen' }
+      : { visitors: 'Visitors, last 7 days', orders: 'Orders to handle', messages: 'New messages', products: 'Products for sale', domain: '+ Connect your own domain', edit: 'Edit site', seeT: 'Who can see your site', seeD: 'Your changes stay private until you publish them.', liveAll: 'Online for everyone', notYet: 'Not online yet', waiting: (n: number) => `${n} ${n === 1 ? 'change' : 'changes'} not published yet`, upToDate: 'Everything is published', publish: 'Publish', teamT: 'Work on it together', teamD: 'Give your team their own sign-in, or let Claude help.', team: 'Invite a team member', claude: 'Connect Claude', ordersT: (n: number) => `${n} ${n === 1 ? 'order' : 'orders'} to handle`, ordersD: 'Check the payment and send them to your customers.', ordersB: 'See orders', messagesT: (n: number) => `${n} new ${n === 1 ? 'message' : 'messages'}`, messagesD: 'Messages and bookings from the forms on your site.', messagesB: 'Read them', more: 'More options' }
+  const ordersWaiting = counts?.orders ?? 0
+  const newMessages = counts?.messages ?? 0
+  attention.unshift(
+    ...(ordersWaiting && allows(desk, 'orders') ? [[o.ordersT(ordersWaiting), o.ordersD, `${b}/orders`, o.ordersB, true] as [string, string, string, string, boolean]] : []),
+    ...(newMessages && allows(desk, 'messages') ? [[o.messagesT(newMessages), o.messagesD, '#messages', o.messagesB, false] as [string, string, string, string, boolean]] : []),
+  )
+  const stat = (label: string, value: number, href: string) => `<a class="cms-stat" href="${escapeHtml(href)}"><small>${escapeHtml(label)}</small><b>${value.toLocaleString(t.lang === 'de' ? 'de-AT' : 'en')}</b></a>`
+  const numbers = `<section class="cms-stats">${stat(o.visitors, visitors?.total ?? 0, `${b}/stats`)}${stat(o.orders, ordersWaiting, `${b}/orders`)}${stat(o.messages, newMessages, '#messages')}${stat(o.products, counts?.products ?? 0, `${b}/items`)}</section>`
+  const cards = `<section class="cms-cards"><article class="cms-card"><h2>${escapeHtml(o.seeT)}</h2><p>${escapeHtml(o.seeD)}</p><div class="cms-state"><span class="cms-live-dot${site.live_version ? ' is-live' : ''}"></span><div><b>${escapeHtml(site.live_version ? o.liveAll : o.notYet)}</b><small>${escapeHtml(waitingCount ? o.waiting(waitingCount) : site.live_version ? o.upToDate : att.publishD)}</small></div>${allows(desk, 'publish') ? `<a class="button button--small${waitingCount || !site.live_version ? '' : ' button--ghost'}" href="${b}/publish">${escapeHtml(o.publish)}</a>` : ''}</div></article>
+<article class="cms-card"><h2>${escapeHtml(o.teamT)}</h2><p>${escapeHtml(o.teamD)}</p><div class="cms-card__two"><a class="button button--small button--ghost" href="${b}/customers">${escapeHtml(o.team)}</a><a class="button button--small button--ghost" href="${b}/connect">${escapeHtml(o.claude)}</a></div></article></section>`
+  const siteHead = `<section class="cms-site-head"><span class="cms-site-icon" aria-hidden="true">${escapeHtml(settings.name.trim().charAt(0).toUpperCase() || 'W')}</span><div class="cms-site-head__text"><h2>${escapeHtml(settings.name)}</h2>${settings.tagline ? `<p class="cms-site-head__tagline">${escapeHtml(settings.tagline)}</p>` : ''}<p class="cms-chips"><span class="cms-chip"><span class="cms-live-dot${site.live_version ? ' is-live' : ''}"></span>${escapeHtml(site.live_version ? att.live : att.notLive)}</span><a class="cms-chip" href="/" target="_blank" rel="noopener">${escapeHtml(host)}</a><a class="cms-chip cms-chip--add" href="${b}/connect">${escapeHtml(o.domain)}</a></p></div><div class="cms-site-head__acts"><a class="button button--small button--ghost" href="/" target="_blank" rel="noopener">${escapeHtml(att.openSite)} ↗</a>${isAvailableOwner(desk) ? `<a class="button button--small" href="${b}">${escapeHtml(o.edit)}</a>` : ''}</div></section>${numbers}${cards}
 <h2 class="cms-attention-title">${escapeHtml(att.heading)}</h2>
 <ul class="cms-attention">${attention.map(([title, text, href, action, main]) => `<li><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(text)}</p></div><a class="button button--small${main ? '' : ' button--ghost'}" href="${escapeHtml(href)}">${escapeHtml(action)}</a></li>`).join('')}</ul>`
   const commandCenter = `<section class="cms-command-center" aria-label="${escapeHtml(t.nav.overview)}"><div class="cms-command-intro"><h2>${escapeHtml(att.shortcuts)}</h2></div><div class="cms-command-grid">
@@ -427,7 +455,7 @@ async function overview(env: Env, url: URL, site: SiteRow, desk: Desk) {
     site,
     desk,
     t.nav.overview,
-    `${siteHead}${started}${changed}${newer}${buildChoice}${firstTime}${commandCenter}${account}${testCard}<h2>${t.messagesHeading}</h2>${await messageList(env, site, desk)}
+    `${started}${changed}${newer}${siteHead}${buildChoice}<h2 id="messages">${t.messagesHeading}</h2>${await messageList(env, site, desk)}${account}<details class="cms-overview-more"${tests.active ? ' open' : ''}><summary>${escapeHtml(o.more)}</summary>${firstTime}${commandCenter}${testCard}</details>
 ${site.live_version ? `<p>${t.seeWaiting(`${escapeHtml(desk.base)}/publish`)}</p>` : ''}
 ${steps?.build ? `<details class="cms-claude-help"><summary>${escapeHtml(t.claudeHeading)}</summary><div class="contact-form"><p>${escapeHtml(dashboard.claudeHelp)}</p>${claudeSetup}</div></details>` : ''}`,
   )
@@ -657,7 +685,7 @@ ${text('name', t.siteName)}${text('tagline', t.tagline)}${text('language', t.sit
 <label>${t.siteLanguages}<input name="languages" pattern="[a-z, -]*" value="${escapeHtml((settings.languages ?? []).join(', '))}"></label>
 ${extraLanguages(settings).map((code) => `<p><a href="${escapeHtml(desk.base)}/settings?lang=${code}">${escapeHtml(t.translateSite(languageName(code, t.lang)))}</a> · ${escapeHtml(t.leftToTranslate(siteMissing(settings, code).length))}</p>`).join('')}
 ${text('timeZone', t.timeZone)}
-<label>${t.officeLanguage}<select name="officeLanguage">${[['', t.officeLanguageSame], ['en', 'English'], ['th', 'ภาษาไทย']].map(([value, name]) => `<option value="${value}"${value === (settings.officeLanguage === 'auto' ? '' : (settings.officeLanguage ?? '')) ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+<label>${t.officeLanguage}<select name="officeLanguage">${[['', t.officeLanguageSame], ['en', 'English'], ['de', 'Deutsch'], ['th', 'ภาษาไทย']].map(([value, name]) => `<option value="${value}"${value === (settings.officeLanguage === 'auto' ? '' : (settings.officeLanguage ?? '')) ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
 <label>${t.style}<select name="style">${siteStyles.map((style) => `<option${style === settings.style ? ' selected' : ''}>${style}</option>`).join('')}</select></label>
 ${(['headingFont', 'bodyFont'] as const).map((key) => `<label>${key === 'headingFont' ? 'Heading font' : 'Body font'}<select name="${key}"><option value="">From the style</option>${siteFontNames.map((font) => `<option${font === settings[key] ? ' selected' : ''}>${font}</option>`).join('')}</select></label>`).join('\n')}
 ${text('accent', t.accent, 'color').replace('value=""', 'value="#1f4d3a"')}${text('background', t.background, 'color').replace('value=""', 'value="#fbfaf6"')}${text('text', t.textColour, 'color').replace('value=""', 'value="#16201b"')}

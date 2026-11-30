@@ -269,8 +269,10 @@ export function guidedStart(origin: string, code: string, t: OfficeWords) {
   const officeUrl = `${origin}/owner/${code}`
   const starters = starterIds
     .map((id) => {
-      const content = starterSites[id][t.lang]
-      return `<form action="/owner/${escapeHtml(code)}/starters" class="card starter" method="post"><input name="starter" type="hidden" value="${id}"><input name="language" type="hidden" value="${t.lang}"><h3>${escapeHtml(content.label)}</h3><p>${escapeHtml(content.description)}</p><button class="button launch__primary" type="submit">${s.useStarter}</button></form>`
+      // Starters are written in English and Thai; a German back office gets the English ones.
+      const language = isStarterLanguage(t.lang) ? t.lang : 'en'
+      const content = starterSites[id][language]
+      return `<form action="/owner/${escapeHtml(code)}/starters" class="card starter" method="post"><input name="starter" type="hidden" value="${id}"><input name="language" type="hidden" value="${language}"><h3>${escapeHtml(content.label)}</h3><p>${escapeHtml(content.description)}</p><button class="button launch__primary" type="submit">${s.useStarter}</button></form>`
     })
     .join('')
   const claude = `<section class="launch__choice" id="build-with-claude"><h2>${copy.pathTwo}</h2><p>${copy.pathTwoHelp}</p>
