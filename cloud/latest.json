@@ -1,4 +1,4 @@
 {
-  "version": "0.56.1",
-  "notes": "The page list at the top of the editor now adds a page and deletes the page you are on, even on an empty site. The home page is always in the list."
+  "version": "0.56.2",
+  "notes": "An empty website keeps its editing tools: add a first section, open the page list, or pick a template, also inside tktf.at."
 }

@@ -31,7 +31,7 @@
         site: 'หน้าตาและข้อมูลเว็บ', sName: 'ชื่อร้าน', sTagline: 'คำโปรย', sStyle: 'สไตล์', sHeading: 'ฟอนต์หัวข้อ', sBody: 'ฟอนต์เนื้อหา', fromStyle: 'ตามสไตล์', sAccent: 'สีหลัก', sBg: 'สีพื้น', sText: 'สีตัวอักษร',
         sPhone: 'เบอร์โทร', sEmail: 'อีเมลติดต่อ', sAddress: 'ที่อยู่', sFooter: 'ข้อความท้ายเว็บ', savedNote: 'บันทึกแล้ว จะขึ้นเว็บจริงเมื่อกดเผยแพร่', ownerOnly: 'ส่วนนี้แก้ได้เฉพาะเจ้าของเว็บ',
         tabPay: 'รับเงิน', tabMembers: 'สมาชิก', tabForms: 'ข้อความ', tabData: 'ข้อมูล',
-        emptyT: 'ยังไม่มีอะไรในเว็บนี้', emptyAi: 'บอก AI ทางซ้ายว่าอยากได้เว็บแบบไหน เช่น ร้านขายของออนไลน์ หน้าสมัครสมาชิก หรือหน้าจองคิว แล้วเครื่องมือแก้ไขที่ตรงกับเว็บจะขึ้นมาตรงนี้', emptyOwn: 'เริ่มจากเพิ่มส่วนแรก หรือเลือกแม่แบบ แล้วเครื่องมือแก้ไขที่ตรงกับเว็บจะขึ้นมาเอง',
+        emptyT: 'ยังไม่มีอะไรในเว็บนี้', emptyAi: 'เพิ่มส่วนแรกจากเครื่องมือ เลือกแม่แบบ หรือบอก AI ทางซ้ายว่าอยากได้เว็บแบบไหน เช่น ร้านขายของออนไลน์ หน้าสมัครสมาชิก หรือหน้าจองคิว', emptyOwn: 'เริ่มจากเพิ่มส่วนแรก หรือเลือกแม่แบบ แล้วเครื่องมือแก้ไขที่ตรงกับเว็บจะขึ้นมาเอง',
         card: 'บัตรเครดิต/เดบิต ผ่าน Stripe', cardReady: 'เชื่อม Stripe แล้ว', cardNot: 'ยังไม่ได้เชื่อม Stripe ตั้งค่าได้ที่', settingsLink: 'ตั้งค่าเพิ่มเติม', localPay: 'วิธีอื่น',
         members: 'สมาชิก', membersCount: (n) => `มีสมาชิก ${n} คน`, seeMembers: 'ดูรายชื่อสมาชิก', forms: 'ข้อความจากฟอร์ม', entriesCount: (n) => `มีข้อความ ${n} รายการ`, seeEntries: 'เปิดอ่านข้อความ',
         data: 'ข้อมูลและการจอง', tablesCount: (n) => `มี ${n} ตาราง`, seeData: 'เปิดดูข้อมูล', orders: (n) => `ออเดอร์ ${n} รายการ`, seeOrders: 'ดูออเดอร์',
@@ -67,7 +67,7 @@
         site: 'Look and details', sName: 'Site name', sTagline: 'Tagline', sStyle: 'Style', sHeading: 'Heading font', sBody: 'Text font', fromStyle: 'From the style', sAccent: 'Main colour', sBg: 'Background', sText: 'Text colour',
         sPhone: 'Phone', sEmail: 'Contact email', sAddress: 'Address', sFooter: 'Footer text', savedNote: 'Saved. It goes live when you publish.', ownerOnly: 'Only the site owner can change this.',
         tabPay: 'Payments', tabMembers: 'Members', tabForms: 'Messages', tabData: 'Data',
-        emptyT: 'Nothing here yet', emptyAi: 'Tell the AI on the left what you want: an online shop, a sign-up page, bookings, anything. The editing tools that fit your site appear here as it is built.', emptyOwn: 'Add a first section or pick a template. The editing tools that fit your site appear as you build.',
+        emptyT: 'Nothing here yet', emptyAi: 'Add a first section from the tools, pick a template, or tell the AI on the left what you want: an online shop, a sign-up page, bookings, anything.', emptyOwn: 'Add a first section or pick a template. The editing tools that fit your site appear as you build.',
         card: 'Cards with Stripe', cardReady: 'Stripe is connected', cardNot: 'Stripe is not connected yet. Set it up in', settingsLink: 'More settings', localPay: 'Other ways to pay',
         members: 'Members', membersCount: (n) => `${n} member${n === 1 ? '' : 's'}`, seeMembers: 'See members', forms: 'Messages from forms', entriesCount: (n) => `${n} message${n === 1 ? '' : 's'}`, seeEntries: 'Read messages',
         data: 'Data and bookings', tablesCount: (n) => `${n} table${n === 1 ? '' : 's'}`, seeData: 'Open the data', orders: (n) => `${n} order${n === 1 ? '' : 's'}`, seeOrders: 'See orders',
@@ -807,7 +807,7 @@
   }
   function drawTabs() {
     const has = panel?.has || {}
-    // An empty site shows no tools yet: the page area says how to start, and the tools appear once there is something.
+    // An empty site keeps its tools; the page area says how to start.
     document.body.classList.toggle('ed-is-empty', Boolean(has.empty && !blocks.length))
     if (has.empty && !blocks.length) showEmpty()
     else document.querySelector('.ed-start')?.remove()
@@ -1085,7 +1085,7 @@
     if (document.querySelector('.ed-start')) return
     const framed = window.top !== window
     els.stage.prepend(h('div', { class: 'ed-start' }, h('h2', { text: W.emptyT }), h('p', { text: framed ? W.emptyAi : W.emptyOwn }),
-      framed ? null : h('div', { class: 'ed-row' }, h('button', { type: 'button', class: 'ed-btn ed-btn--primary', text: W.addSection, onclick: () => openAdd(0) }), h('a', { class: 'ed-btn', href: `${data.base}/starters`, text: W.templates }))))
+      h('div', { class: 'ed-row' }, h('button', { type: 'button', class: 'ed-btn ed-btn--primary', text: W.addSection, onclick: () => openAdd(0) }), h('a', { class: 'ed-btn', href: `${data.base}/starters`, text: W.templates }))))
   }
   function sitePanel() {
     const s = panel?.settings || {}
