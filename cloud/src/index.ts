@@ -31,6 +31,9 @@ import { stripeWebhook } from './stripe'
 import type { Block, Env, FormField, Settings, SiteRow } from './types'
 import { findLivePage, findWorkingPage, liveSite, liveSlugs } from './versions'
 import { cleanWebhookOutbox, runWebhookOutbox } from './webhooks'
+import { sessionOf, siteDatabase } from './data-client'
+import { moved, moveStep } from './data-move'
+import { busyEvery, idleEvery } from './site-data'
 
 const maxEntriesPerHour = 200
 const maxBodyBytes = 32 * 1024
@@ -355,6 +358,10 @@ export default {
     const env: Env = { ...plainEnv, defer: (work) => context.waitUntil(work) }
     // Test mode applies to the public site only. The back office, Claude and the API always work for real.
     const path = new URL(request.url).pathname
+    const storing = await useSiteData(env, request, path)
+    if (storing) return storing
+    // The timer of a site kept in a Durable Object: the same jobs as a site's own cron trigger.
+    if (path === '/__tick') return tick(request, env)
     const testLanguage = /^\/(owner|admin|staff|mcp|api|stripe)(\/|$)/.test(path) ? null : await testModeLanguage(request, env).catch((): null => null)
     if (path === '/test-mode/end' && request.method === 'POST') return await endTestMode(env, new URL(request.url))
     if (testLanguage) env.test = true
@@ -368,19 +375,76 @@ export default {
   /** Cloudflare calls this about every 15 minutes, as wrangler.jsonc says, to run scheduled automations that are due. */
   async scheduled(controller: ScheduledController, plainEnv: Env, context: ExecutionContext): Promise<void> {
     const env: Env = { ...plainEnv, defer: (work) => context.waitUntil(work) }
-    const now = testClock(env, controller.cron) ?? Date.now()
-    // A visitor who leaves Stripe checkout cannot hold the shop's last item forever.
-    await releaseExpiredCardOrders(env, now)
-    await runSchedules(env, now)
-    // News emails go out in batches, inside the owner's daily limit.
-    await runNews(env, now)
-    // Delivery retries are separate from the visitor request, and survive a transient endpoint failure.
-    await runWebhookOutbox(env, now)
-    await cleanWebhookOutbox(env, now)
-    // Once a day: forgets yesterday's visitor hashes and deletes statistics older than 400 days.
-    await cleanStats(env, now).catch((error) => console.error('Statistics could not be cleaned up', error))
+    // A site that is still moving its data runs its timed jobs once it has moved.
+    if ((await useSiteData(env, null, '')) === null) await timedJobs(env, testClock(env, controller.cron) ?? Date.now())
   },
 } satisfies ExportedHandler<Env>
+
+/** What runs about every 15 minutes: from the site's cron trigger, or from the timer of its Durable Object. */
+async function timedJobs(env: Env, now: number) {
+  // A visitor who leaves Stripe checkout cannot hold the shop's last item forever.
+  await releaseExpiredCardOrders(env, now)
+  await runSchedules(env, now)
+  // News emails go out in batches, inside the owner's daily limit.
+  await runNews(env, now)
+  // Delivery retries are separate from the visitor request, and survive a transient endpoint failure.
+  await runWebhookOutbox(env, now)
+  await cleanWebhookOutbox(env, now)
+  // Once a day: forgets yesterday's visitor hashes and deletes statistics older than 400 days.
+  await cleanStats(env, now).catch((error) => console.error('Statistics could not be cleaned up', error))
+}
+
+/**
+ * Where the site's data is. Sites hosted by tktf.at keep it in a Durable Object (env.SITE_DATA, see site-data.ts), since a
+ * free account has room for only ten D1 databases; everyone else has their own D1 database as env.DB.
+ * While a hosted site moves its old D1 database (env.DB_OLD) in, it keeps reading the old one and refuses changes, and
+ * /__move copies the next part. Returns the answer when the request is answered here, otherwise null.
+ */
+async function useSiteData(env: Env, request: Request | null, path: string): Promise<Response | null> {
+  if (!env.SITE_DATA) return null
+  const data = siteDatabase(env.SITE_DATA, env.SITE_KEY || 'site', env.SITE_ORIGIN, env.DATA_JURISDICTION)
+  const noStore = { 'Cache-Control': 'no-store' }
+  if (!env.DB_OLD || (await moved((await sessionOf(data))!))) {
+    env.DB = data
+    return path === '/__move' ? Response.json({ done: true }, { headers: noStore }) : null
+  }
+  if (!request) return new Response('Still moving', { status: 503 })
+  if (path === '/__move' && request.method === 'POST') {
+    const rows = Number(new URL(request.url).searchParams.get('rows'))
+    return Response.json(await moveStep(env.DB_OLD, (await sessionOf(data))!, Number.isSafeInteger(rows) && rows > 0 ? Math.min(rows, 500) : 50), { headers: noStore })
+  }
+  env.DB = env.DB_OLD
+  if (request.method === 'GET' || request.method === 'HEAD') return null
+  return new Response('This website is moving to new storage. Please try again in a minute.', { headers: { ...noStore, 'Retry-After': '60' }, status: 503 })
+}
+
+/**
+ * The call of the site's timer, from its Durable Object. Only a POST with the key the object keeps runs anything; every
+ * other request is told nothing. It answers when the timer next needs to call.
+ */
+async function tick(request: Request, env: Env) {
+  const given = /^Bearer\s+(\S+)$/i.exec(request.headers.get('authorization') ?? '')?.[1] ?? ''
+  const session = request.method === 'POST' && given ? sessionOf(env.DB) : null
+  if (!session || !(await (await session).tickKeyIs(given))) return new Response('Not found', { status: 404 })
+  // A test server may say what time it is, like the scheduled test does.
+  const now = testClock(env, request.headers.get('x-test-cron') ?? '') ?? Date.now()
+  await timedJobs(env, now)
+  return Response.json({ next: await nextRun(env, now) }, { headers: { 'Cache-Control': 'no-store' } })
+}
+
+/** When the timed jobs next have something to do: soon while anything waits, at the next schedule, else in a few hours. */
+async function nextRun(env: Env, now: number) {
+  const row = await env.DB.prepare(`SELECT
+      (SELECT min(next_run_at) FROM automations WHERE enabled = 1) AS schedule,
+      EXISTS (SELECT 1 FROM webhook_deliveries WHERE status IN ('pending', 'sending'))
+      OR EXISTS (SELECT 1 FROM orders WHERE payment = 'card' AND status = 'pending')
+      OR EXISTS (SELECT 1 FROM campaigns WHERE status = 'sending')
+      OR EXISTS (SELECT 1 FROM subscribers WHERE status = 'pending' AND confirm_sent_at IS NULL AND origin != '') AS waiting`).first<{ schedule: null | string; waiting: number }>()
+  let next = now + (row?.waiting ? busyEvery : idleEvery)
+  const schedule = row?.schedule ? Date.parse(row.schedule) : NaN
+  if (Number.isFinite(schedule)) next = Math.min(next, Math.max(schedule, now + 60_000))
+  return next
+}
 
 /**
  * The back office (the owner's link, /admin and /staff) is drawn by React too, straight from the page the back office

@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Runs the tests against a site whose data is in a Durable Object, as tktf.at hosts it (src/site-data.ts):
+  // node_modules/.bin/wrangler dev -c wrangler.test-store.jsonc --local --port 8799, then npm test.
+  "name": "store-test",
+  "main": "worker.ts",
+  "rules": [{ "type": "Text", "globs": ["**/BUILD_ID", "**/migrations/*.sql"], "fallthrough": true }],
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "vars": { "SITE_KEY": "store-test" },
+  "durable_objects": {
+    "bindings": [{ "name": "SITE_DATA", "class_name": "SiteData" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SiteData"] }],
+}

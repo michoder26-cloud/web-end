@@ -23,6 +23,15 @@ export type Env = {
   // Set for one request when the owner is trying the site in test mode. See test-mode.ts.
   test?: boolean
   WEBHOOK_ALLOW_HTTP?: string
+  /**
+   * Sites hosted by tktf.at keep their data in a Durable Object instead of D1 (see site-data.ts): SITE_DATA, the site's
+   * object by SITE_KEY, and SITE_ORIGIN, where its timer calls the site. DB_OLD is the D1 database it is moving out of.
+   */
+  SITE_DATA?: DurableObjectNamespace<import('./site-data').SiteData>
+  SITE_KEY?: string
+  SITE_ORIGIN?: string
+  DATA_JURISDICTION?: string
+  DB_OLD?: D1Database
 }
 
 export type Nav = { href: string; label: string }

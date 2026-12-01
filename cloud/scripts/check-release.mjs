@@ -10,6 +10,10 @@ const code = /version = '([^']+)'/.exec(readFileSync(new URL('src/version.ts', h
 const problems = []
 if (!/^\d+\.\d+\.\d+$/.test(latest)) problems.push(`latest.json has "${latest}", which isn't a version like 1.2.3.`)
 if (code !== latest) problems.push(`src/version.ts says ${code} but latest.json says ${latest}.`)
+// Sites kept in a Durable Object update their tables from the list built into the Worker (src/migrations.ts).
+const listed = [...readFileSync(new URL('src/migrations.ts', here), 'utf8').matchAll(/\['(\d{4}_[\w-]+\.sql)'/g)].map((match) => match[1])
+const files = execFileSync('git', ['ls-files', 'migrations'], { cwd: here, encoding: 'utf8' }).split('\n').filter((file) => file.endsWith('.sql')).map((file) => file.split('/').pop()).sort()
+if (JSON.stringify(listed) !== JSON.stringify(files)) problems.push(`src/migrations.ts lists ${listed.length} migrations, but migrations/ has ${files.length}: add the new ones to the list.`)
 
 const tag = `v${latest}`
 let tagged = ''

@@ -10,6 +10,10 @@ import next from './.open-next/worker.js'
 // @ts-expect-error A text file Next.js writes on every build. Kept pages are thrown away when it changes.
 import build from './.next/BUILD_ID'
 
+// A hosted site's data, when it is kept in a Durable Object (src/site-data.ts). tktf.at runs it in a Worker of its own
+// (data-worker.ts) for all the sites it hosts; a test server runs it in this one.
+export { SiteData } from './src/site-data'
+
 /**
  * React draws a whole page here, without the Next.js app: the back office, which is the owner's own and never the
  * same twice, so it can't be kept, and going through Next.js would take more processing time than Cloudflare's

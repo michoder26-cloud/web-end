@@ -3,7 +3,7 @@
   "name": "my-website",
   "main": "worker.ts",
   // Lets worker.ts read the id Next.js gives each build.
-  "rules": [{ "type": "Text", "globs": ["**/BUILD_ID"], "fallthrough": true }],
+  "rules": [{ "type": "Text", "globs": ["**/BUILD_ID", "**/migrations/*.sql"], "fallthrough": true }],
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Keep enough production evidence to diagnose a failed checkout, move or integration

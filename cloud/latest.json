@@ -1,4 +1,4 @@
 {
-  "version": "0.55.0",
-  "notes": "Products from your Shopify shop: the button of a product with one choice now opens Shopify's checkout with it already in, and a product that is sold out in Shopify shows Sold out instead of its button. Press Bring products in again to update your products."
+  "version": "0.56.0",
+  "notes": "Sites hosted by tktf.at keep their data in a Durable Object with its own timer, so there is room for many more sites. Sites you host yourself keep their D1 database and change nothing."
 }
