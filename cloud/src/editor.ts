@@ -304,6 +304,14 @@ async function newPage(request: Request, env: Env, site: SiteRow, desk: Desk) {
   return json({ ok: true, slug, url: `${desk.base}/editor/${slug}` })
 }
 
+/** Deletes the page being edited. The home page stays: every site has one. */
+async function deletePage(env: Env, site: SiteRow, slug: string) {
+  if (slug === 'home') return json({ error: officeText(site).lang === 'th' ? 'ลบหน้าแรกไม่ได้' : 'The home page cannot be deleted.' }, 400)
+  await rememberPage(env, site.id, slug)
+  const result = await env.DB.prepare('DELETE FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).run()
+  return result.meta.changes ? json({ ok: true }) : json({ error: 'not found' }, 404)
+}
+
 async function changeOrder(request: Request, env: Env, site: SiteRow, desk: Desk) {
   if (!allows(desk, 'orders')) return json({ error: 'You may not change orders.' }, 403)
   const body = (await request.json().catch((): null => null)) as { id?: unknown; status?: unknown } | null
@@ -413,6 +421,7 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
   if (action === 'product') return saveProduct(request, env, site, desk)
   if (action === 'shopify') return pullShopify(request, env, site, desk)
   if (action === 'new-page') return newPage(request, env, site, desk)
+  if (action === 'delete-page') return deletePage(env, site, page)
   if (action === 'publish') return publishNow(env, site, desk)
   if (action === 'order') return changeOrder(request, env, site, desk)
   if (action === 'restore') return restoreFromHistory(request, env, site, desk, page)

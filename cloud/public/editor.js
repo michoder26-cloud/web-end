@@ -20,7 +20,7 @@
         type: 'พิมพ์ข้อความ', last: 'หน้าต้องมีอย่างน้อย 1 ส่วน', yes: 'ใช่', no: 'ไม่',
         needs: (n) => `ส่วน "${n}" ยังมีช่องที่ว่างอยู่ พิมพ์ข้อความลงไปก่อน แล้วระบบจะบันทึกเอง`,
         tabAdd: 'เพิ่ม', tabPages: 'หน้า', tabProducts: 'สินค้า', tabShop: 'ร้านค้า', tabSite: 'เว็บ', more: 'เมนูอื่น ๆ',
-        pages: 'หน้าในเว็บ', newPage: 'เพิ่มหน้าใหม่', newPageName: 'ชื่อหน้าใหม่ เช่น เกี่ยวกับเรา', create: 'สร้าง', hiddenTag: 'ซ่อน',
+        pages: 'หน้าในเว็บ', newPage: 'เพิ่มหน้าใหม่', newPageName: 'ชื่อหน้าใหม่ เช่น เกี่ยวกับเรา', addPageItem: '＋ เพิ่มหน้าใหม่…', deletePageItem: 'ลบหน้านี้…', deleteSure: (title) => `ลบหน้า "${title}" ทิ้งเลยไหม? ถ้าหน้านี้เผยแพร่แล้ว คนจะยังเห็นอยู่จนกว่าจะกดเผยแพร่อีกครั้ง`, create: 'สร้าง', hiddenTag: 'ซ่อน',
         shopifyT: 'ดึงสินค้าจาก Shopify', shopifyHelp: 'ใส่ที่อยู่ร้าน Shopify ของคุณ สินค้าจะเข้ามาพร้อมรูป ราคา และปุ่มไปหน้าซื้อของร้าน กดซ้ำได้เพื่อดึงสินค้าใหม่และอัปเดตราคา', shopifyBox: 'เช่น my-shop.myshopify.com', shopifyGo: 'ดึงสินค้า', shopifyWork: 'กำลังดึงสินค้า…',
         shopifyDone: (a, u) => `เพิ่ม ${a} สินค้า${u ? ` · อัปเดตราคา ${u} สินค้า` : ''}`, shopifyNone: 'ไม่มีสินค้าใหม่ และราคาไม่เปลี่ยน', shopifyFull: 'เว็บมีสินค้าครบ 500 ชิ้นแล้ว สินค้าที่เหลือไม่ได้เข้ามา', dragItem: 'ลากสินค้าไปวางบนหน้าได้เลย หรือคลิกเพื่อแก้ไข', buy: 'ดูสินค้า',
         products: 'สินค้า', addProduct: 'เพิ่มสินค้า', noProducts: 'ยังไม่มีสินค้า', product: 'สินค้า', pName: 'ชื่อสินค้า', pPrice: 'ราคา เช่น ฿890', pCompare: 'ราคาเดิม (ถ้าลดราคา)',
@@ -56,7 +56,7 @@
         type: 'Type here', last: 'A page needs at least one section', yes: 'Yes', no: 'No',
         needs: (n) => `The "${n}" section has an empty box that needs text. Type something and it saves by itself.`,
         tabAdd: 'Add', tabPages: 'Pages', tabProducts: 'Products', tabShop: 'Shop', tabSite: 'Site', more: 'More',
-        pages: 'Pages', newPage: 'Add a page', newPageName: 'Name of the new page, such as About us', create: 'Create', hiddenTag: 'hidden',
+        pages: 'Pages', newPage: 'Add a page', newPageName: 'Name of the new page, such as About us', addPageItem: '＋ Add a page…', deletePageItem: 'Delete this page…', deleteSure: (title) => `Delete the page "${title}"? If it is published, visitors still see it until you publish again.`, create: 'Create', hiddenTag: 'hidden',
         shopifyT: 'Bring products from Shopify', shopifyHelp: 'Enter the address of your Shopify shop. Products come in with their photo, price and a button to the shop page where people buy. Press it again to get new products and price changes.', shopifyBox: 'Such as my-shop.myshopify.com', shopifyGo: 'Bring products in', shopifyWork: 'Bringing products in…',
         shopifyDone: (a, u) => `${a} added${u ? ` · ${u} prices updated` : ''}`, shopifyNone: 'Nothing new, and no price changed', shopifyFull: 'This site has its 500 products. The rest did not come in.', dragItem: 'Drag a product onto the page, or click it to change it', buy: 'View product',
         products: 'Products', addProduct: 'Add a product', noProducts: 'No products yet', product: 'Product', pName: 'Name', pPrice: 'Price, such as €12', pCompare: 'Former price (for a sale)',
@@ -327,8 +327,26 @@
   function frame() {
     els.status = h('span', { class: 'ed-status', role: 'status', 'data-state': 'saved', text: W.saved })
     els.undo = h('button', { type: 'button', class: 'ed-btn', disabled: true, onclick: undo, text: W.undo })
-    const pagePick = h('select', { class: 'ed-select', 'aria-label': W.page, onchange: async (event) => { if (await save()) location.href = `${data.base}/editor/${event.target.value}` } },
-      data.pages.map((page) => h('option', { value: page.slug, selected: page.slug === data.slug || null, text: `${page.title} (/${page.slug === 'home' ? '' : page.slug})` })))
+    // The page list, with adding a page and deleting this one at its end, so both are always one click away.
+    const pagePick = h('select', { class: 'ed-select', 'aria-label': W.page, onchange: async (event) => {
+      const chosen = event.target.value
+      event.target.value = data.slug
+      try {
+        if (chosen === '__add') {
+          const title = (prompt(W.newPageName) || '').trim()
+          if (!title || !(await save())) return
+          location.href = (await post('new-page', { title })).url
+        } else if (chosen === '__delete') {
+          const here = data.pages.find((page) => page.slug === data.slug)
+          if (!confirm(W.deleteSure(here?.title || data.slug))) return
+          await post('delete-page', {})
+          location.href = `${data.base}/editor/home`
+        } else if (await save()) location.href = `${data.base}/editor/${chosen}`
+      } catch (error) { alert(String(error.message || error)) }
+    } },
+      (data.pages.some((page) => page.slug === 'home') ? data.pages : [{ slug: 'home', title: data.siteName }, ...data.pages]).map((page) => h('option', { value: page.slug, selected: page.slug === data.slug || null, text: `${page.title} (/${page.slug === 'home' ? '' : page.slug})` })),
+      h('option', { value: '__add', text: W.addPageItem }),
+      data.slug !== 'home' && data.pages.some((page) => page.slug === data.slug) ? h('option', { value: '__delete', text: W.deletePageItem }) : null)
     els.publish = data.canPublish ? h('button', { type: 'button', class: 'ed-btn ed-btn--primary', onclick: () => publish(false), text: W.publish }) : null
     const bar = h('header', { class: 'ed-bar' },
       h('a', { class: 'ed-mark', href: data.dashboard || data.base, title: W.back, text: 'WE' }),

@@ -1464,6 +1464,17 @@ visualImage.append('file', new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEU
 const visualUpload = await (await fetch(`${owner}/editor/draft-only/image`, { method: 'POST', body: visualImage })).json()
 const visualPhoto = visualUpload.url && (await fetch(`${owner}/editor/draft-only/media/${visualUpload.url.split('/')[2]}`))
 check(/^\/media\/\d+$/.test(visualUpload.url ?? '') && visualPhoto?.status === 200 && visualPhoto.headers.get('content-type') === 'image/png', 'the editor uploads a photo and shows it back through the private link')
+// The page list at the top of the editor adds a page and deletes the page being edited; the home page stays.
+{
+  const editorPost = (path, body = {}) => fetch(`${owner}/editor/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: JSON.stringify(body) })
+  const made = await (await editorPost('home/new-page', { title: 'Smoke extra page' })).json()
+  check(made.ok === true && made.slug === 'smoke-extra-page', 'the editor adds a page', JSON.stringify(made))
+  check((await editorPost('home/delete-page')).status === 400, 'the editor never deletes the home page')
+  const deleted = await editorPost(`${made.slug}/delete-page`)
+  const after = await fetch(`${owner}/editor/${made.slug}`)
+  check(deleted.status === 200 && after.status === 404, 'the editor deletes the page being edited', `${deleted.status} ${after.status}`)
+  check((await editorPost(`${made.slug}/delete-page`)).status === 404, 'a page that is gone is not deleted twice')
+}
 // The checks below expect the draft page as it was.
 check((await visualSave(visualData.blocks)).status === 200, 'the editor can put a page back as it was')
 check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd/preview`)).status === 404, 'a wrong link cannot open the preview')

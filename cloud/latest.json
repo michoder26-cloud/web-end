@@ -1,4 +1,4 @@
 {
-  "version": "0.56.0",
-  "notes": "Sites hosted by tktf.at keep their data in a Durable Object with its own timer, so there is room for many more sites. Sites you host yourself keep their D1 database and change nothing."
+  "version": "0.56.1",
+  "notes": "The page list at the top of the editor now adds a page and deletes the page you are on, even on an empty site. The home page is always in the list."
 }
