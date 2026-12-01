@@ -311,3 +311,20 @@ textarea.ed-input { resize: vertical; }
 .ed-hview__what b { font-weight: 600; }
 .ed-hview__what small { overflow: hidden; color: var(--ed-ink-3); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
 .ed-hview iframe { flex: 1; width: calc(100% - 32px); margin: 16px auto; border: 0; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px rgba(26, 26, 25, 0.06), 0 10px 30px -12px var(--ed-shadow); }
+
+/* Inside the Edit with AI page: no bar over the website. Page, save state, Undo, History and Publish sit at the top of
+   the side panel; the logo, site name, More, Preview and Templates are already on that page. */
+.ed-framed .ed-lib .ed-bar { flex: none; min-height: 0; padding: 10px; gap: 8px; border-bottom: 1px solid var(--ed-line); }
+.ed-framed .ed-mark, .ed-framed .ed-bar__site strong, .ed-framed .ed-bar__acts > a { display: none; }
+.ed-framed .ed-bar__site { flex: 1 1 0; margin-right: 0; }
+.ed-framed .ed-select { max-width: 100%; padding-left: 0; color: var(--ed-ink); font-weight: 600; }
+.ed-framed .ed-bar__acts { width: 100%; }
+.ed-framed .ed-bar__acts .ed-btn--primary { margin-left: auto; }
+@media (max-width: 860px) {
+  .ed-work { grid-template-columns: minmax(0, 1fr); }
+  .ed-framed .ed-work { grid-template-rows: auto minmax(0, 1fr); }
+  .ed-framed .ed-lib { display: block; border: 0; border-bottom: 1px solid var(--ed-line); }
+  .ed-framed .ed-lib > :not(.ed-bar) { display: none; }
+  .ed-framed .ed-lib .ed-bar { border-bottom: 0; }
+  .ed-framed .ed-status { order: 0; width: auto; }
+}

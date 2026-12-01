@@ -55,7 +55,7 @@ check((await (await fetch(base)).text()).includes('Check back soon'), 'the empty
 const stepDone = (html, step) => html.match(new RegExp(`data-done="([01])" data-step="${step}"`))?.[1]
 const firstOverview = await (await fetch(`${base}/owner/${code}/dashboard`)).text()
 const emptyDoor = await (await fetch(`${base}/owner/${code}`)).text()
-check(emptyDoor.includes('id="editor-data"') && emptyDoor.includes('"blocks":[]') && emptyDoor.includes('"keepKey":true'), 'an empty site opens the editor on an empty home page, with the keep-your-key note')
+check(emptyDoor.includes('id="copy-edit-data"') && emptyDoor.includes('src="/copy-editor.js"') && emptyDoor.includes('Your main heading') && emptyDoor.includes('@import url("/site.css")'), 'an empty site opens the free drag editor on a first page in the site look')
 check(['claude', 'build', 'phone', 'publish'].every((step) => stepDone(firstOverview, step) === '0'), 'a brand-new site shows its first steps, none done yet', ['claude', 'build', 'phone', 'publish'].map((step) => stepDone(firstOverview, step)).join())
 check(firstOverview.includes(`href="/owner/${code}/starters"`) && firstOverview.includes('Add custom connector') && firstOverview.includes(`value="${base}/mcp/${code}"`), 'the overview of an empty site links to the starters and shows how to connect Claude')
 check(firstOverview.includes('cms-build-choice') && firstOverview.includes('Choose an example') && firstOverview.includes('Build with Claude') && !firstOverview.includes('<h2 id="claude">'), 'an empty dashboard leads with build choices and keeps technical setup folded away')
@@ -1469,6 +1469,12 @@ check(/^\/media\/\d+$/.test(visualUpload.url ?? '') && visualPhoto?.status === 2
   const editorPost = (path, body = {}) => fetch(`${owner}/editor/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: JSON.stringify(body) })
   const made = await (await editorPost('home/new-page', { title: 'Smoke extra page' })).json()
   check(made.ok === true && made.slug === 'smoke-extra-page', 'the editor adds a page', JSON.stringify(made))
+  // A page of plain sections opens in the free drag editor, drawn with the site's look; the sections stay in its history.
+  const freeHtml = await (await fetch(`${owner}/editor/${made.slug}`)).text()
+  const freeStored = (await call('get_page', { slug: made.slug })).data
+  const freeCopies = await copiesOf(made.slug)
+  check(freeHtml.includes('id="copy-edit-data"') && freeHtml.includes('src="/copy-editor.js"') && freeHtml.includes('@import url("/site.css")') && freeHtml.includes('Smoke extra page') && !/<script(?![^>]*(copy-edit-data|copy-editor\.js))/.test(freeHtml), 'a page of plain sections opens in the free drag editor with the site look', freeHtml.slice(0, 300))
+  check(typeof freeStored.look === 'string' && freeStored.look.includes('own look') && freeCopies.pages?.length >= 1, 'it is kept as a free drag page, with the sections in its history', JSON.stringify(freeStored).slice(0, 300))
   check((await editorPost('home/delete-page')).status === 400, 'the editor never deletes the home page')
   const deleted = await editorPost(`${made.slug}/delete-page`)
   const after = await fetch(`${owner}/editor/${made.slug}`)

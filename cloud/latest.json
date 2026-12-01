@@ -1,4 +1,4 @@
 {
-  "version": "0.56.2",
-  "notes": "An empty website keeps its editing tools: add a first section, open the page list, or pick a template, also inside tktf.at."
+  "version": "0.57.0",
+  "notes": "Every website opens in the free drag editor: drag any part anywhere, resize and style it. New websites start with a first page ready to drag. Pages with products, forms or members' data keep the section editor, whose bar no longer covers the website inside tktf.at."
 }

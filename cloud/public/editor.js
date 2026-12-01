@@ -369,7 +369,13 @@
     els.stage = h('main', { class: 'ed-stage' }, keep, hint, h('div', { class: 'ed-site' }, els.page),
       h('button', { type: 'button', class: 'ed-add-end', 'data-act': 'add-end' }, icon('plus'), W.addSection))
     els.toast = h('div', { class: 'ed-toast', role: 'status', hidden: true }, h('span'), h('button', { type: 'button', text: W.undo, onclick: undo }))
-    root.replaceChildren(bar, h('div', { class: 'ed-work' }, els.lib, els.stage), els.toast)
+    // Inside the Edit with AI page that page has its own bar, so the editor's few controls go to the top of the side panel
+    // and the website gets the whole canvas.
+    if (window.top !== window) {
+      root.classList.add('ed-framed')
+      els.lib.prepend(bar)
+      root.replaceChildren(h('div', { class: 'ed-work' }, els.lib, els.stage), els.toast)
+    } else root.replaceChildren(bar, h('div', { class: 'ed-work' }, els.lib, els.stage), els.toast)
   }
   function libCard(type, asButton = false) {
     const desc = (TH ? DESC_TH : DESC_EN)[type] || ''

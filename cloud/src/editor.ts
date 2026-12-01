@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { cleanEditedBody, editCopy, isCopyPage, maxCopyBytes, renderCopy, withoutConsentBoxes } from './copying'
 import { examineSite, fixSite } from './doctor'
+import { firstFreePage, makeFreePage } from './free-page'
 
 import { allows, catalog, firstProblem, writeItem } from './cms'
 import type { Desk } from './cms'
@@ -45,7 +46,7 @@ const fieldsFor = (t: ReturnType<typeof officeText>) =>
 /** The editor for one page. A site without a home page yet opens it empty; the first section saved creates it. */
 export async function editorPage(env: Env, site: SiteRow, desk: Desk, slug: string) {
   const [found, { results: pages }, { results: media }] = await Promise.all([
-    env.DB.prepare('SELECT title, blocks, published FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<{ blocks: string; published: number; title: string }>(),
+    env.DB.prepare('SELECT title, description, blocks, published, translations FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<{ blocks: string; description: string; published: number; title: string; translations: string | null }>(),
     env.DB.prepare('SELECT slug, title FROM pages WHERE site_id = ? ORDER BY slug').bind(site.id).all<{ slug: string; title: string }>(),
     env.DB.prepare('SELECT id, name FROM media WHERE site_id = ? ORDER BY id DESC LIMIT 60').bind(site.id).all<{ id: number; name: string }>(),
   ])
@@ -54,6 +55,11 @@ export async function editorPage(env: Env, site: SiteRow, desk: Desk, slug: stri
   if (!page) return notFound()
   const stored = JSON.parse(page.blocks) as Block[]
   if (isCopyPage(stored)) return copyEditor(site, desk, slug, page.title, stored[0])
+  // Every page that can be opens in the free drag editor; only a page showing live data keeps the section editor.
+  if (allows(desk, 'pages')) {
+    const free = await makeFreePage(env, site, slug, found)
+    if (free) return copyEditor(site, desk, slug, page.title, free)
+  }
   if (!found) pages.unshift({ slug: 'home', title: settings.name })
   const t = officeText(site)
   const { style, vars } = siteLook(settings)
@@ -153,13 +159,19 @@ async function saveCopy(request: Request, env: Env, site: SiteRow, slug: string)
   const parsed = copyEditSchema.safeParse(await request.json().catch((): null => null))
   if (!parsed.success) return json({ error: t.notSaved(firstProblem(parsed.error)) }, 400)
   const current = await env.DB.prepare('SELECT blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<{ blocks: string }>()
-  const blocks = current ? (JSON.parse(current.blocks) as Block[]) : []
+  // A new website's home page is saved for the first time here, from the first page the editor showed.
+  const first = !current && slug === 'home' ? firstFreePage(site) : null
+  const blocks = current ? (JSON.parse(current.blocks) as Block[]) : first ? [first.block] : []
   if (!isCopyPage(blocks)) return json({ error: 'not found' }, 404)
   // The editor sends the whole page as the owner arranged it; it is cleaned again here, so nothing in it can run.
   const edited = parsed.data.html ? { block: { ...blocks[0], html: withoutConsentBoxes(await cleanEditedBody(parsed.data.html)) }, notFound: [] as string[] } : editCopy(blocks[0], parsed.data)
   if (parsed.data.html && !edited.block.html.trim()) return json({ error: t.notSaved('the page would be empty') }, 400)
   const stored = JSON.stringify([edited.block])
   if (stored.length > maxCopyBytes) return json({ error: t.notSaved(t.pageTooLarge) }, 400)
+  if (first) {
+    await env.DB.prepare('INSERT INTO pages (site_id, slug, title, description, published, blocks) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT (site_id, slug) DO NOTHING').bind(site.id, slug, first.title, first.description, stored).run()
+    return json({ ok: true, created: true, notFound: edited.notFound.length })
+  }
   await rememberPage(env, site.id, slug)
   await env.DB.prepare("UPDATE pages SET blocks = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ?").bind(stored, site.id, slug).run()
   return json({ ok: true, notFound: edited.notFound.length })
@@ -291,7 +303,8 @@ async function newPage(request: Request, env: Env, site: SiteRow, desk: Desk) {
   // From a page moved from another website: the new page is a copy of it, with its look, to change from there.
   const from = typeof body?.from === 'string' && /^[a-z0-9-]{1,60}$/.test(body.from) ? await env.DB.prepare('SELECT blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, body.from).first<{ blocks: string }>() : null
   const fromBlocks = from ? (JSON.parse(from.blocks) as Block[]) : null
-  const startWith = fromBlocks && isCopyPage(fromBlocks) ? from!.blocks : JSON.stringify([{ type: 'hero', heading: title }])
+  // A page drawn here from sections starts new with its title, and opens in the free drag editor all the same.
+  const startWith = fromBlocks && isCopyPage(fromBlocks) && fromBlocks[0].source !== 'web-end' ? from!.blocks : JSON.stringify([{ type: 'hero', heading: title }])
   const { results } = await env.DB.prepare('SELECT slug FROM pages WHERE site_id = ?').bind(site.id).all<{ slug: string }>()
   if (results.length >= maxPagesPerSite) return json({ error: `A site can have up to ${maxPagesPerSite} pages.` }, 400)
   const taken = new Set(results.map((row) => row.slug))
