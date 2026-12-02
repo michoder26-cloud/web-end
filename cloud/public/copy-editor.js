@@ -184,8 +184,7 @@
     const saveButton = make('button', { type: 'button', id: 'we-edit-save', class: 'we-btn' }, make('span', { text: say.saveLabel }))
     saveButton.disabled = true
     bar.replaceChildren(
-      group(make('a', { href: `${data.base}/dashboard`, target: '_top', class: 'we-icon-btn', 'aria-label': say.dashboard, 'data-tip': say.dashboard }, icon('back'))),
-      gap(),
+      ...(data.draft ? [] : [group(make('a', { href: `${data.base}/dashboard`, target: '_top', class: 'we-icon-btn', 'aria-label': say.dashboard, 'data-tip': say.dashboard }, icon('back'))), gap()]),
       group(undoButton, redoButton),
       gap(),
       group(
@@ -289,7 +288,7 @@
     element.setAttribute('data-we-selected', '')
     if (aiChooser.hidden) aiBox.hidden = true
     tools.replaceChildren(
-      button('sparkles', say.ai, 'ai', '', true),
+      ...(data.draft ? [] : [button('sparkles', say.ai, 'ai', '', true)]),
       make('span', { class: 'we-tools-sep', 'aria-hidden': 'true' }),
       ...(element.parentElement && element.parentElement !== document.body ? [button('frame', say.bigger, 'bigger')] : []),
       ...(hasWords(element) ? [button('type', say.type, 'type', 'Enter')] : []),
@@ -922,7 +921,7 @@
     make('h2', { text: say.addTitle }),
     make('p', { text: say.addHint }),
     make('div', { class: 'we-add-grid' }, ...Object.keys(parts).map((name) => make('button', { type: 'button', 'data-part': name }, make('span', { class: 'we-add-icon' }, icon(icons[name])), make('span', { text: say[name] }))),
-      make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' })),
+      ...(data.draft ? [] : [make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' }))]),
       make('button', { type: 'button', 'data-part': 'pages' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'หน้า' : 'Page' })),
       make('button', { type: 'button', 'data-part': 'files' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'วางไฟล์เว็บ' : 'Your files' }))),
   )

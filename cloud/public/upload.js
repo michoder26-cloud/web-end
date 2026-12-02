@@ -277,6 +277,16 @@
     }
   }
 
+  // tktf.at's own page holds this one for people who try web-end there, and hands over what they dropped.
+  if (parent !== window) {
+    addEventListener('message', (event) => {
+      if (event.source !== parent || event.origin !== 'https://tktf.at' || event.data?.type !== 'we-files' || !Array.isArray(event.data.files)) return
+      const list = event.data.files.filter((one) => one?.file instanceof Blob && typeof one.path === 'string').slice(0, 2000)
+      if (list.length) bring(dropped(list.map(({ file, path }) => ({ file: file instanceof File ? file : new File([file], path.split('/').pop()), path }))))
+    })
+    parent.postMessage({ type: 'we-files-ready' }, 'https://tktf.at')
+  }
+
   const zone = document.getElementById('up-drop')
   for (const name of ['dragenter', 'dragover']) addEventListener(name, (event) => { event.preventDefault(); zone.classList.add('is-over') })
   addEventListener('dragleave', (event) => { if (!event.relatedTarget) zone.classList.remove('is-over') })

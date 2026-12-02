@@ -1,4 +1,4 @@
 {
-  "version": "0.60.0",
-  "notes": "Dropping a website works inside tktf.at, asks for files that are missing, and shows parts made by code, such as menus and products: edit everything, or keep the code working."
+  "version": "0.61.0",
+  "notes": "The editor works for drafts: websites people try on tktf.at before they have an account."
 }
