@@ -3983,6 +3983,14 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   check(!(await (await fetch(`${owner}/preview/up-test`)).text()).includes('function toggleMenu()'), 'the preview, whose address is secret, runs none of it')
   check((await fetch(`${base}${added.url}`)).headers.get('access-control-allow-origin') === '*', 'a caged page may read its fonts')
   check(!((await fetch(base)).headers.get('content-security-policy') ?? '').includes('allow-scripts'), 'other pages stay without code')
+  const byFile = await fetch(`${base}/up-test.html?x=1`, { redirect: 'manual' })
+  check(byFile.status === 303 && byFile.headers.get('location') === `${base}/up-test?x=1` && (await fetch(`${base}/index.html`, { redirect: 'manual' })).headers.get('location') === `${base}/`, 'a page is also found by its file name, which its code may use', `${byFile.status} ${byFile.headers.get('location')}`)
+  check(room.headers.get('content-security-policy').includes("frame-ancestors 'self' https://tktf.at"), 'a dropped page can draw itself inside tktf.at too')
+  const madeByCode = { ...upload, slug: 'up-code', path: 'cart.html', pages: { 'cart.html': 'up-code' }, html: '<!doctype html><title>Code</title><body><h1>Mine</h1><nav data-by-code>Made by code</nav><script>1</script></body>' }
+  await filesPost('up-code', 'add-page', madeByCode)
+  await call('publish_site', { note: 'by code' })
+  const codeLive = await (await fetch(`${base}/up-code`)).text()
+  check((await (await fetch(`${owner}/editor/up-code`)).text()).includes('Made by code') && codeLive.includes("querySelectorAll('[data-by-code]')"), 'what the code makes is seen in the editor, and made anew on the public page')
   // The whole site as plain files.
   const zipped = await fetch(`${owner}/download`)
   const zipBytes = Buffer.from(await zipped.arrayBuffer())
@@ -3994,6 +4002,8 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
     inZip[zipBytes.subarray(at + 30, at + 30 + nameLength).toString()] = zipBytes.subarray(start, start + size)
     at = start + size
   }
+  check(Boolean(inZip['cart.html']), 'a downloaded page keeps the name of the file it came from', Object.keys(inZip).join(', ').slice(0, 300))
+  await call('delete_page', { slug: 'up-code' })
   const upFile = inZip['up-test.html']?.toString() ?? ''
   const homeFile = inZip['index.html']?.toString() ?? ''
   const photoName = Object.keys(inZip).find((name) => name.startsWith(`media/${added.url.split('/')[2]}.`))

@@ -1,4 +1,4 @@
 {
-  "version": "0.59.0",
-  "notes": "Download your website as plain files: a ZIP with every page, its photos, fonts and own code, to open with a double-click or put on any web host."
+  "version": "0.60.0",
+  "notes": "Dropping a website works inside tktf.at, asks for files that are missing, and shows parts made by code, such as menus and products: edit everything, or keep the code working."
 }

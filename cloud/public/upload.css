@@ -21,3 +21,11 @@ textarea { display: block; width: 100%; margin-bottom: 12px; padding: 12px; bord
 #up-status { min-height: 1.5em; font-weight: 600; }
 #up-notes { padding-left: 20px; color: var(--up-soft); font-size: 14px; overflow-wrap: anywhere; }
 .up-room { position: fixed; left: -3000px; top: 0; width: 1280px; height: 800px; border: 0; }
+#up-ask { display: grid; gap: 10px; margin: 16px 0; padding: 20px; border: 2px solid var(--up-brand); border-radius: 14px; background: var(--up-panel); }
+#up-ask ul, #up-ask p { margin: 0; }
+#up-ask ul:empty { display: none; }
+.up-answer { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--up-line); border-radius: 10px; background: var(--up-bg); color: var(--up-ink); font: inherit; text-align: left; cursor: pointer; }
+.up-answer:hover { border-color: var(--up-brand); }
+.up-answer:focus-visible { outline: 2px solid var(--up-brand); outline-offset: 2px; }
+.up-answer small { color: var(--up-soft); font-size: 14px; }
+.up-answer small:empty { display: none; }

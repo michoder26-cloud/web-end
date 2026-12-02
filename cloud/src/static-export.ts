@@ -32,7 +32,14 @@ export async function staticZip(env: Env, working: SiteRow, origin: string, draf
   if (!rows.length) return { error: 'empty' as const }
   const typeOf = new Map(media.map((row) => [row.id, row]))
   const slugs = new Set(rows.map((row) => row.slug))
-  const fileOf = (slug: string) => (slug === 'home' ? 'index.html' : `${slug}.html`)
+  // A page brought in as a file keeps that file's name, which its code may lead to.
+  const names = new Map<string, string>()
+  for (const row of rows) {
+    const blocks = JSON.parse(row.blocks) as Block[]
+    const file = row.slug === 'home' ? 'index.html' : isCopyPage(blocks) && /^[\w.-]{1,80}\.html?$/.test(blocks[0].file ?? '') ? blocks[0].file! : `${row.slug}.html`
+    names.set(row.slug, [...names.values()].includes(file) ? `${row.slug}.html` : file)
+  }
+  const fileOf = (slug: string) => names.get(slug) ?? `${slug}.html`
   const used = new Set<number>()
   const templates = new Set<string>()
   let ownLook = false

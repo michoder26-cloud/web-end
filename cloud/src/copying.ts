@@ -26,6 +26,8 @@ export type CopyBlock = Block & {
   pending?: string[]
   // The page's own code, when it was brought in as files. It runs only on the public page, caged. See upload.ts.
   scripts?: PageScript[]
+  // The name of the file it came from, for links the code makes and for the download.
+  file?: string
 }
 
 export type PageScript = { src?: string; text?: string; type?: string }
@@ -515,10 +517,14 @@ const phoneMenu = (menu: CopyBlock['menu'], language?: string) =>
 const menuCss = '.we-copy-menu{position:fixed;right:14px;bottom:14px;z-index:2147483647;font:600 15px/1.3 system-ui,sans-serif}.we-copy-menu summary{list-style:none;cursor:pointer;background:#111;color:#fff;border-radius:999px;padding:12px 18px;box-shadow:0 4px 16px rgba(0,0,0,.25)}.we-copy-menu summary::-webkit-details-marker{display:none}.we-copy-menu nav{position:absolute;right:0;bottom:52px;display:flex;flex-direction:column;min-width:200px;max-height:70vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:6px}.we-copy-menu a{color:#111;text-decoration:none;padding:11px 14px;border-radius:10px}.we-copy-menu a:hover{background:#f1f1f1}@media (min-width:900px){.we-copy-menu{display:none}}@media (min-width:768px){.we-hide-desktop{display:none!important}}@media (max-width:767px){.we-hide-phone{display:none!important}.we-phone-fit{translate:none!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere}img.we-phone-fit,video.we-phone-fit{height:auto!important}.we-phone-stack{flex-direction:column!important;flex-wrap:nowrap!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important;align-items:stretch!important}.we-phone-stack>*{width:auto!important;max-width:100%!important;min-width:0!important;flex:0 1 auto!important;margin-left:0!important;margin-right:0!important;grid-column:auto!important;grid-row:auto!important}.we-phone-roomy{gap:16px!important;row-gap:16px!important}.we-phone-text{font-size:15px!important;line-height:1.5!important}.we-phone-tap{min-height:44px!important;display:inline-flex!important;align-items:center!important}.we-phone-head{font-size:clamp(28px,8.5vw,40px)!important;line-height:1.15!important;overflow-wrap:anywhere}}'
 
 // Code in a cage may not use the browser's storage, and stops at the first try. This gives it one that lasts for the visit.
-const cageStart = `(function(){try{window.localStorage}catch(e){var S=function(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){var k=Object.keys(m)[i];return k===undefined?null:k},get length(){return Object.keys(m).length}}};Object.defineProperty(window,'localStorage',{value:S()});Object.defineProperty(window,'sessionStorage',{value:S()})}})()`
+// Pages of the same site share it in one tab, through the tab's own name, so a cart is still there on the next page.
+export const cageStart = `(function(){try{window.localStorage}catch(e){var P='we-store:',A={};try{if(String(window.name).indexOf(P)===0)A=JSON.parse(window.name.slice(P.length))||{}}catch(x){}var S=function(K){var m=A[K]&&typeof A[K]==='object'?A[K]:(A[K]={});var keep=function(){try{window.name=P+JSON.stringify(A)}catch(x){}};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v);keep()},removeItem:function(k){delete m[k];keep()},clear:function(){for(var k in m)delete m[k];keep()},key:function(i){var k=Object.keys(m)[i];return k===undefined?null:k},get length(){return Object.keys(m).length}}};Object.defineProperty(window,'localStorage',{value:S('l')});Object.defineProperty(window,'sessionStorage',{value:S('s')})}})()`
 
-const scriptTags = (scripts: PageScript[]) =>
-  [{ text: cageStart } as PageScript, ...scripts]
+// What the page's code made is in the saved page only to be seen in the editor. On the public page the code makes it anew.
+const dropByCode = `document.querySelectorAll('[data-by-code]').forEach(function(n){n.remove()})`
+
+const scriptTags = (scripts: PageScript[], byCode: boolean) =>
+  [{ text: cageStart } as PageScript, ...(byCode ? [{ text: dropByCode }] : []), ...scripts]
     .map((one) => `<script${one.type ? ` type="${escapeHtml(one.type)}"` : ''}${one.src ? ` src="${escapeHtml(one.src)}"` : ''}>${one.src ? '' : String(one.text ?? '').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}</script>`)
     .join('\n')
 
@@ -554,7 +560,7 @@ export function renderCopy(site: SiteRow, page: { description: string; slug: str
 <body${attributes(block.bodyAttrs)}>
 ${body}
 ${phoneMenu(block.menu, settings.language)}
-${run && block.scripts ? scriptTags(block.scripts) : ''}</body>
+${run && block.scripts ? scriptTags(block.scripts, block.html.includes('data-by-code')) : ''}</body>
 </html>`
 }
 

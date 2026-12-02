@@ -338,6 +338,14 @@ async function visit(request: Request, env: Env, url: URL, site: SiteRow, parts:
   if (parts[0] === 'media' && parts.length === 2 && /^\d+(\.(gif|jpe?g|png|webp))?$/.test(parts[1])) return (await showImage(env, site.id, parts[1].split('.')[0])) ?? notFound()
   if (parts[0] === 'frame' && parts.length === 3 && /^\d+$/.test(parts[2])) return await showFrame(env, site, parts[1], parts[2])
   if (parts.length > 1) return notFound()
+  // A page brought in as files may lead to its other pages by their file names, also from its code.
+  const file = /^([\w.-]+)\.html?$/i.exec(parts[0] ?? '')?.[1]
+  if (file) {
+    const slug = file.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    const pages = await liveSlugs(env, site)
+    const to = slug === 'index' ? 'home' : [slug, `${slug}-page`].find((one) => pages.includes(one))
+    if (to) return see(url, `/${to === 'home' ? '' : to}${url.search}`)
+  }
   return await showPage(request, env, url, site, parts[0] ?? 'home')
 }
 

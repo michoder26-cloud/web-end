@@ -139,8 +139,8 @@ export async function readUpload(env: Env, siteId: number, upload: Upload) {
               if (at === null) continue
               const folder = at.replace(/\/$/, '')
               const slug = pages[at] ?? pages[folder ? `${folder}/index.html` : 'index.html'] ?? pages[`${folder}.html`]
-              const hash = /#.*$/.exec(value)?.[0] ?? ''
-              if (slug) element.setAttribute(raw, slug === upload.slug && hash ? hash : `/${slug === 'home' ? '' : slug}${hash}`)
+              const hash = /[?#].*$/.exec(value)?.[0] ?? ''
+              if (slug) element.setAttribute(raw, slug === upload.slug && hash.startsWith('#') ? hash : `/${slug === 'home' ? '' : slug}${hash}`)
               else if (assets[at]) element.setAttribute(raw, assets[at])
             } else if (!value.trim().startsWith('#')) element.setAttribute(raw, asset(upload.path, value))
           } else if (name === 'action' && /^\s*(javascript|vbscript|data:)/i.test(value)) element.setAttribute(raw, '#')
@@ -198,7 +198,7 @@ export async function readUpload(env: Env, siteId: number, upload: Upload) {
       if (/(^|[;\n])\s*import\s[^(]*["']\.{1,2}\//.test(text)) notKept.add('script modules in several files')
       return { ...one, text }
     })
-  const block: CopyBlock = { type: 'copy', html: withoutConsentBoxes(body), css: styles, source: 'upload', htmlAttrs, bodyAttrs, ...(kept.length || handlers ? { scripts: kept } : {}) }
+  const block: CopyBlock = { type: 'copy', html: withoutConsentBoxes(body), css: styles, source: 'upload', htmlAttrs, bodyAttrs, ...(kept.length || handlers ? { scripts: kept } : {}), ...(upload.path.includes('/') ? {} : { file: upload.path }) }
   return { block, description: decodeEntities(description).trim(), missing: [...missing].slice(0, 40), notKept: [...notKept], title: decodeEntities(title).replace(/\s+/g, ' ').trim() }
 }
 

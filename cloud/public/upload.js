@@ -3,9 +3,9 @@
   const root = document.getElementById('we-files')
   const base = root.dataset.base
   const say = {
-    th: { reading: 'กำลังอ่านไฟล์…', photo: (n, of) => `กำลังส่งรูปและฟอนต์ ${n}/${of}`, page: (n, of) => `กำลังทำหน้า ${n}/${of}`, done: 'เสร็จแล้ว', noHtml: 'ไม่พบไฟล์ .html ในสิ่งที่วาง', project: 'นี่คือโปรเจกต์โค้ด (มี package.json) ที่ต้อง build ก่อน ตอนนี้ยังเปิดไม่ได้ ให้วางโฟลเดอร์ dist หรือ build แทน', tooBig: (n) => `${n} ใหญ่เกินไป จึงข้ามไป`, missing: (n) => `ไม่พบไฟล์ที่หน้าเว็บเรียกใช้: ${n}`, notKept: (n) => `ส่วนที่เอาเข้ามาไม่ได้: ${n}`, drawn: (n) => `หน้า ${n} สร้างเนื้อหาด้วยโค้ด จึงเก็บแบบภาพที่วาดเสร็จแล้ว ปุ่มที่ทำงานด้วยโค้ดจะไม่ทำงาน`, noLook: (n) => `หน้า ${n} วาดตัวเองในเบราว์เซอร์นี้ไม่ได้ หน้าตาอาจไม่ครบในตัวแก้ ลองใช้ Chrome หรือ Edge`, failed: 'ทำไม่สำเร็จ', large: 'หน้านี้ใหญ่เกินไป', empty: 'หน้านี้ว่าง', zip: 'เปิดไฟล์ ZIP นี้ไม่ได้' },
-    de: { reading: 'Dateien werden gelesen…', photo: (n, of) => `Bilder und Schriften ${n}/${of}`, page: (n, of) => `Seite ${n}/${of}`, done: 'Fertig', noHtml: 'Keine .html-Datei gefunden.', project: 'Das ist ein Code-Projekt (mit package.json), das erst gebaut werden muss. Legen Sie stattdessen den Ordner dist oder build ab.', tooBig: (n) => `${n} ist zu groß und wurde ausgelassen`, missing: (n) => `Diese Datei fehlt: ${n}`, notKept: (n) => `Nicht übernommen: ${n}`, drawn: (n) => `Die Seite ${n} wird von Code gezeichnet. Sie wurde so übernommen, wie sie aussieht; Funktionen aus Code gehen nicht.`, noLook: (n) => `Die Seite ${n} konnte sich in diesem Browser nicht zeichnen; im Editor kann etwas vom Aussehen fehlen. Versuchen Sie Chrome oder Edge.`, failed: 'Das hat nicht geklappt', large: 'Diese Seite ist zu groß', empty: 'Diese Seite ist leer', zip: 'Dieses ZIP lässt sich nicht öffnen' },
-    en: { reading: 'Reading the files…', photo: (n, of) => `Sending photos and fonts ${n}/${of}`, page: (n, of) => `Making page ${n}/${of}`, done: 'Done', noHtml: 'There is no .html file in what you dropped.', project: 'This is a code project (it has a package.json) that must be built first. Drop its dist or build folder instead.', tooBig: (n) => `${n} is too large and was left out`, missing: (n) => `A file the page uses is missing: ${n}`, notKept: (n) => `Could not be brought in: ${n}`, drawn: (n) => `The page ${n} is drawn by code. It was kept the way it looks; things that work by code will not.`, noLook: (n) => `The page ${n} could not draw itself in this browser, so part of its look may be missing in the editor. Try Chrome or Edge.`, failed: 'That did not work', large: 'This page is too large', empty: 'This page is empty', zip: 'This ZIP cannot be opened' },
+    th: { reading: 'กำลังอ่านไฟล์…', photo: (n, of) => `กำลังส่งรูปและฟอนต์ ${n}/${of}`, page: (n, of) => `กำลังทำหน้า ${n}/${of}`, done: 'เสร็จแล้ว', noHtml: 'ไม่พบไฟล์ .html ในสิ่งที่วาง', project: 'นี่คือโปรเจกต์โค้ด (มี package.json) ที่ต้อง build ก่อน ตอนนี้ยังเปิดไม่ได้ ให้วางโฟลเดอร์ dist หรือ build แทน', tooBig: (n) => `${n} ใหญ่เกินไป จึงข้ามไป`, missing: (n) => `ไม่พบไฟล์ที่หน้าเว็บเรียกใช้: ${n}`, notKept: (n) => `ส่วนที่เอาเข้ามาไม่ได้: ${n}`, needs: 'ไฟล์ที่เลือกยังไม่ครบ เว็บนี้ต้องใช้ไฟล์เหล่านี้ด้วย:', needsHow: 'กด "เลือกโฟลเดอร์" แล้วเลือกโฟลเดอร์ของเว็บทั้งโฟลเดอร์ หรือลากทั้งโฟลเดอร์มาวาง', goOn: 'ทำต่อโดยไม่มีไฟล์เหล่านี้', byCode: 'บางส่วนของเว็บนี้สร้างด้วยโค้ด เช่น เมนูหรือรายการสินค้า อยากแก้แบบไหน?', all: 'แก้ได้ทุกส่วน', allHow: 'ลากและแก้ได้ทั้งหน้า แต่โค้ดจะหยุดทำงาน เช่น ตะกร้าสินค้าจะกดไม่ได้', keep: 'ให้โค้ดทำงานต่อ', keepHow: 'ตะกร้าและเมนูยังทำงาน แต่ส่วนที่โค้ดสร้างจะแก้ไม่ได้', noLook: (n) => `หน้า ${n} วาดตัวเองในเบราว์เซอร์นี้ไม่ได้ หน้าตาอาจไม่ครบในตัวแก้ ลองใช้ Chrome หรือ Edge`, failed: 'ทำไม่สำเร็จ', large: 'หน้านี้ใหญ่เกินไป', empty: 'หน้านี้ว่าง', zip: 'เปิดไฟล์ ZIP นี้ไม่ได้' },
+    de: { reading: 'Dateien werden gelesen…', photo: (n, of) => `Bilder und Schriften ${n}/${of}`, page: (n, of) => `Seite ${n}/${of}`, done: 'Fertig', noHtml: 'Keine .html-Datei gefunden.', project: 'Das ist ein Code-Projekt (mit package.json), das erst gebaut werden muss. Legen Sie stattdessen den Ordner dist oder build ab.', tooBig: (n) => `${n} ist zu groß und wurde ausgelassen`, missing: (n) => `Diese Datei fehlt: ${n}`, notKept: (n) => `Nicht übernommen: ${n}`, needs: 'Es fehlen noch Dateien. Diese Website braucht auch:', needsHow: 'Klicken Sie auf „Ordner wählen“ und nehmen Sie den ganzen Ordner der Website, oder ziehen Sie ihn hierher.', goOn: 'Ohne diese Dateien weiter', byCode: 'Teile dieser Website entstehen durch Code, zum Beispiel Menü oder Produkte. Was möchten Sie?', all: 'Alles bearbeiten', allHow: 'Sie können die ganze Seite ändern, aber der Code hört auf: ein Warenkorb zum Beispiel geht dann nicht.', keep: 'Code behalten', keepHow: 'Warenkorb und Menü gehen weiter, aber was der Code macht, lässt sich nicht ändern.', noLook: (n) => `Die Seite ${n} konnte sich in diesem Browser nicht zeichnen; im Editor kann etwas vom Aussehen fehlen. Versuchen Sie Chrome oder Edge.`, failed: 'Das hat nicht geklappt', large: 'Diese Seite ist zu groß', empty: 'Diese Seite ist leer', zip: 'Dieses ZIP lässt sich nicht öffnen' },
+    en: { reading: 'Reading the files…', photo: (n, of) => `Sending photos and fonts ${n}/${of}`, page: (n, of) => `Making page ${n}/${of}`, done: 'Done', noHtml: 'There is no .html file in what you dropped.', project: 'This is a code project (it has a package.json) that must be built first. Drop its dist or build folder instead.', tooBig: (n) => `${n} is too large and was left out`, missing: (n) => `A file the page uses is missing: ${n}`, notKept: (n) => `Could not be brought in: ${n}`, needs: 'Some files are not here yet. This website also needs:', needsHow: 'Click "Choose a folder" and take the whole folder of the website, or drag that folder here.', goOn: 'Go on without them', byCode: 'Code makes some parts of this website, such as its menu or products. What do you want?', all: 'Edit everything', allHow: 'You can change the whole page, but its code stops: a cart, for example, will not work.', keep: 'Keep the code working', keepHow: 'The cart and menu keep working, but the parts made by code cannot be changed.', noLook: (n) => `The page ${n} could not draw itself in this browser, so part of its look may be missing in the editor. Try Chrome or Edge.`, failed: 'That did not work', large: 'This page is too large', empty: 'This page is empty', zip: 'This ZIP cannot be opened' },
   }[root.dataset.lang]
   const status = (text) => { document.getElementById('up-status').textContent = text }
   const notes = document.getElementById('up-notes')
@@ -100,8 +100,10 @@
     if (!scripts.length) return undefined
     for (const script of scripts) {
       const at = relative(page.path, script.getAttribute('src'))
-      if (at !== null && js[at] !== undefined) { script.removeAttribute('src'); script.textContent = js[at].replace(/<\/script/gi, '<\\/script') }
+      // As an address of its own, a script keeps its place in the order (defer, for example).
+      if (at !== null && js[at] !== undefined) script.setAttribute('src', `data:text/javascript;charset=utf-8,${encodeURIComponent(js[at])}`)
     }
+    doc.querySelectorAll('*').forEach((node) => node.setAttribute('data-we-o', ''))
     doc.querySelectorAll('style').forEach((style) => style.setAttribute('data-we-had', ''))
     const frame = document.createElement('iframe')
     frame.setAttribute('sandbox', 'allow-scripts')
@@ -119,9 +121,17 @@
     const drawn = await answer
     frame.remove()
     if (!drawn || typeof drawn.css !== 'string' || typeof drawn.html !== 'string') return null
-    const words = doc.body.cloneNode(true)
-    words.querySelectorAll('script, style, template, noscript').forEach((node) => node.remove())
-    return { css: drawn.css.slice(0, 1_000_000), html: drawn.html, byCode: words.textContent.trim().length < 40 && drawn.text > 80 }
+    const made = new DOMParser().parseFromString(drawn.html, 'text/html')
+    // Style sheets the code wrote come separately (css).
+    made.querySelectorAll('style:not([data-we-had])').forEach((node) => node.remove())
+    const byCode = [...made.querySelectorAll('[data-by-code]')].some((node) => node.textContent.trim() || node.matches('img, svg, picture, canvas') || node.querySelector('img, svg'))
+    // To edit everything: the page as it looks, without its code.
+    const still = made.documentElement.cloneNode(true)
+    still.querySelectorAll('*').forEach((node) => { node.removeAttribute('data-by-code'); for (const { name } of [...node.attributes]) if (/^on/i.test(name)) node.removeAttribute(name) })
+    // To keep the code: the same look, with the page's own scripts back in their order.
+    const before = new DOMParser().parseFromString(page.html, 'text/html')
+    for (const script of before.querySelectorAll('script')) made.body.append(made.importNode(script, true))
+    return { css: drawn.css.slice(0, 1_000_000), byCode, kept: `<!doctype html>${made.documentElement.outerHTML}`, still: `<!doctype html>${still.outerHTML}` }
   }
 
   const slugOf = (path, taken) => {
@@ -134,16 +144,59 @@
     return free
   }
 
+  // A question, with one big button for each answer.
+  const ask = (question, list, answers) =>
+    new Promise((yes) => {
+      const box = document.getElementById('up-ask')
+      const make = (tag, text, className) => { const node = document.createElement(tag); node.textContent = text; if (className) node.className = className; return node }
+      const items = document.createElement('ul')
+      for (const one of list) items.append(make('li', one))
+      box.replaceChildren(make('strong', question), items, ...answers.map(([value, label, how]) => {
+        const button = make('button', '', 'up-answer')
+        button.type = 'button'
+        button.append(make('b', label), make('small', how))
+        button.addEventListener('click', () => { box.hidden = true; yes(value) })
+        return button
+      }))
+      box.hidden = false
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    })
+
+  // The files a page names that are not here. A file of the same name elsewhere among them stands in.
+  function missingFrom(all) {
+    const here = new Set(all.map(({ path }) => path))
+    const wanted = new Set()
+    return Promise.all(all.filter(({ path }) => /\.html?$/i.test(path)).map(async ({ blob, path }) => {
+      const doc = new DOMParser().parseFromString(await blob.text(), 'text/html')
+      for (const node of doc.querySelectorAll('script[src], img[src], link[rel~="stylesheet"][href]')) {
+        const at = relative(path, node.getAttribute('src') ?? node.getAttribute('href'))
+        if (at && !here.has(at)) wanted.add(at)
+      }
+    })).then(() => {
+      for (const at of [...wanted]) {
+        const same = all.filter(({ path }) => path.split('/').pop() === at.split('/').pop())
+        if (same.length === 1) { all.push({ blob: same[0].blob, path: at }); wanted.delete(at) }
+      }
+      return [...wanted]
+    })
+  }
+
   let busy = false
-  async function bring(files) {
+  // Files dropped earlier that still wait for the rest of their website.
+  let waiting = null
+  async function bring(files, goOn = false) {
     if (busy) return
     busy = true
+    document.getElementById('up-ask').hidden = true
     notes.replaceChildren()
     document.getElementById('up-open').hidden = true
     try {
       status(say.reading)
       let all = (await files).filter(({ path }) => !/(^|\/)(__MACOSX|node_modules|\.git)\/|(^|\/)\.[^/]+$/.test(path)).map((file) => ({ ...file, path: file.path.replace(/^\/+/, '') }))
       const isHtml = (path) => /\.html?$/i.test(path)
+      // Files without a page belong to the pages dropped before; new pages start over.
+      if (waiting && !goOn && !all.some(({ path }) => isHtml(path))) all = [...waiting, ...all]
+      waiting = null
       if (all.some(({ path }) => /(^|\/)package\.json$/.test(path))) {
         // A code project: its built folder, if it is in there, is a ready website.
         const built = all.map(({ path }) => /^(.*?(?:^|\/)(?:dist|build|out))\/index\.html$/.exec(path)?.[1]).find(Boolean)
@@ -156,6 +209,16 @@
         const first = all[0].path.split('/')
         if (first.length < 2 || !all.every(({ path }) => path.startsWith(`${first[0]}/`))) break
         all = all.map((file) => ({ ...file, path: file.path.slice(first[0].length + 1) }))
+      }
+      const missing = await missingFrom(all)
+      if (missing.length && !goOn) {
+        waiting = all
+        status('')
+        ask(`${say.needs}`, [...missing.slice(0, 12), ...(missing.length > 12 ? ['…'] : [])], [['on', say.goOn, '']]).then(() => { const held = waiting; waiting = null; if (held) bring(Promise.resolve(held), true) })
+        const how = document.createElement('p')
+        how.textContent = say.needsHow
+        document.querySelector('#up-ask ul').after(how)
+        return
       }
       const text = {}
       const assets = {}
@@ -183,15 +246,20 @@
       const taken = new Set(['home'])
       const pages = Object.fromEntries(htmls.map((path) => [path, path === home ? 'home' : slugOf(path, taken)]))
       let made = 0
+      const looks = {}
       for (const [index, path] of htmls.entries()) {
         status(say.page(index + 1, htmls.length))
-        const page = { path, html: text[path] }
-        const drawn = await draw(page, js)
-        if (drawn === null) note(say.noLook(path))
-        if (drawn?.byCode) { page.html = drawn.html; note(say.drawn(path)) }
+        looks[path] = await draw({ path, html: text[path] }, js)
+        if (looks[path] === null) note(say.noLook(path))
+      }
+      const choice = Object.values(looks).some((look) => look?.byCode) ? await ask(say.byCode, [], [['all', say.all, say.allHow], ['keep', say.keep, say.keepHow]]) : 'keep'
+      for (const [index, path] of htmls.entries()) {
+        status(say.page(index + 1, htmls.length))
+        const drawn = looks[path]
+        const page = { path, html: drawn?.byCode ? (choice === 'all' ? drawn.still : drawn.kept) : text[path] }
         // Only what this page uses travels with it.
         const uses = (names) => Object.fromEntries(Object.entries(names).filter(([name]) => Object.keys(css).some((sheet) => css[sheet].includes(name.split('/').pop())) || Object.keys(js).some((script) => js[script].includes(name.split('/').pop())) || page.html.includes(name.split('/').pop()) || page.html.includes(encodeURI(name.split('/').pop()))))
-        const answer = await fetch(`${base}/editor/${pages[path]}/add-page`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assets, css: uses(css), drawnCss: drawn?.css ?? '', html: page.html, js: drawn?.byCode ? {} : uses(js), pages, path, slug: pages[path] }) })
+        const answer = await fetch(`${base}/editor/${pages[path]}/add-page`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assets, css: uses(css), drawnCss: drawn?.css ?? '', html: page.html, js: drawn?.byCode && choice === 'all' ? {} : uses(js), pages, path, slug: pages[path] }) })
         const said = await answer.json().catch(() => ({}))
         if (!said.ok) { note(`${path}: ${answer.status === 413 || said.error === 'large' ? say.large : say[said.error] || said.error || say.failed}`); continue }
         made++

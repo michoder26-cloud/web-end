@@ -316,3 +316,6 @@ html.we-embedded #we-tip{bottom:16px}
 #we-phone-view .we-phone-fits.bad::before{background:#f79009}
 #we-phone-view .we-phone-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:auto;padding-top:8px}
 @media (max-width:820px){#we-phone-view{grid-template-columns:1fr}#we-phone-view .we-phone-stage{display:none}}
+
+/* Parts the page's own code makes: seen here, made anew on the public page, so they are not for changing. */
+[data-by-code] { pointer-events: none !important; }
