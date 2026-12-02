@@ -1,4 +1,6 @@
-import { isCopyPage } from './copying'
+import { isCopyPage, renderCopy } from './copying'
+import { visitDraft } from './draft'
+import { drawRoom } from './files-page'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 
 import { handleAccount } from './account'
@@ -14,7 +16,7 @@ import { tellOwnerAboutEntry } from './email'
 import { validateEntry } from './forms'
 import { guidedStart, noteClaude, notePhone } from './first-steps'
 import { endTestMode, testModeLanguage, withTestBanner } from './test-mode'
-import { copyHeaders, escapeHtml, html, notFound, privateHeaders, securityHeaders, see } from './http'
+import { cagedHeaders, copyHeaders, escapeHtml, html, notFound, privateHeaders, securityHeaders, see } from './http'
 import { loadItems, showImage } from './items'
 import { alternates, extraLanguages, keepLanguage, languageName, localizePage, localizeSite, mainLanguage, siteLanguages } from './languages'
 import { createMcpServer } from './mcp'
@@ -99,6 +101,7 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
     const drawn = await drawWithReact(env, request, url, site, rendered, { frame, sections: ordered }, { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders }, `${language ?? ''}${url.pathname}`)
     if (drawn) return drawn
   }
+  if (isCopyPage(blocks) && blocks[0].scripts) return html(renderCopy(site, page, blocks[0], `${url.origin}${url.pathname}`, true), 200, cagedHeaders)
   return html(rendered, 200, isCopyPage(blocks) ? copyHeaders : securityHeaders)
 }
 
@@ -270,7 +273,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
       }
       // Ticks "Check on your phone" on the owner's checklist.
       await notePhone(request, env)
-      const desk = ownerDesk(parts[1])
+      const desk: Desk = { ...ownerDesk(parts[1]), draft: Boolean(env.draft) }
       if (parts[2] === 'preview' && parts.length <= 5 && request.method === 'GET') return await showPreview(env, url, working, desk, parts.slice(3))
       return await handleOffice(request, env, url, working, desk, parts.slice(2))
     }
@@ -358,7 +361,8 @@ export default {
     const env: Env = { ...plainEnv, defer: (work) => context.waitUntil(work) }
     // Test mode applies to the public site only. The back office, Claude and the API always work for real.
     const path = new URL(request.url).pathname
-    const storing = await useSiteData(env, request, path)
+    if (path === '/draw-room' && request.method === 'GET') return drawRoom()
+    const storing = env.DRAFT_SUFFIX ? await visitDraft(env, request) : await useSiteData(env, request, path)
     if (storing) return storing
     // The timer of a site kept in a Durable Object: the same jobs as a site's own cron trigger.
     if (path === '/__tick') return tick(request, env)
@@ -375,6 +379,7 @@ export default {
   /** Cloudflare calls this about every 15 minutes, as wrangler.jsonc says, to run scheduled automations that are due. */
   async scheduled(controller: ScheduledController, plainEnv: Env, context: ExecutionContext): Promise<void> {
     const env: Env = { ...plainEnv, defer: (work) => context.waitUntil(work) }
+    if (env.DRAFT_SUFFIX) return
     // A site that is still moving its data runs its timed jobs once it has moved.
     if ((await useSiteData(env, null, '')) === null) await timedJobs(env, testClock(env, controller.cron) ?? Date.now())
   },
@@ -459,7 +464,7 @@ async function backOfficeViaReact(env: Env, request: Request, path: string, resp
   const theme = /(?:^|;\s*)we_theme=(light|dark|auto)\b/.exec(request.headers.get('cookie') ?? '')?.[1] ?? 'auto'
   const html = (await response.text()).replace('<div class="cms-workspace">', `<div class="cms-workspace" data-theme="${theme}">`)
   if (!env.reactDirect) return new Response(html, response)
-  if (html.includes('we-copy-menu') || html.includes('copy-edit-data') || !/<body[^>]*>/.test(html)) return new Response(html, response)
+  if (html.includes('we-copy-menu') || html.includes('id="we-files"') || html.includes('copy-edit-data') || !/<body[^>]*>/.test(html)) return new Response(html, response)
   let drawn: string
   try {
     drawn = env.reactDirect(html)

@@ -3939,6 +3939,53 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   fakeShop.close()
 }
 
+// A website made elsewhere, brought in as files: its look and code are kept, and the code only runs caged on the public page.
+{
+  const filesPost = (slug, action, body) => fetch(`${owner}/editor/${slug}/${action}`, body instanceof FormData ? { method: 'POST', body } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const dropPage = await fetch(`${owner}/files`)
+  check(dropPage.status === 200 && (await dropPage.text()).includes('src="/upload.js"') && dropPage.headers.get('content-security-policy').includes("script-src 'self'"), 'the owner has a page to drop files on')
+  check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd/files`)).status === 404, 'nobody else can open the drop page')
+  const room = await fetch(`${base}/draw-room`)
+  check(room.headers.get('content-security-policy').startsWith('sandbox allow-scripts;') && !room.headers.get('content-security-policy').includes('allow-same-origin'), 'a dropped page draws itself in a cage')
+  const photo = new FormData()
+  photo.append('file', new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], { type: 'image/png' }), 'img/dot.png')
+  const added = await (await filesPost('home', 'add-file', photo)).json()
+  check(/^\/media\/\d+$/.test(added.url ?? ''), 'a photo among the files is kept', JSON.stringify(added))
+  const badFile = new FormData()
+  badFile.append('file', new Blob(['alert(1)']), 'x.js')
+  check((await filesPost('home', 'add-file', badFile)).status === 400, 'a file that is no photo, drawing or font is refused')
+  const upload = {
+    assets: { 'img/dot.png': added.url },
+    css: { 'css/style.css': '@import "more.css"; .hero{background:url("../img/dot.png")} .menu{display:none} .menu.open{display:block}', 'css/more.css': '.more{color:red}' },
+    drawnCss: '.drawn-by-code{margin:7px}',
+    html: `<!doctype html><html lang="de" class="dark"><head><title>Upload &amp; test</title><meta name="description" content="From files"><link rel="stylesheet" href="css/style.css"><script src="https://cdn.example.com/lib.js"></script><style>.inline-style{color:blue}</style></head><body class="page" onload="boo()"><a id="a1" href="about.html#team">About</a><a id="a2" href="javascript:alert(1)">bad</a><button onclick="toggleMenu()">Menu</button><img src="img/dot.png" alt="dot"><img src="img/gone.png" alt="gone"><div class="menu">M</div><iframe src="https://maps.example.com"></iframe><script>localStorage.setItem('k','1');const pic='img/dot.png';function toggleMenu(){document.querySelector('.menu').classList.toggle('open')}</script><script src="js/app.js"></script></body></html>`,
+    js: { 'js/app.js': 'window.fromFile = "</' + 'script>"' },
+    pages: { 'index.html': 'up-test', 'about.html': 'up-about' },
+    path: 'index.html',
+    slug: 'up-test',
+  }
+  const uploaded = await (await filesPost('up-test', 'add-page', upload)).json()
+  check(uploaded.ok === true && uploaded.title === 'Upload & test' && uploaded.code === true && uploaded.missing.includes('img/gone.png') && uploaded.notKept.includes('iframe'), 'an HTML file becomes a page, and what is missing is said', JSON.stringify(uploaded))
+  check((await filesPost('other', 'add-page', upload)).status === 404 && (await filesPost('admin', 'add-page', { ...upload, slug: 'admin' })).status === 400, 'a page goes only to its own address, and never to a reserved one')
+  const editorHtml = await (await fetch(`${owner}/editor/up-test`)).text()
+  check(editorHtml.includes('id="copy-edit-data"') && editorHtml.includes('.menu.open') && editorHtml.includes('.more{color:red}') && editorHtml.includes('.drawn-by-code') && editorHtml.includes(`url("${added.url}")`) && editorHtml.includes('href="/up-about#team"') && editorHtml.includes(`src="${added.url}"`), 'the editor shows it with its whole look, links and photos', editorHtml.slice(0, 400))
+  check(!editorHtml.includes('toggleMenu(){') && !editorHtml.includes('cdn.example.com') && !editorHtml.includes('javascript:alert'), "the page's code never reaches the editor")
+  check(!(await fetch(`${owner}/editor/up-test`)).headers.get('content-security-policy').includes("script-src 'self' 'unsafe-inline'"), 'and the editor lets no inline code run')
+  const bodyNow = editorHtml.slice(editorHtml.indexOf('<body'), editorHtml.indexOf('<div id="we-edit-bar"')).replace(/^<body[^>]*>/, '').replace('>About<', '>About us<') + '<script>alert(2)</script>'
+  const saveEdited = await filesPost('up-test', 'copy', { html: bodyNow })
+  check(saveEdited.status === 200, 'it saves from the editor', `${saveEdited.status}`)
+  await call('publish_site', { note: 'files' })
+  const livePage = await fetch(`${base}/up-test`)
+  const liveHtml = await livePage.text()
+  const liveCsp = livePage.headers.get('content-security-policy') ?? ''
+  check(liveHtml.includes('>About us<') && liveHtml.includes('onclick="toggleMenu()"') && liveHtml.includes('function toggleMenu()') && liveHtml.includes('src="https://cdn.example.com/lib.js"') && liveHtml.includes(`const pic='${added.url}'`) && liveHtml.includes('window.fromFile = "<\\/script>"') && !liveHtml.includes('alert(2)'), "after editing, the public page has the owner's change and its own code", liveHtml.slice(-900))
+  check(liveCsp.startsWith('sandbox allow-scripts') && !liveCsp.includes('allow-same-origin') && !liveCsp.includes('allow-top-navigation'), 'that code is caged: it has no part in this site', liveCsp)
+  check(!(await (await fetch(`${owner}/preview/up-test`)).text()).includes('function toggleMenu()'), 'the preview, whose address is secret, runs none of it')
+  check((await fetch(`${base}${added.url}`)).headers.get('access-control-allow-origin') === '*', 'a caged page may read its fonts')
+  check(!((await fetch(base)).headers.get('content-security-policy') ?? '').includes('allow-scripts'), 'other pages stay without code')
+  await call('delete_page', { slug: 'up-test' })
+}
+
 // Last, because it replaces the private link every check above uses: the signed-in owner makes a new Claude link.
 const ownerLogin = await fetch(`${base}/admin/login`, { body: new URLSearchParams({ email: 'owner@admin.test', password: 'new-owner-password-123' }), method: 'POST', redirect: 'manual' })
 const ownerCookie = (ownerLogin.headers.get('set-cookie') ?? '').split(';')[0]

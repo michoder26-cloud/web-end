@@ -52,6 +52,8 @@ function bindable(value: unknown) {
 
 export class SiteData extends DurableObject {
   private nextAlarm: number | null = null
+  // Erased while still running: its tables are made again if it is asked for anything more.
+  private bare = false
 
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env as never)
@@ -114,6 +116,7 @@ export class SiteData extends DurableObject {
 
   /** A session for one visit. `origin` is where the site answers, for the timer to call. */
   open(origin?: string) {
+    this.ready()
     if (origin && /^https:\/\/[a-z0-9.-]+$/.test(origin) && this.state('origin') !== origin) this.setState('origin', origin)
     if (this.state('origin') && this.nextAlarm === null) this.schedule(Date.now() + busyEvery)
     return new DataSession(this)
@@ -133,6 +136,12 @@ export class SiteData extends DurableObject {
   /** The timer: asks the site to run its timed jobs, and it says when it next needs to. */
   async alarm() {
     this.nextAlarm = null
+    const expires = Number(this.state('expires') ?? 0)
+    if (expires) {
+      if (Date.now() >= expires) await this.erase()
+      else this.schedule(expires)
+      return
+    }
     const origin = this.state('origin')
     if (!origin) return
     const now = Date.now()
@@ -154,6 +163,13 @@ export class SiteData extends DurableObject {
     this.nextAlarm = null
     await this.ctx.storage.deleteAlarm()
     await this.ctx.storage.deleteAll()
+    this.bare = true
+  }
+
+  private ready() {
+    if (!this.bare) return
+    this.bare = false
+    this.migrate()
   }
 
   /**
@@ -189,8 +205,17 @@ export class SiteData extends DurableObject {
     })
   }
 
+  /** A draft's last day: it is erased then. null keeps it. */
+  async expireAt(at: number | null) {
+    this.setState('expires', at === null ? null : String(at))
+    if (at !== null) return this.schedule(at)
+    this.nextAlarm = null
+    await this.ctx.storage.deleteAlarm()
+  }
+
   /** Runs SQL the hosting runner sends, such as the owner row of a new site. */
   runSql(sql: string) {
+    this.ready()
     return this.ctx.storage.transactionSync(() => this.sql.exec(sql).rowsWritten)
   }
 }
@@ -216,6 +241,15 @@ export class DataSession extends RpcTarget {
     let diff = 0
     for (let index = 0; index < key.length; index++) diff |= key.charCodeAt(index) ^ given.charCodeAt(index)
     return diff === 0
+  }
+
+  // Only drafts (draft.ts) use these two.
+  expireAt(at: number | null) {
+    return this.data.expireAt(at)
+  }
+
+  erase() {
+    return this.data.erase()
   }
 
   // Moving a site's D1 database in here: see data-move.ts.

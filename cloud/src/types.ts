@@ -32,6 +32,10 @@ export type Env = {
   SITE_ORIGIN?: string
   DATA_JURISDICTION?: string
   DB_OLD?: D1Database
+  /** The Worker of drafts (draft.ts): how their addresses end, the key only tktf.at has, and the draft being visited. */
+  DRAFT_KEY?: string
+  DRAFT_SUFFIX?: string
+  draft?: string
 }
 
 export type Nav = { href: string; label: string }

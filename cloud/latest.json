@@ -1,4 +1,4 @@
 {
-  "version": "0.57.0",
-  "notes": "Every website opens in the free drag editor: drag any part anywhere, resize and style it. New websites start with a first page ready to drag. Pages with products, forms or members' data keep the section editor, whose bar no longer covers the website inside tktf.at."
+  "version": "0.58.0",
+  "notes": "Bring a website an AI made elsewhere: drop its ZIP, HTML files or pasted code, then change it by dragging. Its own code keeps working on the published site, caged away from your back office."
 }

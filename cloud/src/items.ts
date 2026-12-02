@@ -106,6 +106,7 @@ export async function showImage(env: Env, siteId: number, id: string) {
   if (!row) return null
   return new Response(new Uint8Array(row.bytes), {
     // A drawing opened on its own is still a document: nothing in it may run.
-    headers: { 'Cache-Control': 'public, max-age=86400', 'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox", 'Content-Type': row.type, 'X-Content-Type-Options': 'nosniff' },
+    // Fonts are read across origins by a caged page (http.ts). These files are public anyway.
+    headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=86400', 'Content-Security-Policy': "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox", 'Content-Type': row.type, 'X-Content-Type-Options': 'nosniff' },
   })
 }

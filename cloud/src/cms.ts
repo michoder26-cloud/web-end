@@ -27,6 +27,7 @@ import { pageRevisions, rememberPage, restorePageRevision } from './page-history
 import { validPromptPayId } from './promptpay'
 import { orderDetails, orderHistory, orderLines, orderNumber, orderStatuses, paymentName, setOrderStatus } from './shop'
 import { setStaff, staffAreas, staffPermissions } from './staff'
+import { filesPage } from './files-page'
 import { statsPage } from './stats-office'
 import type { StaffArea, StaffMember } from './staff'
 import { words } from './text'
@@ -45,7 +46,7 @@ export type Spec = { fields?: Spec[]; key: string; kind: Kind; label: string; op
 export type Notice = { error?: string; saved?: string }
 
 /** Who is in the back office and where it lives: an owner, through a private link or an account, or a staff member. */
-export type Desk = { accountOwner: boolean; base: string; code: null | string; staff: null | StaffMember }
+export type Desk = { accountOwner: boolean; base: string; code: null | string; draft?: boolean; staff: null | StaffMember }
 export const ownerDesk = (code: string): Desk => ({ accountOwner: true, base: `/owner/${code}`, code, staff: null })
 export const adminDesk = (): Desk => ({ accountOwner: true, base: '/admin', code: null, staff: null })
 export const staffDesk = (staff: StaffMember): Desk => ({ accountOwner: false, base: '/staff', code: null, staff })
@@ -862,6 +863,7 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
     const to = back.startsWith(`${owner}/`) && !back.includes('//') ? back : `${owner}/dashboard`
     return see(url, to, `we_theme=${id}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`)
   }
+  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(site, desk)
   if (area === 'messages' && !id) return post ? notFound() : office(site, desk, t.messagesHeading, await messageList(env, site, desk))
 
   const platform = handlePlatform(request, env, url, site, desk, area, id, action, extra, saved)

@@ -24,7 +24,11 @@ export type CopyBlock = Block & {
   bodyAttrs?: Record<string, string>
   menu?: { href: string; label: string }[]
   pending?: string[]
+  // The page's own code, when it was brought in as files. It runs only on the public page, caged. See upload.ts.
+  scripts?: PageScript[]
 }
+
+export type PageScript = { src?: string; text?: string; type?: string }
 
 const removedTags = new Set(['script', 'noscript', 'iframe', 'object', 'embed', 'applet', 'base', 'frame', 'frameset', 'template', 'portal', 'meta', 'title', 'source', 'track', 'audio', 'param'])
 // Cookie notices, chat bubbles and pop-ups that need the old site's code: without it they only cover the page.
@@ -255,7 +259,7 @@ export function withoutConsentBoxes(html: string) {
 }
 
 /** A copied page's body as the owner arranged it in the editor, cleaned again: nothing in it may run. */
-export async function cleanEditedBody(html: string) {
+export async function cleanEditedBody(html: string, ownCode = false) {
   const out = await new HTMLRewriter()
     .on('*', {
       element(element) {
@@ -265,7 +269,7 @@ export async function cleanEditedBody(html: string) {
         if (id === 'we-edit-bar' || id === 'we-tools' || id === 'copy-edit-data' || /(^|\s)we-copy-menu(\s|$)/.test(element.getAttribute('class') ?? '')) { element.remove(); return }
         for (const [rawName, value] of [...element.attributes]) {
           const name = rawName.toLowerCase()
-          if (name.startsWith('on') || name.startsWith('data-we-') || ['contenteditable', 'srcdoc', 'formaction', 'nonce', 'spellcheck'].includes(name)) element.removeAttribute(rawName)
+          if ((name.startsWith('on') && !ownCode) || name.startsWith('data-we-') || ['contenteditable', 'srcdoc', 'formaction', 'nonce', 'spellcheck'].includes(name)) element.removeAttribute(rawName)
           else if (['href', 'src', 'xlink:href', 'action', 'poster', 'background'].includes(name) && /^\s*(javascript|vbscript|data:text)/i.test(value)) element.setAttribute(rawName, '#')
         }
       },
@@ -276,7 +280,7 @@ export async function cleanEditedBody(html: string) {
 }
 
 /** A worker that copies files until its share of outside requests is used up. */
-function copier(env: Env, siteId: number) {
+export function copier(env: Env, siteId: number) {
   let left = maxFetches
   const copies = new Map<string, string>()
   const failed = new Set<string>()
@@ -331,7 +335,7 @@ const waitMark = (href: string, media = '') => `/*we-wait ${encodeURIComponent(h
 const waitMarks = /\/\*we-wait (\S+) (\S*)\*\//g
 
 /** Reads one style sheet with the sheets it imports, all addresses made absolute. */
-async function readSheet(work: ReturnType<typeof copier>, text: string, base: string, media = '') {
+export async function readSheet(work: ReturnType<typeof copier>, text: string, base: string, media = '') {
   const imports: string[] = []
   const own = text.replace(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?\s*([^;]*);/gi, (_, address: string, wanted: string) => {
     try {
@@ -510,8 +514,19 @@ const phoneMenu = (menu: CopyBlock['menu'], language?: string) =>
 
 const menuCss = '.we-copy-menu{position:fixed;right:14px;bottom:14px;z-index:2147483647;font:600 15px/1.3 system-ui,sans-serif}.we-copy-menu summary{list-style:none;cursor:pointer;background:#111;color:#fff;border-radius:999px;padding:12px 18px;box-shadow:0 4px 16px rgba(0,0,0,.25)}.we-copy-menu summary::-webkit-details-marker{display:none}.we-copy-menu nav{position:absolute;right:0;bottom:52px;display:flex;flex-direction:column;min-width:200px;max-height:70vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:6px}.we-copy-menu a{color:#111;text-decoration:none;padding:11px 14px;border-radius:10px}.we-copy-menu a:hover{background:#f1f1f1}@media (min-width:900px){.we-copy-menu{display:none}}@media (min-width:768px){.we-hide-desktop{display:none!important}}@media (max-width:767px){.we-hide-phone{display:none!important}.we-phone-fit{translate:none!important;max-width:100%!important;min-width:0!important;overflow-wrap:anywhere}img.we-phone-fit,video.we-phone-fit{height:auto!important}.we-phone-stack{flex-direction:column!important;flex-wrap:nowrap!important;grid-template-columns:minmax(0,1fr)!important;grid-template-areas:none!important;align-items:stretch!important}.we-phone-stack>*{width:auto!important;max-width:100%!important;min-width:0!important;flex:0 1 auto!important;margin-left:0!important;margin-right:0!important;grid-column:auto!important;grid-row:auto!important}.we-phone-roomy{gap:16px!important;row-gap:16px!important}.we-phone-text{font-size:15px!important;line-height:1.5!important}.we-phone-tap{min-height:44px!important;display:inline-flex!important;align-items:center!important}.we-phone-head{font-size:clamp(28px,8.5vw,40px)!important;line-height:1.15!important;overflow-wrap:anywhere}}'
 
-/** A copied page, with the old site's look and none of its code. */
-export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string) {
+// Code in a cage may not use the browser's storage, and stops at the first try. This gives it one that lasts for the visit.
+const cageStart = `(function(){try{window.localStorage}catch(e){var S=function(){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){var k=Object.keys(m)[i];return k===undefined?null:k},get length(){return Object.keys(m).length}}};Object.defineProperty(window,'localStorage',{value:S()});Object.defineProperty(window,'sessionStorage',{value:S()})}})()`
+
+const scriptTags = (scripts: PageScript[]) =>
+  [{ text: cageStart } as PageScript, ...scripts]
+    .map((one) => `<script${one.type ? ` type="${escapeHtml(one.type)}"` : ''}${one.src ? ` src="${escapeHtml(one.src)}"` : ''}>${one.src ? '' : String(one.text ?? '').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}</script>`)
+    .join('\n')
+
+/**
+ * A copied page, with the old site's look and none of its code. With `run`, a page brought in as files also gets its own
+ * code back: only for the public page, which must be sent with cagedHeaders.
+ */
+export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string, run = false) {
   const settings = JSON.parse(site.settings) as Settings
   const lang = /^[a-zA-Z-]{2,12}$/.test(block.htmlAttrs?.lang ?? '') ? block.htmlAttrs!.lang : /^[a-zA-Z-]{2,12}$/.test(settings.language ?? '') ? settings.language! : 'en'
   const title = page.slug === 'home' || page.title.includes(settings.name) ? page.title : `${page.title} | ${settings.name}`
@@ -539,7 +554,7 @@ export function renderCopy(site: SiteRow, page: { description: string; slug: str
 <body${attributes(block.bodyAttrs)}>
 ${body}
 ${phoneMenu(block.menu, settings.language)}
-</body>
+${run && block.scripts ? scriptTags(block.scripts) : ''}</body>
 </html>`
 }
 

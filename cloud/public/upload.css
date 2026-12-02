@@ -1,0 +1,23 @@
+:root { --up-bg: #f6f5f2; --up-panel: #fff; --up-ink: #1c1b19; --up-soft: #6d6a63; --up-line: #dcd8cf; --up-brand: #2457e6; --up-on: #fff; }
+@media (prefers-color-scheme: dark) { :root { --up-bg: #141517; --up-panel: #222326; --up-ink: #ecebe7; --up-soft: #a9a7a1; --up-line: #3a3b3f; --up-brand: #7aa2ff; --up-on: #0a1326; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--up-bg); color: var(--up-ink); font: 400 16px/1.5 'Wix Madefor Text', system-ui, sans-serif; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { margin: 20px 0 4px; font-size: 32px; line-height: 1.15; }
+h2 { margin: 28px 0 8px; font-size: 16px; font-weight: 600; }
+.up-back { color: var(--up-soft); font-size: 14px; }
+.up-intro { margin: 0 0 20px; color: var(--up-soft); }
+#up-drop { display: grid; justify-items: center; gap: 14px; padding: 44px 16px; border: 2px dashed var(--up-line); border-radius: 16px; background: var(--up-panel); text-align: center; }
+#up-drop.is-over { border-color: var(--up-brand); }
+#up-drop strong { font-size: 20px; }
+#up-drop small { color: var(--up-soft); }
+.up-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.up-btn { display: inline-block; position: relative; padding: 10px 18px; border: 1px solid var(--up-line); border-radius: 10px; background: var(--up-panel); color: var(--up-ink); font: 600 15px/1.3 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+.up-btn--main { border-color: var(--up-brand); background: var(--up-brand); color: var(--up-on); }
+.up-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.up-btn:focus-within, .up-btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--up-brand); outline-offset: 2px; }
+[hidden] { display: none !important; }
+textarea { display: block; width: 100%; margin-bottom: 12px; padding: 12px; border: 1px solid var(--up-line); border-radius: 12px; background: var(--up-panel); color: var(--up-ink); font: 13px/1.5 ui-monospace, Consolas, monospace; }
+#up-status { min-height: 1.5em; font-weight: 600; }
+#up-notes { padding-left: 20px; color: var(--up-soft); font-size: 14px; overflow-wrap: anywhere; }
+.up-room { position: fixed; left: -3000px; top: 0; width: 1280px; height: 800px; border: 0; }

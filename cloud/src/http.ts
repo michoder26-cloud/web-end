@@ -8,6 +8,10 @@ export const securityHeaders = {
 // A page moved with its own look may still load fonts and photos from the old site until they are copied. Scripts stay off.
 export const copyHeaders = { ...securityHeaders, 'Content-Security-Policy': securityHeaders['Content-Security-Policy'].replace("font-src 'self'", "font-src 'self' https: data:") }
 
+// A page with its own code, brought in as files. The sandbox gives it an empty origin: its code runs, but it is a stranger
+// to this site, so it can't read the back office, use anyone's login, or see cookies.
+export const cagedHeaders = { ...securityHeaders, 'Content-Security-Policy': "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads; default-src https: data: blob: 'self' 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" }
+
 // Owner links hold a secret, so they must not leak to other sites or search engines.
 export const privateHeaders = { ...securityHeaders, 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' }
 

@@ -11,6 +11,7 @@ import { escapeHtml, html, notFound, privateHeaders } from './http'
 import { loadItems, saveImage, showImage } from './items'
 import { blockSchema, findProblems, itemSchema, maxBlocksBytes, maxPagesPerSite, pageSlugSchema, settingsShape } from './mcp'
 import { officeText } from './office-words'
+import { saveUpload, saveUploadedFile, uploadSchema } from './upload'
 import { pageHistoryList, pageRevision, rememberPage, restorePageRevision } from './page-history'
 import { renderPage, siteLook } from './render'
 import { siteFontNames, siteStyles } from './theme'
@@ -142,7 +143,7 @@ function copyEditor(site: SiteRow, desk: Desk, slug: string, title: string, bloc
   const th = t.lang === 'th'
   const page = renderCopy(site, { description: '', slug, title }, block, '/')
   const data = JSON.stringify({ base: desk.base, lang: th ? 'th' : 'en', slug }).replace(/</g, '\\u003c')
-  const canPublish = allows(desk, 'publish')
+  const canPublish = allows(desk, 'publish') && !desk.draft
   const bar = `<div id="we-edit-bar" role="toolbar"><a href="${escapeHtml(desk.base)}/dashboard" target="_top">${th ? '← แดชบอร์ด' : '← Dashboard'}</a><span id="we-edit-status">${th ? 'คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์' : 'Click to select, drag to move, double-click to type'}</span><label id="we-edit-free-label"><input id="we-edit-free" type="checkbox">${th ? 'วางแทรกระหว่างส่วน' : 'Drop between parts'}</label><button id="we-edit-doctor" type="button">${th ? '🩺 หมอเว็บ' : '🩺 Site doctor'}</button><button id="we-edit-layers" type="button">${th ? '🗂 เลเยอร์' : '🗂 Layers'}</button><button id="we-edit-add" type="button">${th ? '➕ เพิ่ม' : '➕ Add'}</button><button id="we-edit-undo" type="button" disabled title="Ctrl+Z">${th ? '↶ เลิกทำ' : '↶ Undo'}</button><button id="we-edit-redo" type="button" disabled title="Ctrl+Y">${th ? '↷ ทำซ้ำ' : '↷ Redo'}</button><button id="we-edit-help" type="button" title="?">?</button><button id="we-edit-save" type="button" disabled>${th ? 'บันทึก' : 'Save'}</button>${canPublish ? `<button id="we-edit-publish" type="button">${th ? 'เผยแพร่' : 'Publish'}</button>` : ''}</div>`
   const tools = `${bar}<script id="copy-edit-data" type="application/json">${data}</script><link rel="stylesheet" href="/copy-editor.css"><script src="/copy-editor.js"></script>`
   return html(page.replace(/<\/body>\s*<\/html>\s*$/, `${tools}</body></html>`).replace('<head>', '<head><meta name="robots" content="noindex">'), 200, copyEditorHeaders)
@@ -164,7 +165,7 @@ async function saveCopy(request: Request, env: Env, site: SiteRow, slug: string)
   const blocks = current ? (JSON.parse(current.blocks) as Block[]) : first ? [first.block] : []
   if (!isCopyPage(blocks)) return json({ error: 'not found' }, 404)
   // The editor sends the whole page as the owner arranged it; it is cleaned again here, so nothing in it can run.
-  const edited = parsed.data.html ? { block: { ...blocks[0], html: withoutConsentBoxes(await cleanEditedBody(parsed.data.html)) }, notFound: [] as string[] } : editCopy(blocks[0], parsed.data)
+  const edited = parsed.data.html ? { block: { ...blocks[0], html: withoutConsentBoxes(await cleanEditedBody(parsed.data.html, Boolean(blocks[0].scripts))) }, notFound: [] as string[] } : editCopy(blocks[0], parsed.data)
   if (parsed.data.html && !edited.block.html.trim()) return json({ error: t.notSaved('the page would be empty') }, 400)
   const stored = JSON.stringify([edited.block])
   if (stored.length > maxCopyBytes) return json({ error: t.notSaved(t.pageTooLarge) }, 400)
@@ -338,7 +339,7 @@ async function changeOrder(request: Request, env: Env, site: SiteRow, desk: Desk
 }
 
 async function publishNow(env: Env, site: SiteRow, desk: Desk) {
-  if (!allows(desk, 'publish')) return json({ error: 'You may not publish.' }, 403)
+  if (!allows(desk, 'publish') || desk.draft) return json({ error: 'You may not publish.' }, 403)
   const published = await publishVersion(env, site, officeText(site).lang === 'th' ? 'เผยแพร่จากตัวแก้เว็บ' : 'Published from the editor')
   return published.error ? json({ error: published.error }, 409) : json({ ok: true, version: published.id })
 }
@@ -394,6 +395,25 @@ async function uploadImage(request: Request, env: Env, site: SiteRow) {
   return stored.error ? json({ error: stored.error }, 400) : json({ url: stored.url })
 }
 
+// ---- Files somebody brings in (files-page.ts is where they drop them, upload.ts reads them) ----
+
+async function addFile(request: Request, env: Env, site: SiteRow) {
+  const file = (await request.formData().catch((): null => null))?.get('file')
+  if (!(file instanceof File) || !file.size) return json({ error: 'empty' }, 400)
+  const stored = await saveUploadedFile(env, site, file)
+  return stored.error ? json({ error: stored.error }, 400) : json({ url: stored.url })
+}
+
+async function addUploadedPage(request: Request, env: Env, site: SiteRow, slug: string) {
+  const parsed = uploadSchema.safeParse(await request.json().catch((): null => null))
+  if (!parsed.success) return json({ error: firstProblem(parsed.error) }, 400)
+  if (parsed.data.slug !== slug) return json({ error: 'not found' }, 404)
+  const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM pages WHERE site_id = ? AND slug != ?').bind(site.id, slug).first<{ total: number }>()
+  if ((count?.total ?? 0) >= maxPagesPerSite) return json({ error: 'too many pages' }, 400)
+  const saved = await saveUpload(env, site, parsed.data)
+  return 'error' in saved ? json({ error: saved.error }, 400) : json({ ok: true, ...saved })
+}
+
 /**
  * /editor/<page>, and POST to it to save; POST /editor/<page>/image to upload a photo.
  * GET /editor/<page>/media/<id> shows an uploaded photo, which visitors can't see before the first publish.
@@ -427,6 +447,10 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
   }
   if (request.method !== 'POST') return notFound()
   if (!action) return savePage(request, env, site, page)
+  if (action === 'add-file') return desk.accountOwner ? addFile(request, env, site) : notFound()
+  if (action === 'add-page') return desk.accountOwner ? addUploadedPage(request, env, site, page) : notFound()
+  // A draft has no shop and no settings of its own yet.
+  if (desk.draft && ['order', 'product', 'settings', 'shopify'].includes(action)) return notFound()
   if (action === 'image') return uploadImage(request, env, site)
   if (action === 'copy') return saveCopy(request, env, site, page)
   if (action === 'panel') return json(await panelData(env, site, desk))

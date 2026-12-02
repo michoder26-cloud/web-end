@@ -919,7 +919,8 @@
     make('p', { text: say.addHint }),
     make('div', { class: 'we-add-grid' }, ...Object.keys(parts).map((name) => make('button', { type: 'button', 'data-part': name }, make('span', { class: 'we-add-icon' }, icon(icons[name])), make('span', { text: say[name] }))),
       make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' })),
-      make('button', { type: 'button', 'data-part': 'pages' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'หน้า' : 'Page' }))),
+      make('button', { type: 'button', 'data-part': 'pages' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'หน้า' : 'Page' })),
+      make('button', { type: 'button', 'data-part': 'files' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'วางไฟล์เว็บ' : 'Your files' }))),
   )
   document.body.append(addMenu)
   // Where a new part goes: after the selected part, or after the part in the middle of the window.
@@ -933,6 +934,7 @@
     if (!name) return
     if (name === 'shop') { openShop(); return }
     if (name === 'pages') { openPages(); return }
+    if (name === 'files') { location.href = `${data.base}/files`; return }
     addMenu.hidden = true
     remember()
     const made = parts[name]()

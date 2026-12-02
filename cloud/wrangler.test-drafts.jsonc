@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Runs the Worker of drafts (src/draft.ts) for tests/drafts.mjs. The key below is for tests only:
+  // node_modules/.bin/wrangler dev -c wrangler.test-drafts.jsonc --local --port 8798, then node tests/drafts.mjs.
+  "name": "drafts-test",
+  "main": "worker.ts",
+  "rules": [{ "type": "Text", "globs": ["**/BUILD_ID", "**/migrations/*.sql"], "fallthrough": true }],
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "vars": { "DRAFT_SUFFIX": "-try.localhost", "DRAFT_KEY": "test-only-draft-key-0123456789abcdef" },
+  "durable_objects": {
+    "bindings": [{ "name": "SITE_DATA", "class_name": "SiteData" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SiteData"] }],
+}
