@@ -34,7 +34,7 @@ export async function visitDraft(env: Env, request: Request): Promise<Response |
   if (id === 'new') return manageDrafts(env, request, url)
   if (!(await realId(env, id))) return gone(404)
   // Only the editor, its preview and the photos on the page. No email, webhooks, Claude links, shop or public pages.
-  const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || url.pathname === '/draw-room' || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET')
+  const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(download|editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || url.pathname === '/draw-room' || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET')
   if (!allowed) return gone(404)
   env.DB = dataOf(env, id)
   env.draft = id
@@ -43,6 +43,8 @@ export async function visitDraft(env: Env, request: Request): Promise<Response |
     await (await sessionOf(env.DB)!).erase()
     return gone(410)
   }
+  // Taking the files home comes with an account: tktf.at keeps the draft then.
+  if (/^\/owner\/[^/]+\/download\/?$/.test(url.pathname) && !(await (await sessionOf(env.DB)!).kept())) return Response.json({ error: 'keep' }, { headers: { 'Cache-Control': 'no-store' }, status: 403 })
   return null
 }
 

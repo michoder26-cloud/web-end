@@ -3983,6 +3983,25 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   check(!(await (await fetch(`${owner}/preview/up-test`)).text()).includes('function toggleMenu()'), 'the preview, whose address is secret, runs none of it')
   check((await fetch(`${base}${added.url}`)).headers.get('access-control-allow-origin') === '*', 'a caged page may read its fonts')
   check(!((await fetch(base)).headers.get('content-security-policy') ?? '').includes('allow-scripts'), 'other pages stay without code')
+  // The whole site as plain files.
+  const zipped = await fetch(`${owner}/download`)
+  const zipBytes = Buffer.from(await zipped.arrayBuffer())
+  const inZip = {}
+  for (let at = 0; zipBytes.readUInt32LE(at) === 0x04034b50;) {
+    const size = zipBytes.readUInt32LE(at + 18)
+    const nameLength = zipBytes.readUInt16LE(at + 26)
+    const start = at + 30 + nameLength + zipBytes.readUInt16LE(at + 28)
+    inZip[zipBytes.subarray(at + 30, at + 30 + nameLength).toString()] = zipBytes.subarray(start, start + size)
+    at = start + size
+  }
+  const upFile = inZip['up-test.html']?.toString() ?? ''
+  const homeFile = inZip['index.html']?.toString() ?? ''
+  const photoName = Object.keys(inZip).find((name) => name.startsWith(`media/${added.url.split('/')[2]}.`))
+  check(zipped.status === 200 && zipped.headers.get('content-type') === 'application/zip' && homeFile.startsWith('<!doctype html>') && Boolean(inZip['README.txt']), 'the owner downloads the site as plain files', `${zipped.status} ${Object.keys(inZip).join(', ').slice(0, 300)}`)
+  check(upFile.includes('>About us<') && upFile.includes('function toggleMenu()') && upFile.includes('onclick="toggleMenu()"') && upFile.includes(`src="${photoName}"`) && upFile.includes(`const pic='${photoName}'`) && inZip[photoName]?.length > 50, 'a downloaded page has its changes, its code and its photos', upFile.slice(-700))
+  const pointsAway = (text) => [...text.replace(/<script\b[\s\S]*?<\/script>/gi, '').matchAll(/\s(?:href|src|action)="(\/(?!\/)[^"]*)"|url\("?(\/(?!\/)[^")]*)/g)].map((match) => match[1] ?? match[2])
+  check(Object.entries(inZip).filter(([name]) => /\.(html|css)$/.test(name)).every(([, bytes]) => pointsAway(bytes.toString()).length === 0), 'nothing in the files points at an address that is not there', Object.entries(inZip).filter(([name]) => /\.(html|css)$/.test(name)).map(([name, bytes]) => `${name}: ${pointsAway(bytes.toString()).slice(0, 4)}`).filter((line) => !line.endsWith(': ')).join(' | ').slice(0, 600))
+  check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd/download`)).status === 404 && (await fetch(`${base}/download`)).status === 404, 'nobody else can download it')
   await call('delete_page', { slug: 'up-test' })
 }
 

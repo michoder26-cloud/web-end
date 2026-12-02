@@ -252,6 +252,10 @@ export class DataSession extends RpcTarget {
     return this.data.erase()
   }
 
+  kept() {
+    return this.data.state('expires') === null
+  }
+
   // Moving a site's D1 database in here: see data-move.ts.
   moveState() {
     return this.data.state('move')

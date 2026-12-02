@@ -313,10 +313,7 @@ ${jsx}
   const [fontCss, siteCss] = await Promise.all([asset('/fonts/fonts.css').then((found) => found?.text() ?? ''), asset('/site.css').then((found) => found?.text() ?? '')])
   const style = get(bodyTag, 'data-style') ?? 'studio'
   const look = get(bodyTag, 'style') ?? ''
-  // A style names its fonts where it sets --display and --body. Only those families are carried along.
-  const naming = [look, ...[...siteCss.matchAll(/([^{}]*)\{([^{}]*--(?:display|body):[^{}]*)\}/g)].filter((rule) => !rule[1].includes('data-style') || rule[1].includes(`data-style='${style}'`) || rule[1].includes(`data-style="${style}"`)).map((rule) => rule[2])].join(' ')
-  const families = new Set([...naming.matchAll(/'([^']+)'/g)].map((match) => match[1]))
-  const faces = (fontCss.match(/@font-face\s*\{[^}]*\}/g) ?? []).filter((face) => families.has(/font-family:\s*'([^']+)'/.exec(face)?.[1] ?? ''))
+  const faces = fontsInUse(fontCss, siteCss, [`<body data-style="${style}" style="${look}">`])
   const fontFiles = [...new Set(faces.flatMap((face) => [...face.matchAll(/url\((\/fonts\/[^)]+)\)/g)].map((match) => match[1])))].slice(0, 30)
   const customCss = settings.customCss ? `\n/* CSS the owner added in the settings. */\n${settings.customCss}\n` : ''
   // The stylesheet is served as a plain file, so no build tool rewrites it and the project looks exactly like the site.
@@ -479,6 +476,16 @@ const crc32 = (bytes: Uint8Array) => {
   let crc = 0xffffffff
   for (let index = 0; index < bytes.length; index++) crc = crcTable[(crc ^ bytes[index]) & 0xff] ^ (crc >>> 8)
   return (crc ^ 0xffffffff) >>> 0
+}
+
+/** The font faces of the styles in use. Each page's body tag says its style. */
+export function fontsInUse(fontCss: string, siteCss: string, bodyTags: string[]) {
+  const styles = bodyTags.map((tag) => /data-style="([^"]*)"/.exec(tag)?.[1] ?? 'studio')
+  const looks = bodyTags.map((tag) => tag.replaceAll('&#39;', "'"))
+  // A style names its fonts where it sets --display and --body. Only those families are carried along.
+  const naming = [...looks, ...[...siteCss.matchAll(/([^{}]*)\{([^{}]*--(?:display|body):[^{}]*)\}/g)].filter((rule) => !rule[1].includes('data-style') || styles.some((style) => rule[1].includes(`data-style='${style}'`) || rule[1].includes(`data-style="${style}"`))).map((rule) => rule[2])].join(' ')
+  const families = new Set([...naming.matchAll(/'([^']+)'/g)].map((match) => match[1]))
+  return (fontCss.match(/@font-face\s*\{[^}]*\}/g) ?? []).filter((face) => families.has(/font-family:\s*'([^']+)'/.exec(face)?.[1] ?? ''))
 }
 
 /** A zip file with nothing compressed. Photos and fonts are compressed already, and the text is small. */

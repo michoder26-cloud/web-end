@@ -1,4 +1,4 @@
 {
-  "version": "0.58.0",
-  "notes": "Bring a website an AI made elsewhere: drop its ZIP, HTML files or pasted code, then change it by dragging. Its own code keeps working on the published site, caged away from your back office."
+  "version": "0.59.0",
+  "notes": "Download your website as plain files: a ZIP with every page, its photos, fonts and own code, to open with a double-click or put on any web host."
 }

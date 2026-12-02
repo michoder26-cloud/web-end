@@ -39,7 +39,9 @@ check(page.status === 200 && (await ask(host, owner)).text.includes('Hello draft
 check((await ask(host, owner)).text.includes('id="we-edit-publish"') === false && (await send('home/publish', {})).status === 403, 'a draft cannot be published')
 check((await send('home/shopify', { shop: 'x.myshopify.com' })).status === 404, 'a draft fetches no shop')
 check((await ask(host, `${owner}/preview`)).text.includes('Hello draft') && (await ask(host, '/home')).status === 404, 'its preview works and visitors see nothing')
+check((await ask(host, `${owner}/download`)).status === 403, 'a draft is downloaded only once it is kept')
 check((await manage('/keep', { id: one.id })).text.includes('true') && (await ask(host, owner)).status === 200, 'a draft can be kept')
+check((await ask(host, `${owner}/download`)).headers['content-type'] === 'application/zip', 'a kept draft can be downloaded')
 check((await manage('/erase', { id: 'b'.repeat(28) })).status === 400, 'only a real draft can be erased')
 check((await manage('/erase', { id: one.id })).text.includes('true'), 'a draft can be erased')
 const after = [await ask(host, owner), await ask(host, owner), await ask(host, '/media/1')]

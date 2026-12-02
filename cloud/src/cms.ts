@@ -28,6 +28,7 @@ import { validPromptPayId } from './promptpay'
 import { orderDetails, orderHistory, orderLines, orderNumber, orderStatuses, paymentName, setOrderStatus } from './shop'
 import { setStaff, staffAreas, staffPermissions } from './staff'
 import { filesPage } from './files-page'
+import { staticZip } from './static-export'
 import { statsPage } from './stats-office'
 import type { StaffArea, StaffMember } from './staff'
 import { words } from './text'
@@ -840,6 +841,13 @@ export function staffMay(staff: StaffMember, post: boolean, area?: string, id?: 
   return false
 }
 
+/** The site as plain files, to open or host anywhere. */
+async function downloadSite(env: Env, url: URL, site: SiteRow, desk: Desk) {
+  const made = await staticZip(env, site, url.origin, desk.draft)
+  if ('error' in made) return Response.json({ error: made.error }, { headers: { 'Cache-Control': 'no-store' }, status: 400 })
+  return new Response(made.bytes, { headers: { 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="${made.name}"`, 'Content-Type': 'application/zip', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' } })
+}
+
 /** The back office, for the owner through their secret link, or for staff through /staff with the areas the owner gave them. */
 export async function handleOffice(request: Request, env: Env, url: URL, site: SiteRow, desk: Desk, parts: string[]) {
   const post = request.method === 'POST'
@@ -863,6 +871,7 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
     const to = back.startsWith(`${owner}/`) && !back.includes('//') ? back : `${owner}/dashboard`
     return see(url, to, `we_theme=${id}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`)
   }
+  if (area === 'download' && !id && desk.accountOwner) return post ? notFound() : downloadSite(env, url, site, desk)
   if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(site, desk)
   if (area === 'messages' && !id) return post ? notFound() : office(site, desk, t.messagesHeading, await messageList(env, site, desk))
 

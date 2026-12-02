@@ -37,6 +37,9 @@
   Object.assign(say, th
     ? { historyLabel: 'ประวัติ', historyHint: 'ทุกครั้งที่บันทึกจะเก็บไว้ คลิกเพื่อดู แล้วกู้คืนได้ในคลิกเดียว', historyPage: 'หน้านี้', historySite: 'ทั้งเว็บ · ที่เคยเผยแพร่', historyNow: 'ตอนนี้', historyLive: 'ออนไลน์อยู่', historyHidden: 'ซ่อนอยู่', historyUnsaved: 'ยังไม่บันทึก', historyEmpty: 'ยังไม่มีประวัติ บันทึกครั้งแรกแล้วจะเริ่มเก็บ', historyLoading: 'กำลังโหลดประวัติ…', historyRestore: 'กู้คืนแบบนี้', historyBack: 'กลับไปแก้ต่อ', historySaved: 'บันทึกเมื่อ {when}', historyRestoring: 'กำลังกู้คืน…', historySiteAsk: 'ย้อนทั้งเว็บกลับไปเป็นแบบที่เผยแพร่เมื่อ {when}?\nคนที่เข้าเว็บจะเห็นแบบนั้นทันที ส่วนหน้าตอนนี้จะเก็บไว้ในประวัติของแต่ละหน้า', historyKept: 'หน้าตอนนี้จะเก็บไว้ในประวัติ ย้อนกลับได้เสมอ', justNow: 'เมื่อสักครู่', minutesAgo: '{n} นาทีที่แล้ว', today: 'วันนี้ {time}', yesterday: 'เมื่อวาน {time}' }
     : { historyLabel: 'History', historyHint: 'Every save is kept. Click one to see it, and put it back in one click.', historyPage: 'This page', historySite: 'Whole site · published versions', historyNow: 'Now', historyLive: 'Live', historyHidden: 'Hidden', historyUnsaved: 'Not saved', historyEmpty: 'No history yet. It starts with your first save.', historyLoading: 'Loading the history…', historyRestore: 'Restore this version', historyBack: 'Back to editing', historySaved: 'Saved {when}', historyRestoring: 'Restoring…', historySiteAsk: 'Put the whole site back to the version published {when}?\nVisitors see it at once. The pages as they are now are kept in each page’s history.', historyKept: 'The page as it is now stays in the history, so you can always go back.', justNow: 'just now', minutesAgo: '{n} min ago', today: 'Today {time}', yesterday: 'Yesterday {time}' })
+  Object.assign(say, th
+    ? { downloadLabel: 'ดาวน์โหลดเว็บ', downloading: 'กำลังเตรียมไฟล์…', downloaded: 'ดาวน์โหลดแล้ว เปิดไฟล์ index.html ใน ZIP ได้เลย', downloadKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะดาวน์โหลดได้', downloadLarge: 'เว็บใหญ่เกินไปสำหรับดาวน์โหลดครั้งเดียว', downloadEmpty: 'ยังไม่มีหน้าที่บันทึกไว้ แก้แล้วกดบันทึกก่อน' }
+    : { downloadLabel: 'Download the website', downloading: 'Preparing the files…', downloaded: 'Downloaded. Open index.html in the ZIP.', downloadKeep: 'Sign in first to download.', downloadLarge: 'The website is too large for one download.', downloadEmpty: 'No page is saved yet. Change something and save first.' })
   const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
@@ -149,6 +152,7 @@
     phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
     center: '<path d="M12 3v18"/><path d="M6 8h12M8 16h8"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.8-1.4-.8-2.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.5-4-8.3-9-8.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    download: '<path d="M12 4v11"/><path d="M7.5 11l4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>',
     drop: '<path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M4 19h16"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     pen: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/>',
@@ -194,7 +198,7 @@
       ),
       gap(),
       make('span', { id: 'we-edit-status', class: 'we-status', role: 'status' }),
-      group(iconButton('we-edit-help', 'help', say.shortcuts, '?')),
+      group(...(data.download ? [iconButton('we-edit-download', 'download', say.downloadLabel)] : []), iconButton('we-edit-help', 'help', say.shortcuts, '?')),
       group(saveButton, ...(canPublish ? [make('button', { type: 'button', id: 'we-edit-publish', class: 'we-btn we-btn-primary' }, make('span', { text: say.publishLabel }))] : [])),
     )
   }
@@ -1876,6 +1880,22 @@
     dirty = false
     status(say.saved)
   }
+  // The whole site as a ZIP of plain files, with what was just changed.
+  const download = async () => {
+    if (dirty) await save()
+    status(say.downloading)
+    const response = await fetch(`${data.base}/download`)
+    if (!response.ok) {
+      const answer = await response.json().catch(() => ({}))
+      if (answer.error === 'keep' && parentOrigin) window.parent.postMessage({ type: 'we-keep' }, parentOrigin)
+      throw new Error({ keep: say.downloadKeep, large: say.downloadLarge, empty: say.downloadEmpty }[answer.error] || say.failed)
+    }
+    const href = URL.createObjectURL(await response.blob())
+    const link = make('a', { href, download: /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1] ?? 'website.zip' })
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(href), 60000)
+    status(say.downloaded)
+  }
   document.getElementById('we-edit-bar').addEventListener('click', async (event) => {
     const id = event.target.closest('button')?.id
     if (!id) return
@@ -1888,6 +1908,7 @@
       else if (id === 'we-edit-phone') await openPhone()
       else if (id === 'we-edit-history') { if (historyPanel.hidden) await openHistory(); else historyPanel.hidden = true }
       else if (id === 'we-edit-help') { toggleHelp(); addMenu.hidden = true }
+      else if (id === 'we-edit-download') await download()
       else if (id === 'we-edit-save') await save()
       else if (id === 'we-edit-publish') {
         if (dirty) await save()
@@ -1910,13 +1931,14 @@
   // pressed. Only that page is told and heard. If it does not answer (an older tktf.at), the toolbar stays here.
   if (parentOrigin) {
     const bar = document.getElementById('we-edit-bar')
-    const ids = { undo: 'we-edit-undo', redo: 'we-edit-redo', add: 'we-edit-add', layers: 'we-edit-layers', doctor: 'we-edit-doctor', history: 'we-edit-history', phone: 'we-edit-phone', help: 'we-edit-help', save: 'we-edit-save', publish: 'we-edit-publish' }
+    const ids = { undo: 'we-edit-undo', redo: 'we-edit-redo', add: 'we-edit-add', layers: 'we-edit-layers', doctor: 'we-edit-doctor', history: 'we-edit-history', phone: 'we-edit-phone', help: 'we-edit-help', download: 'we-edit-download', save: 'we-edit-save', publish: 'we-edit-publish' }
     const byId = (key) => document.getElementById(ids[key])
     const state = () => ({
       undo: !byId('undo').disabled,
       redo: !byId('redo').disabled,
       save: !byId('save').disabled,
       publish: Boolean(byId('publish')),
+      download: Boolean(byId('download')),
       free: document.getElementById('we-edit-free').checked,
       status: document.getElementById('we-edit-status').textContent,
       saveState,
