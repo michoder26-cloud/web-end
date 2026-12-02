@@ -3986,6 +3986,9 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   const byFile = await fetch(`${base}/up-test.html?x=1`, { redirect: 'manual' })
   check(byFile.status === 303 && byFile.headers.get('location') === `${base}/up-test?x=1` && (await fetch(`${base}/index.html`, { redirect: 'manual' })).headers.get('location') === `${base}/`, 'a page is also found by its file name, which its code may use', `${byFile.status} ${byFile.headers.get('location')}`)
   check(room.headers.get('content-security-policy').includes("frame-ancestors 'self' https://tktf.at"), 'a dropped page can draw itself inside tktf.at too')
+  const workshop = await fetch(`${base}/build-room`)
+  const workshopCsp = workshop.headers.get('content-security-policy')
+  check(workshop.status === 200 && workshopCsp.startsWith('sandbox allow-scripts;') && !workshopCsp.includes('allow-same-origin') && workshopCsp.includes("frame-ancestors 'self' https://tktf.at") && (await fetch(`${base}/build-room.js`)).status === 200, 'a code project is put together in a cage')
   const madeByCode = { ...upload, slug: 'up-code', path: 'cart.html', pages: { 'cart.html': 'up-code' }, html: '<!doctype html><title>Code</title><body><h1>Mine</h1><nav data-by-code>Made by code</nav><script>1</script></body>' }
   await filesPost('up-code', 'add-page', madeByCode)
   await call('publish_site', { note: 'by code' })

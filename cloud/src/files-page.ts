@@ -24,13 +24,24 @@ export function filesPage(site: SiteRow, desk: Desk) {
 }
 
 // Runs in the empty room below, after the dropped page: waits for the page's code to draw, then reports its look.
-const report = `(function(){setTimeout(function(){var css='';document.querySelectorAll('style:not([data-we-had])').forEach(function(s){try{css+=[].map.call(s.sheet.cssRules,function(r){return r.cssText}).join('\\n')+'\\n'}catch(x){css+=s.textContent}});var skip=/^(script|style|link|meta|title|noscript|template|base)$/i;document.body.querySelectorAll('*').forEach(function(n){if(skip.test(n.tagName)||n.hasAttribute('data-we-o')||n.parentElement.closest('[data-by-code]'))return;n.setAttribute('data-by-code','')});var c=document.documentElement.cloneNode(true);c.querySelectorAll('script').forEach(function(n){n.remove()});parent.postMessage({type:'we-drawn',css:css,html:c.outerHTML,text:(document.body.innerText||'').trim().length},'*')},2500)})()`
-const listen = `addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='we-draw')return;document.open();document.write('<!doctype html><script>'+${JSON.stringify(cageStart).replace(/</g, '\\u003c')}+'<\\/script>'+e.data.html+'<script>'+${JSON.stringify(report).replace(/</g, '\\u003c')}+'<\\/script>');document.close()})`
+const report = `(function(){var started=Date.now(),last='',same=0;function seen(){var t=(document.body.innerText||'').trim().length;return t+':'+document.body.getElementsByTagName('*').length}function look(){var now=seen(),age=Date.now()-started;same=now===last?same+1:0;last=now;var empty=/^0:/.test(now)&&!document.body.querySelector('img,svg,canvas');if(age<2500||(same<3&&age<14000)||(empty&&age<14000))return setTimeout(look,400);done()}function done(){var css='';document.querySelectorAll('style:not([data-we-had])').forEach(function(s){try{css+=[].map.call(s.sheet.cssRules,function(r){return r.cssText}).join('\\n')+'\\n'}catch(x){css+=s.textContent}});var skip=/^(script|style|link|meta|title|noscript|template|base)$/i;document.body.querySelectorAll('*').forEach(function(n){if(skip.test(n.tagName)||n.hasAttribute('data-we-o')||n.parentElement.closest('[data-by-code]'))return;n.setAttribute('data-by-code','')});var c=document.documentElement.cloneNode(true);c.querySelectorAll('script').forEach(function(n){n.remove()});parent.postMessage({type:'we-drawn',css:css,html:c.outerHTML,text:(document.body.innerText||'').trim().length},'*')}look()})()`
+// Parts that only appear when someone scrolls to them would stay invisible in the editor, so here everything counts as seen.
+const inView = `window.requestAnimationFrame=function(f){return setTimeout(function(){f(performance.now())},16)};window.cancelAnimationFrame=clearTimeout;window.IntersectionObserver=function(f){var me=this;this.observe=function(n){try{n.setAttribute('data-we-seen','')}catch(e){}setTimeout(function(){try{var b=n.getBoundingClientRect();f([{target:n,isIntersecting:true,intersectionRatio:1,boundingClientRect:b,intersectionRect:b,rootBounds:null,time:performance.now()}],me)}catch(e){}},30)};this.unobserve=this.disconnect=function(){};this.takeRecords=function(){return[]};this.root=null;this.rootMargin='0px';this.thresholds=[0]};`
+const listen = `addEventListener('message',function(e){if(e.source!==parent||!e.data||e.data.type!=='we-draw')return;try{if(e.data.url)history.replaceState(null,'',e.data.url)}catch(x){}document.open();document.write('<!doctype html><script>'+${JSON.stringify(`${inView}${cageStart}`).replace(/</g, '\\u003c')}+'<\\/script>'+e.data.html+'<script>'+${JSON.stringify(report).replace(/</g, '\\u003c')}+'<\\/script>');document.close()})`
 
 /** An empty, caged room where the drop page lets a dropped page draw itself once, to read the look its code makes. */
 export const drawRoom = () =>
   html(`<!doctype html><script>${listen}</script>`, 200, {
     'Content-Security-Policy': "sandbox allow-scripts; default-src https: data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src https:; form-action 'none'; base-uri 'none'; frame-ancestors 'self' https://tktf.at",
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Robots-Tag': 'noindex',
+  })
+
+/** An empty, caged room where a code project (React, Next.js) is turned into pages, by the visitor's own browser. */
+export const buildRoom = () =>
+  html('<!doctype html><script src="/build-room.js"></script>', 200, {
+    'Content-Security-Policy': "sandbox allow-scripts; default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; form-action 'none'; base-uri 'none'; frame-ancestors 'self' https://tktf.at",
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'X-Robots-Tag': 'noindex',

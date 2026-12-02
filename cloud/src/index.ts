@@ -1,6 +1,6 @@
 import { isCopyPage, renderCopy } from './copying'
 import { visitDraft } from './draft'
-import { drawRoom } from './files-page'
+import { buildRoom, drawRoom } from './files-page'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 
 import { handleAccount } from './account'
@@ -370,6 +370,7 @@ export default {
     // Test mode applies to the public site only. The back office, Claude and the API always work for real.
     const path = new URL(request.url).pathname
     if (path === '/draw-room' && request.method === 'GET') return drawRoom()
+    if (path === '/build-room' && request.method === 'GET') return buildRoom()
     const storing = env.DRAFT_SUFFIX ? await visitDraft(env, request) : await useSiteData(env, request, path)
     if (storing) return storing
     // The timer of a site kept in a Durable Object: the same jobs as a site's own cron trigger.

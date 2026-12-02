@@ -20,7 +20,8 @@ h2 { margin: 28px 0 8px; font-size: 16px; font-weight: 600; }
 textarea { display: block; width: 100%; margin-bottom: 12px; padding: 12px; border: 1px solid var(--up-line); border-radius: 12px; background: var(--up-panel); color: var(--up-ink); font: 13px/1.5 ui-monospace, Consolas, monospace; }
 #up-status { min-height: 1.5em; font-weight: 600; }
 #up-notes { padding-left: 20px; color: var(--up-soft); font-size: 14px; overflow-wrap: anywhere; }
-.up-room { position: fixed; left: -3000px; top: 0; width: 1280px; height: 800px; border: 0; }
+/* In view, though nobody sees it: a browser pauses the movements of frames that are out of view. */
+.up-room { position: fixed; top: 0; left: 0; z-index: -1; width: 1280px; height: 800px; border: 0; opacity: 0.01; pointer-events: none; }
 #up-ask { display: grid; gap: 10px; margin: 16px 0; padding: 20px; border: 2px solid var(--up-brand); border-radius: 14px; background: var(--up-panel); }
 #up-ask ul, #up-ask p { margin: 0; }
 #up-ask ul:empty { display: none; }

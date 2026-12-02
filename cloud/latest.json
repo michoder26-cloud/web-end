@@ -1,4 +1,4 @@
 {
-  "version": "0.61.0",
-  "notes": "The editor works for drafts: websites people try on tktf.at before they have an account."
+  "version": "0.62.0",
+  "notes": "Drop code projects too: React with Vite and Next.js open as pages you can edit. Parts that only show while scrolling are visible in the editor."
 }
