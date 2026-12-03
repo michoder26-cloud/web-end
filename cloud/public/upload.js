@@ -31,7 +31,7 @@
       const local = view.getUint32(at + 42, true)
       at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
       total += full
-      if (name.endsWith('/') || full > 20_000_000 || total > 200_000_000) continue
+      if (name.endsWith('/') || full > 120_000_000 || total > 300_000_000) continue
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
       const part = bytes.subarray(start, start + size)
       if (method !== 0 && method !== 8) continue
@@ -241,7 +241,13 @@
         if (built) all = all.filter(({ path }) => path.startsWith(`${built}/`))
         else project = true
       }
-      if (!project && !all.some(({ path }) => isHtml(path))) throw new Error(say.noHtml)
+      if (!project && !all.some(({ path }) => isHtml(path))) {
+        // Only videos: they get a page of their own to start from.
+        const films = all.filter(({ path }) => window.weVideo.isVideo(path))
+        if (!films.length) throw new Error(say.noHtml)
+        const tag = films.map(({ path }) => `<video src="${path.split('/').map(encodeURIComponent).join('/')}" controls playsinline preload="metadata" style="display:block;width:100%;max-width:960px;height:auto;margin:40px auto;border-radius:12px"></video>`).join('')
+        all = [...films, { blob: new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>Video</title></head><body style="margin:0;padding:20px;font-family:Arial,sans-serif">${tag}</body></html>`]), path: 'index.html' }]
+      }
       // The folder everything is in is not part of the addresses.
       for (;;) {
         const first = all[0].path.split('/')
@@ -256,7 +262,7 @@
         status(say.building)
         const pages = await buildProject(all)
         // What is in "public" is found at the top of the website.
-        all = all.filter(({ path }) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf|otf|avif|bmp)$/i.test(path)).flatMap((file) => (/^public\//.test(file.path) ? [file, { ...file, path: file.path.slice(7) }] : [file]))
+        all = all.filter(({ path }) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf|otf|avif|bmp|mp4|m4v|mov|webm)$/i.test(path)).flatMap((file) => (/^public\//.test(file.path) ? [file, { ...file, path: file.path.slice(7) }] : [file]))
         for (const { html, route } of pages) {
           const path = route === '/' ? 'index.html' : `${route.slice(1)}.html`
           routes[path] = route
@@ -276,10 +282,16 @@
       }
       const text = {}
       const assets = {}
-      const media = all.filter(({ path }) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf|otf|avif|bmp|ico)$/i.test(path))
+      const media = all.filter(({ path }) => /\.(png|jpe?g|gif|webp|svg|woff2?|ttf|otf|avif|bmp|ico|mp4|m4v|mov|webm)$/i.test(path))
       for (const { blob, path } of all) if (/\.(html?|css|js|mjs)$/i.test(path)) text[path] = await blob.text()
       for (const [index, { blob, path }] of media.entries()) {
         status(say.photo(index + 1, media.length))
+        const twinFilm = window.weVideo.isVideo(path) && media.slice(0, index).find((one) => one.blob === blob)
+        if (twinFilm && assets[twinFilm.path]) { assets[path] = assets[twinFilm.path]; continue }
+        if (window.weVideo.isVideo(path)) {
+          try { assets[path] = await window.weVideo.send(blob, path.split('/').pop(), `${base}/editor/home/video`, Number(root.dataset.video), root.dataset.lang, status) } catch (error) { note(`${path}: ${error.message}`) }
+          continue
+        }
         let ready = /\.(avif|bmp|ico)$/i.test(path) ? null : await smaller(blob)
         if (!ready && /\.(avif|bmp)$/i.test(path)) {
           const picture = await createImageBitmap(blob).catch(() => null)

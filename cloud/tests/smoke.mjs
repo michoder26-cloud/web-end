@@ -1464,6 +1464,26 @@ visualImage.append('file', new Blob([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEU
 const visualUpload = await (await fetch(`${owner}/editor/draft-only/image`, { method: 'POST', body: visualImage })).json()
 const visualPhoto = visualUpload.url && (await fetch(`${owner}/editor/draft-only/media/${visualUpload.url.split('/')[2]}`))
 check(/^\/media\/\d+$/.test(visualUpload.url ?? '') && visualPhoto?.status === 200 && visualPhoto.headers.get('content-type') === 'image/png', 'the editor uploads a photo and shows it back through the private link')
+// A video goes in parts of 1 MB and comes back whole, or the piece a browser asks for.
+{
+  const film = new Uint8Array(2_300_000).map((_, index) => (index * 7) % 251)
+  film.set([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70])
+  const sendPart = async (part, id, last) => (await fetch(`${owner}/editor/draft-only/video?part=${part}&id=${id}&name=film.mp4${last ? '&last=1' : ''}`, { method: 'POST', headers: { Origin: base }, body: film.slice(part * 1_000_000, (part + 1) * 1_000_000) })).json()
+  const first = await sendPart(0, '')
+  const early = await fetch(`${owner}/editor/draft-only/media/${first.id}`)
+  check(Number.isInteger(first.id) && early.status === 404, 'a video that is only half sent is not shown')
+  const skipped = await sendPart(2, first.id, true)
+  check(Boolean(skipped.error), 'a part of a video cannot be left out')
+  await sendPart(1, first.id)
+  const done = await sendPart(2, first.id, true)
+  const shown = await fetch(`${owner}/editor/draft-only/media/${first.id}`)
+  const back = new Uint8Array(await shown.arrayBuffer())
+  check(done.url === `/media/${first.id}` && shown.headers.get('content-type') === 'video/mp4' && back.length === film.length && back.every((byte, index) => byte === film[index]), 'a video comes back as it was sent', JSON.stringify(done))
+  const piece = await fetch(`${owner}/editor/draft-only/media/${first.id}`, { headers: { Range: 'bytes=2200000-' } })
+  check(piece.status === 206 && piece.headers.get('content-range') === 'bytes 2200000-2299999/2300000' && (await piece.arrayBuffer()).byteLength === 100_000, 'a browser can ask for a piece of a video')
+  const fake = await fetch(`${owner}/editor/draft-only/video?part=0&last=1`, { method: 'POST', headers: { Origin: base }, body: '<script>1</script>' })
+  check(fake.status === 400, 'something else cannot be sent as a video')
+}
 // The page list at the top of the editor adds a page and deletes the page being edited; the home page stays.
 {
   const editorPost = (path, body = {}) => fetch(`${owner}/editor/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: base }, body: JSON.stringify(body) })
@@ -1473,7 +1493,7 @@ check(/^\/media\/\d+$/.test(visualUpload.url ?? '') && visualPhoto?.status === 2
   const freeHtml = await (await fetch(`${owner}/editor/${made.slug}`)).text()
   const freeStored = (await call('get_page', { slug: made.slug })).data
   const freeCopies = await copiesOf(made.slug)
-  check(freeHtml.includes('id="copy-edit-data"') && freeHtml.includes('src="/copy-editor.js"') && freeHtml.includes('@import url("/site.css")') && freeHtml.includes('Smoke extra page') && !/<script(?![^>]*(copy-edit-data|copy-editor\.js))/.test(freeHtml), 'a page of plain sections opens in the free drag editor with the site look', freeHtml.slice(0, 300))
+  check(freeHtml.includes('id="copy-edit-data"') && freeHtml.includes('src="/copy-editor.js"') && freeHtml.includes('@import url("/site.css")') && freeHtml.includes('Smoke extra page') && !/<script(?![^>]*(copy-edit-data|copy-editor\.js|video-upload\.js))/.test(freeHtml), 'a page of plain sections opens in the free drag editor with the site look', freeHtml.slice(0, 300))
   check(typeof freeStored.look === 'string' && freeStored.look.includes('own look') && freeCopies.pages?.length >= 1, 'it is kept as a free drag page, with the sections in its history', JSON.stringify(freeStored).slice(0, 300))
   check((await editorPost('home/delete-page')).status === 400, 'the editor never deletes the home page')
   const deleted = await editorPost(`${made.slug}/delete-page`)
@@ -3873,8 +3893,10 @@ const restoreStart = await (await restorePost({ confirm: true, format: savedBack
 let restoreOk = Boolean(restoreStart.token)
 for (const table of backupOrder) {
   const part = savedBackup.tables[table]
-  for (let index = 0; index < part.rows.length; index += 100) {
-    const answer = await restorePost({ columns: part.columns, rows: part.rows.slice(index, index + 100), table }, restoreStart.token)
+  // Photos and parts of videos are large, so few go at a time, as the restore page does it.
+  const step = table === 'media' ? 1 : 100
+  for (let index = 0; index < part.rows.length; index += step) {
+    const answer = await restorePost({ columns: part.columns, rows: part.rows.slice(index, index + step), table }, restoreStart.token)
     if (answer.status !== 200) {
       restoreOk = false
       console.log(`      restore of ${table} failed: ${await answer.text()}`)

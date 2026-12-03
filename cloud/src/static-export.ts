@@ -10,9 +10,10 @@ import { officeText } from './office-words'
 import { renderPage } from './render'
 import { loadTableBlocks } from './table-block'
 import type { Block, Env, PageRow, Settings, SiteRow } from './types'
+import { mediaBytes } from './video'
 
 const maxBytes = 40_000_000
-const endings: Record<string, string> = { 'font/otf': 'otf', 'font/ttf': 'ttf', 'font/woff': 'woff', 'font/woff2': 'woff2', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
+const endings: Record<string, string> = { 'font/otf': 'otf', 'font/ttf': 'ttf', 'font/woff': 'woff', 'font/woff2': 'woff2', 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
 // These show what the server knows at that moment, so in a file they stand still.
 const live = new Set(['collection', 'form', 'html', 'record', 'records', 'table'])
 
@@ -27,7 +28,7 @@ export async function staticZip(env: Env, working: SiteRow, origin: string, draf
   const settings = JSON.parse(site.settings) as Settings
   const [{ results: rows }, { results: media }] = await Promise.all([
     env.DB.prepare("SELECT slug, title, description, published, blocks, translations FROM pages WHERE site_id = ? AND published = 1 ORDER BY slug = 'home' DESC, slug").bind(site.id).all<PageRow>(),
-    env.DB.prepare('SELECT id, type, size FROM media WHERE site_id = ?').bind(site.id).all<{ id: number; size: number; type: string }>(),
+    env.DB.prepare("SELECT id, type, size + CASE WHEN type LIKE 'video/%' THEN COALESCE((SELECT SUM(p.size) FROM media p WHERE p.site_id = media.site_id AND p.source LIKE 'part:' || media.id || ':%'), 0) ELSE 0 END AS size FROM media WHERE site_id = ? AND type != 'video/part'").bind(site.id).all<{ id: number; size: number; type: string }>(),
   ])
   if (!rows.length) return { error: 'empty' as const }
   const typeOf = new Map(media.map((row) => [row.id, row]))
@@ -120,8 +121,8 @@ export async function staticZip(env: Env, working: SiteRow, origin: string, draf
   // A Worker has little memory, so a very large site is refused rather than cut short.
   if ([...used].reduce((sum, id) => sum + (typeOf.get(id)?.size ?? 0), 0) > maxBytes) return { error: 'large' as const }
   for (const id of used) {
-    const row = await env.DB.prepare('SELECT bytes FROM media WHERE site_id = ? AND id = ?').bind(site.id, id).first<{ bytes: number[] }>()
-    if (row) files.push({ bytes: new Uint8Array(row.bytes), path: `media/${id}.${endings[typeOf.get(id)!.type] ?? 'bin'}` })
+    const bytes = await mediaBytes(env, site.id, id)
+    if (bytes) files.push({ bytes, path: `media/${id}.${endings[typeOf.get(id)!.type] ?? 'bin'}` })
   }
   const say = words[officeText(working).lang as keyof typeof words] ?? words.en
   const readme = [settings.name, '', say.open, '', say.pages, ...rows.map((row) => fileOf(row.slug)), ...(still.length ? ['', say.still, ...still] : []), '']

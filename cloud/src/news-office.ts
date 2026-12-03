@@ -40,7 +40,7 @@ const readDraft = (form: FormData | null): Draft =>
 
 async function campaignForm(env: Env, site: SiteRow, desk: Desk, t: OfficeWords, draft: Draft, id?: number) {
   const words = t.news
-  const { results: media } = await env.DB.prepare('SELECT id, name FROM media WHERE site_id = ? ORDER BY id DESC LIMIT 100').bind(site.id).all<{ id: number; name: string }>()
+  const { results: media } = await env.DB.prepare("SELECT id, name FROM media WHERE site_id = ? AND type NOT LIKE 'video/%' ORDER BY id DESC LIMIT 100").bind(site.id).all<{ id: number; name: string }>()
   const images = [['', words.noImage], ...media.map((image) => [`/media/${image.id}`, `${image.name} (/media/${image.id})`])]
   return `<form action="${escapeHtml(desk.base)}/news/campaign${id ? `/${id}` : ''}" class="contact-form cms-form" method="post">
 <label>${words.subject}<input maxlength="150" name="subject" required value="${escapeHtml(draft.subject)}"></label>

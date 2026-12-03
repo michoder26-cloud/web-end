@@ -1,4 +1,4 @@
 {
-  "version": "0.62.0",
-  "notes": "Drop code projects too: React with Vite and Next.js open as pages you can edit. Parts that only show while scrolling are visible in the editor."
+  "version": "0.63.0",
+  "notes": "Dragging is truly free: links, centred parts and parts in frames move, parts stay visible when dragged out, and the page scrolls along. Videos can be added in the editor and in dropped files."
 }

@@ -16,6 +16,7 @@ import { handleAccessCheck } from './access-check'
 import { clearTestData, endTestMode, startTestMode, testCounts } from './test-mode'
 import { escapeHtml, html, notFound, privateHeaders, see } from './http'
 import { saveImage } from './items'
+import { deleteMedia } from './video'
 import { extraLanguages, languageName, localizePage, mainLanguage, siteMissing } from './languages'
 import { editorPage, handleEditor } from './editor'
 import { handleNewsOffice } from './news-office'
@@ -276,7 +277,7 @@ const readBlocks = (form: FormData) => {
 }
 
 const mediaList = async (env: Env, site: SiteRow) => {
-  const { results } = await env.DB.prepare('SELECT id, name FROM media WHERE site_id = ? ORDER BY id DESC LIMIT 200').bind(site.id).all<{ id: number; name: string }>()
+  const { results } = await env.DB.prepare("SELECT id, name FROM media WHERE site_id = ? AND type NOT LIKE 'video/%' ORDER BY id DESC LIMIT 200").bind(site.id).all<{ id: number; name: string }>()
   return `<datalist id="media-list">${results.map((image) => `<option value="/media/${image.id}">${escapeHtml(image.name)}</option>`).join('')}</datalist>`
 }
 
@@ -666,9 +667,9 @@ export async function writeItem(env: Env, siteId: number, item: z.infer<typeof i
 
 async function mediaPage(env: Env, site: SiteRow, desk: Desk, notice?: { error?: string; saved?: string }) {
   const t = officeText(site)
-  const { results } = await env.DB.prepare('SELECT id, name, size FROM media WHERE site_id = ? ORDER BY id DESC LIMIT 200').bind(site.id).all<{ id: number; name: string; size: number }>()
+  const { results } = await env.DB.prepare("SELECT id, name, size, type FROM media WHERE site_id = ? AND type != 'video/part' ORDER BY id DESC LIMIT 200").bind(site.id).all<{ id: number; name: string; size: number; type: string }>()
   const rows = results
-    .map((image) => `<figure class="cms-media"><img alt="${escapeHtml(image.name)}" loading="lazy" src="/media/${image.id}"><figcaption><code>/media/${image.id}</code><br>${escapeHtml(image.name)}</figcaption><form action="${escapeHtml(desk.base)}/media/${image.id}/delete" method="post"><button class="button button--small" type="submit">${t.delete}</button></form></figure>`)
+    .map((image) => `<figure class="cms-media">${image.type.startsWith('video/') ? `<video controls preload="metadata" src="/media/${image.id}" style="max-width:100%"></video>` : `<img alt="${escapeHtml(image.name)}" loading="lazy" src="/media/${image.id}">`}<figcaption><code>/media/${image.id}</code><br>${escapeHtml(image.name)}</figcaption><form action="${escapeHtml(desk.base)}/media/${image.id}/delete" method="post"><button class="button button--small" type="submit">${t.delete}</button></form></figure>`)
     .join('')
   return office(
     site,
@@ -872,7 +873,7 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
     return see(url, to, `we_theme=${id}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`)
   }
   if (area === 'download' && !id && desk.accountOwner) return post ? notFound() : downloadSite(env, url, site, desk)
-  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(site, desk)
+  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(env, site, desk)
   if (area === 'messages' && !id) return post ? notFound() : office(site, desk, t.messagesHeading, await messageList(env, site, desk))
 
   const platform = handlePlatform(request, env, url, site, desk, area, id, action, extra, saved)
@@ -956,7 +957,7 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
       return stored.error ? mediaPage(env, site, desk, { error: stored.error }) : see(url, `${owner}/media?saved=1`)
     }
     if (post && action === 'delete' && /^\d+$/.test(id)) {
-      await env.DB.prepare('DELETE FROM media WHERE id = ? AND site_id = ?').bind(Number(id), site.id).run()
+      await deleteMedia(env, site.id, Number(id))
       return see(url, `${owner}/media`)
     }
     return notFound()

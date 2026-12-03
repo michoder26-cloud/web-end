@@ -8,6 +8,7 @@ import { loadTableBlocks } from './table-block'
 import { version } from './version'
 import { liveSite } from './versions'
 import type { Block, Env, Settings, SiteRow } from './types'
+import { mediaBytes } from './video'
 
 /**
  * A Next.js project of the site visitors see: every published page as a React file, the shared header and footer
@@ -19,7 +20,7 @@ import type { Block, Env, Settings, SiteRow } from './types'
 type PageRow = { blocks: string; description: string; published: number; slug: string; title: string; translations: string }
 export type NextFile = { bytes?: Uint8Array; path: string; text?: string }
 
-const extensions: Record<string, string> = { 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
+const extensions: Record<string, string> = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
 const set = (element: Element, name: string, value: string) => {
   const found = element.attrs.find(([key]) => key.toLowerCase() === name)
   if (found) found[1] = value
@@ -328,7 +329,7 @@ ${jsx}
   for (let start = 0; withFiles && start < wanted.length; start += 20) {
     const part = wanted.slice(start, start + 20)
     const { results } = await env.DB.prepare(`SELECT id, type, bytes FROM media WHERE site_id = ? AND id IN (${part.map(() => '?').join(',')})`).bind(site.id, ...part).all<{ bytes: number[]; id: number; type: string }>()
-    for (const row of results) files.push({ bytes: new Uint8Array(row.bytes), path: `public/media/${row.id}.${extensions[row.type] ?? 'jpg'}` })
+    for (const row of results) files.push({ bytes: row.type.startsWith('video/') ? ((await mediaBytes(env, site.id, row.id)) ?? new Uint8Array()) : new Uint8Array(row.bytes), path: `public/media/${row.id}.${extensions[row.type] ?? 'jpg'}` })
   }
 
   const bodyClass = get(bodyTag, 'class')

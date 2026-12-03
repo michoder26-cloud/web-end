@@ -4,7 +4,8 @@ import type { Desk } from './cms'
 import { cageStart } from './copying'
 import { escapeHtml, html, privateHeaders } from './http'
 import { officeText } from './office-words'
-import type { SiteRow } from './types'
+import type { Env, SiteRow } from './types'
+import { videoLimit } from './video'
 
 const words = {
   th: { back: '← กลับไปแก้เว็บ', title: 'เอาเว็บของคุณมาวาง', intro: 'ลากไฟล์ HTML หรือ ZIP ที่ AI สร้างให้มาวางตรงนี้ แล้วแก้ต่อได้ด้วยการลาก', drop: 'ลากไฟล์หรือ ZIP มาวาง', pick: 'เลือกไฟล์', folder: 'เลือกโฟลเดอร์', or: 'หรือวางโค้ด HTML', paste: 'วางโค้ดทั้งหมดที่ AI ให้มาตรงนี้', go: 'เปิดในตัวแก้', limits: 'หน้าละไม่เกิน 1.5 MB รูปและฟอนต์ไฟล์ละไม่เกิน 1 MB' },
@@ -12,14 +13,14 @@ const words = {
   en: { back: '← Back to the editor', title: 'Bring your website', intro: 'Drop the HTML files or ZIP an AI made for you, then change everything by dragging.', drop: 'Drop files or a ZIP here', pick: 'Choose files', folder: 'Choose a folder', or: 'or paste HTML code', paste: 'Paste all the code the AI gave you', go: 'Open in the editor', limits: 'Up to 1.5 MB per page and 1 MB per photo or font' },
 }
 
-export function filesPage(site: SiteRow, desk: Desk) {
+export function filesPage(env: Env, site: SiteRow, desk: Desk) {
   const lang = officeText(site).lang as keyof typeof words
   const say = words[lang] ?? words.en
   const base = escapeHtml(desk.base)
   return html(
-    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${say.title}</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/upload.css"></head><body><main id="we-files" data-base="${base}" data-lang="${lang}"><a class="up-back" href="${base}">${say.back}</a><h1>${say.title}</h1><p class="up-intro">${say.intro}</p><div id="up-drop"><strong>${say.drop}</strong><span class="up-row"><label class="up-btn up-btn--main">${say.pick}<input id="up-file" type="file" multiple></label><label class="up-btn">${say.folder}<input id="up-folder" type="file" webkitdirectory></label></span><small>${say.limits}</small></div><h2>${say.or}</h2><textarea id="up-code" rows="7" spellcheck="false" placeholder="${say.paste}" aria-label="${say.paste}"></textarea><button id="up-go" class="up-btn up-btn--main" type="button">${say.go}</button><p id="up-status" role="status"></p><div id="up-ask" hidden></div><ul id="up-notes"></ul><a id="up-open" class="up-btn up-btn--main" href="${base}" hidden>${say.go}</a></main><script src="/upload.js"></script></body></html>`,
+    `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${say.title}</title><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/upload.css"></head><body><main id="we-files" data-base="${base}" data-lang="${lang}" data-video="${videoLimit(env)}"><a class="up-back" href="${base}">${say.back}</a><h1>${say.title}</h1><p class="up-intro">${say.intro}</p><div id="up-drop"><strong>${say.drop}</strong><span class="up-row"><label class="up-btn up-btn--main">${say.pick}<input id="up-file" type="file" multiple></label><label class="up-btn">${say.folder}<input id="up-folder" type="file" webkitdirectory></label></span><small>${say.limits}</small></div><h2>${say.or}</h2><textarea id="up-code" rows="7" spellcheck="false" placeholder="${say.paste}" aria-label="${say.paste}"></textarea><button id="up-go" class="up-btn up-btn--main" type="button">${say.go}</button><p id="up-status" role="status"></p><div id="up-ask" hidden></div><ul id="up-notes"></ul><a id="up-open" class="up-btn up-btn--main" href="${base}" hidden>${say.go}</a></main><script src="/video-upload.js"></script><script src="/upload.js"></script></body></html>`,
     200,
-    { ...privateHeaders, 'Content-Security-Policy': "default-src 'self'; img-src 'self' https: data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" },
+    { ...privateHeaders, 'Content-Security-Policy': "default-src 'self'; img-src 'self' https: data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" },
   )
 }
 

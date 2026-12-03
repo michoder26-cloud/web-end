@@ -335,7 +335,7 @@ async function visit(request: Request, env: Env, url: URL, site: SiteRow, parts:
     return await receiveForm(request, env, url, site, parts[1], parts[2])
   }
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 })
-  if (parts[0] === 'media' && parts.length === 2 && /^\d+(\.(gif|jpe?g|png|webp))?$/.test(parts[1])) return (await showImage(env, site.id, parts[1].split('.')[0])) ?? notFound()
+  if (parts[0] === 'media' && parts.length === 2 && /^\d+(\.(gif|jpe?g|mp4|png|webm|webp))?$/.test(parts[1])) return (await showImage(env, site.id, parts[1].split('.')[0], request.headers.get('range'))) ?? notFound()
   if (parts[0] === 'frame' && parts.length === 3 && /^\d+$/.test(parts[2])) return await showFrame(env, site, parts[1], parts[2])
   if (parts.length > 1) return notFound()
   // A page brought in as files may lead to its other pages by their file names, also from its code.

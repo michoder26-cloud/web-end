@@ -9,6 +9,7 @@ import type { Desk } from './cms'
 import { releaseSummary } from './cms-platform'
 import { escapeHtml, html, notFound, privateHeaders } from './http'
 import { loadItems, saveImage, showImage } from './items'
+import { takeVideoPart, videoLimit } from './video'
 import { blockSchema, findProblems, itemSchema, maxBlocksBytes, maxPagesPerSite, pageSlugSchema, settingsShape } from './mcp'
 import { officeText } from './office-words'
 import { saveUpload, saveUploadedFile, uploadSchema } from './upload'
@@ -49,17 +50,17 @@ export async function editorPage(env: Env, site: SiteRow, desk: Desk, slug: stri
   const [found, { results: pages }, { results: media }] = await Promise.all([
     env.DB.prepare('SELECT title, description, blocks, published, translations FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<{ blocks: string; description: string; published: number; title: string; translations: string | null }>(),
     env.DB.prepare('SELECT slug, title FROM pages WHERE site_id = ? ORDER BY slug').bind(site.id).all<{ slug: string; title: string }>(),
-    env.DB.prepare('SELECT id, name FROM media WHERE site_id = ? ORDER BY id DESC LIMIT 60').bind(site.id).all<{ id: number; name: string }>(),
+    env.DB.prepare("SELECT id, name FROM media WHERE site_id = ? AND type NOT LIKE 'video/%' ORDER BY id DESC LIMIT 60").bind(site.id).all<{ id: number; name: string }>(),
   ])
   const settings = JSON.parse(site.settings) as Settings
   const page = found ?? (slug === 'home' ? { blocks: '[]', published: 1, title: settings.name } : null)
   if (!page) return notFound()
   const stored = JSON.parse(page.blocks) as Block[]
-  if (isCopyPage(stored)) return copyEditor(site, desk, slug, page.title, stored[0])
+  if (isCopyPage(stored)) return copyEditor(env, site, desk, slug, page.title, stored[0])
   // Every page that can be opens in the free drag editor; only a page showing live data keeps the section editor.
   if (allows(desk, 'pages')) {
     const free = await makeFreePage(env, site, slug, found)
-    if (free) return copyEditor(site, desk, slug, page.title, free)
+    if (free) return copyEditor(env, site, desk, slug, page.title, free)
   }
   if (!found) pages.unshift({ slug: 'home', title: settings.name })
   const t = officeText(site)
@@ -136,16 +137,16 @@ async function savePage(request: Request, env: Env, site: SiteRow, slug: string)
 
 // ---- Pages moved with their own look: the page itself, with words and photos changed in place ------------
 
-const copyEditorHeaders = { ...editorHeaders, 'Content-Security-Policy': editorHeaders['Content-Security-Policy'].replace("font-src 'self'", "font-src 'self' https: data:") }
+const copyEditorHeaders = { ...editorHeaders, 'Content-Security-Policy': editorHeaders['Content-Security-Policy'].replace("font-src 'self'", "font-src 'self' https: data:").replace("media-src 'self' https:", "media-src 'self' https: blob:") }
 
-function copyEditor(site: SiteRow, desk: Desk, slug: string, title: string, block: Parameters<typeof renderCopy>[2]) {
+function copyEditor(env: Env, site: SiteRow, desk: Desk, slug: string, title: string, block: Parameters<typeof renderCopy>[2]) {
   const t = officeText(site)
   const th = t.lang === 'th'
   const page = renderCopy(site, { description: '', slug, title }, block, '/')
-  const data = JSON.stringify({ base: desk.base, download: desk.accountOwner, draft: Boolean(desk.draft), lang: th ? 'th' : 'en', slug }).replace(/</g, '\\u003c')
+  const data = JSON.stringify({ base: desk.base, download: desk.accountOwner, draft: Boolean(desk.draft), video: videoLimit(env), lang: th ? 'th' : 'en', slug }).replace(/</g, '\\u003c')
   const canPublish = allows(desk, 'publish') && !desk.draft
   const bar = `<div id="we-edit-bar" role="toolbar"><a href="${escapeHtml(desk.base)}/dashboard" target="_top">${th ? '← แดชบอร์ด' : '← Dashboard'}</a><span id="we-edit-status">${th ? 'คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์' : 'Click to select, drag to move, double-click to type'}</span><label id="we-edit-free-label"><input id="we-edit-free" type="checkbox">${th ? 'วางแทรกระหว่างส่วน' : 'Drop between parts'}</label><button id="we-edit-doctor" type="button">${th ? '🩺 หมอเว็บ' : '🩺 Site doctor'}</button><button id="we-edit-layers" type="button">${th ? '🗂 เลเยอร์' : '🗂 Layers'}</button><button id="we-edit-add" type="button">${th ? '➕ เพิ่ม' : '➕ Add'}</button><button id="we-edit-undo" type="button" disabled title="Ctrl+Z">${th ? '↶ เลิกทำ' : '↶ Undo'}</button><button id="we-edit-redo" type="button" disabled title="Ctrl+Y">${th ? '↷ ทำซ้ำ' : '↷ Redo'}</button><button id="we-edit-help" type="button" title="?">?</button><button id="we-edit-save" type="button" disabled>${th ? 'บันทึก' : 'Save'}</button>${canPublish ? `<button id="we-edit-publish" type="button">${th ? 'เผยแพร่' : 'Publish'}</button>` : ''}</div>`
-  const tools = `${bar}<script id="copy-edit-data" type="application/json">${data}</script><link rel="stylesheet" href="/copy-editor.css"><script src="/copy-editor.js"></script>`
+  const tools = `${bar}<script id="copy-edit-data" type="application/json">${data}</script><link rel="stylesheet" href="/copy-editor.css"><script src="/video-upload.js"></script><script src="/copy-editor.js"></script>`
   return html(page.replace(/<\/body>\s*<\/html>\s*$/, `${tools}</body></html>`).replace('<head>', '<head><meta name="robots" content="noindex">'), 200, copyEditorHeaders)
 }
 
@@ -422,12 +423,12 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
   const page = slug && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug) ? slug : null
   if (!page) return notFound()
   if (request.method === 'GET' && action === 'media' && /^\d{1,12}$/.test(extra ?? '')) {
-    const image = await showImage(env, site.id, extra!)
+    const image = await showImage(env, site.id, extra!, request.headers.get('range'))
     if (!image) return notFound()
     const headers = new Headers(image.headers)
     headers.set('Cache-Control', 'private, max-age=3600')
     headers.set('Referrer-Policy', 'no-referrer')
-    return new Response(image.body, { headers })
+    return new Response(image.body, { headers, status: image.status })
   }
   if (extra) return notFound()
   if (request.method === 'GET' && !action) return editorPage(env, site, desk, page)
@@ -452,6 +453,10 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
   // A draft has no shop and no settings of its own yet.
   if (desk.draft && ['order', 'product', 'settings', 'shopify'].includes(action)) return notFound()
   if (action === 'image') return uploadImage(request, env, site)
+  if (action === 'video') {
+    const taken = await takeVideoPart(request, env, site)
+    return json(taken, 'error' in taken ? 400 : 200)
+  }
   if (action === 'copy') return saveCopy(request, env, site, page)
   if (action === 'panel') return json(await panelData(env, site, desk))
   if (action === 'settings') return saveSettings(request, env, site, desk)

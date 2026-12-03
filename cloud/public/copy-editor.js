@@ -28,6 +28,7 @@
   Object.assign(say, th
     ? { phoneLabel: 'จัดหน้ามือถือ', phoneTitle: 'จัดหน้าสำหรับมือถือ', phoneHint: 'ตรวจหน้านี้ที่ความกว้างมือถือ แล้วเลือกได้ว่าจะจัดแค่ไหน ดูผลจริงในจอมือถือทางซ้ายก่อนใช้', phoneLoading: 'กำลังตรวจหน้านี้บนจอมือถือ…', phoneUse: 'ใช้แบบนี้', phoneCancel: 'ยกเลิก', phoneFits: 'พอดีจอ ไม่ต้องเลื่อนซ้ายขวา', phoneStill: 'ยังมีบางส่วนล้นจอ', phoneChanges: 'แก้ {n} จุด', phoneNone: 'ไม่ต้องแก้อะไร', phoneDone: 'จัดหน้ามือถือแล้ว ไม่ชอบกด Ctrl+Z ได้', phoneOnly: 'มีผลเฉพาะบนมือถือ หน้าบนคอมไม่เปลี่ยน', phoneOptions: { original: ['แบบที่ย้ายมา', 'ไม่จัดอะไรเพิ่ม'], light: ['จัดเบาๆ', 'แก้เฉพาะส่วนที่ล้นจอ'], tidy: ['จัดให้เรียบร้อย', 'ล้นจอ + คอลัมน์ที่เบียดกันเรียงลงมา + หัวข้อใหญ่เกินไป'], easy: ['อ่านง่ายที่สุด', 'ทั้งหมด + ตัวหนังสือใหญ่ขึ้น + ปุ่มกดง่ายขึ้น + มีระยะห่าง'] }, recommended: 'แนะนำ' }
     : { phoneLabel: 'Phone layout', phoneTitle: 'Lay this page out for phones', phoneHint: 'This page is checked at phone width. Choose how much to change, and see it on the phone screen before you use it.', phoneLoading: 'Checking this page on a phone screen…', phoneUse: 'Use this layout', phoneCancel: 'Cancel', phoneFits: 'Fits the screen, no sideways scrolling', phoneStill: 'Some parts still stick out', phoneChanges: '{n} changes', phoneChange: '1 change', phoneNone: 'Nothing to change', phoneDone: 'Laid out for phones. Not right? Press Ctrl+Z.', phoneOnly: 'Only phones see this. The page on computers stays the same.', phoneOptions: { original: ['As moved', 'No extra changes'], light: ['Light', 'Only parts that stick out'], tidy: ['Tidy', 'Parts that stick out, cramped columns stacked, headings that are too big'], easy: ['Easiest to read', 'All of that, plus larger text, easier buttons and more space'] }, recommended: 'Recommended' })
+  Object.assign(say, th ? { video: 'วิดีโอ', changeVideo: 'เปลี่ยนวิดีโอ', quiet: 'เล่นเองแบบเงียบ วนซ้ำ', byClick: 'ให้คนกดเล่นเอง' } : { video: 'Video', changeVideo: 'Change video', quiet: 'Plays by itself, silent, over and over', byClick: 'Plays when clicked' })
   Object.assign(say, th
     ? { stateSaved: 'บันทึกแล้ว', stateUnsaved: 'ยังไม่บันทึก', stateSaving: 'กำลังบันทึก…', howTo: 'วิธีใช้', tipTitle: 'เริ่มแก้ได้เลย', gotIt: 'เข้าใจแล้ว' }
     : { stateSaved: 'Saved', stateUnsaved: 'Not saved', stateSaving: 'Saving…', howTo: 'How it works', tipTitle: 'Start editing', gotIt: 'Got it' })
@@ -40,7 +41,7 @@
   Object.assign(say, th
     ? { downloadLabel: 'ดาวน์โหลดเว็บ', downloading: 'กำลังเตรียมไฟล์…', downloaded: 'ดาวน์โหลดแล้ว เปิดไฟล์ index.html ใน ZIP ได้เลย', downloadKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะดาวน์โหลดได้', downloadLarge: 'เว็บใหญ่เกินไปสำหรับดาวน์โหลดครั้งเดียว', downloadEmpty: 'ยังไม่มีหน้าที่บันทึกไว้ แก้แล้วกดบันทึกก่อน' }
     : { downloadLabel: 'Download the website', downloading: 'Preparing the files…', downloaded: 'Downloaded. Open index.html in the ZIP.', downloadKeep: 'Sign in first to download.', downloadLarge: 'The website is too large for one download.', downloadEmpty: 'No page is saved yet. Change something and save first.' })
-  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
+  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
   // a note for work still going on stays until the next one.
@@ -132,6 +133,7 @@
     brush: '<path d="M14.5 4.5l5 5L11 18H6v-5z"/><path d="M12 7l5 5"/>',
     paste: '<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>',
     link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>',
+    video: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>',
     front: '<rect x="8" y="3" width="13" height="13" rx="2"/><path d="M5 8H4.5A1.5 1.5 0 0 0 3 9.5v10A1.5 1.5 0 0 0 4.5 21h10a1.5 1.5 0 0 0 1.5-1.5V19"/>',
     reset: '<path d="M3 12a9 9 0 1 0 2.6-6.4"/><path d="M3 4v5h5"/>',
@@ -293,6 +295,7 @@
       ...(element.parentElement && element.parentElement !== document.body ? [button('frame', say.bigger, 'bigger')] : []),
       ...(hasWords(element) ? [button('type', say.type, 'type', 'Enter')] : []),
       ...(element instanceof HTMLImageElement ? [button('image', say.photo, 'photo')] : []),
+      ...(element instanceof HTMLVideoElement ? [button('video', say.changeVideo, 'video'), button('reset', element.autoplay ? say.byClick : say.quiet, 'playing')] : []),
       button('link', say.link, 'link'),
       button('duplicate', say.copy, 'copy', 'Ctrl+D'),
       button('brush', say.copyStyle, 'copyStyle', 'Ctrl+Alt+C'),
@@ -471,9 +474,18 @@
     }
     if (action === 'ai') return openAi()
     if (action === 'letGo') return select(null)
-    if (action === 'bigger') return select(selected.parentElement)
+    if (action === 'bigger') { select(selected.parentElement); held = selected; return }
     if (action === 'type') return startEditing(selected)
     if (action === 'photo') return file.click()
+    if (action === 'video') return videoFile.click()
+    if (action === 'playing') {
+      remember()
+      const alone = !selected.autoplay
+      for (const name of ['autoplay', 'muted', 'loop']) selected.toggleAttribute(name, alone)
+      selected.toggleAttribute('controls', !alone)
+      changed()
+      return select(selected)
+    }
     if (action === 'copy') {
       remember()
       // The twin sits next to the original and keeps its marks, so the site's own styles still reach it.
@@ -553,7 +565,7 @@
   // of the page, shown by pink lines. With "between parts" on, it goes between other parts instead (blue line).
   let drag = null
   let justDragged = false
-  const snapDistance = 6
+  const snapDistance = 4
   const rowLike = (element) => {
     const style = getComputedStyle(element)
     return (style.display.includes('flex') && !style.flexDirection.startsWith('column')) || style.display.includes('grid')
@@ -607,9 +619,80 @@
   }
 
   const translateOf = (element) => {
-    // "none" or "12px 30px": where a part already sits after earlier moves.
-    const [x = 0, y = 0] = (getComputedStyle(element).translate || '').split(' ').map((value) => parseFloat(value) || 0)
-    return [x, y]
+    // "none", "12px 30px" or, as a page's own styles write it, "-50% -50%" of the part's own size.
+    const value = getComputedStyle(element).translate || ''
+    const part = (text, size) => (parseFloat(text) || 0) * (/%$/.test(text) ? size / 100 : 1)
+    const [x = '', y = ''] = value.split(' ')
+    return [part(x, element.offsetWidth || 0), part(y, element.offsetHeight || 0)]
+  }
+  // How much larger or smaller the page shows what is around a part (a frame with transform: scale, for example).
+  const scaleOf = (element) => {
+    const around = element.parentElement
+    const box = around?.getBoundingClientRect()
+    return [around?.offsetWidth ? box.width / around.offsetWidth || 1 : 1, around?.offsetHeight ? box.height / around.offsetHeight || 1 : 1]
+  }
+  // Makes a part able to be anywhere: words in a line don't move on their own, and the page's own movement may hold it.
+  const loosen = (one) => {
+    const { element } = one
+    element.style.setProperty('transition', 'none', 'important')
+    if (getComputedStyle(element).display === 'inline' && !element.matches('img, video, canvas, svg, input, iframe')) element.style.display = 'inline-block'
+    if (element.getAnimations?.().some((run) => run.effect?.getKeyframes?.().some((frame) => 'translate' in frame))) {
+      const { opacity } = getComputedStyle(element)
+      element.style.animation = 'none'
+      if (opacity !== getComputedStyle(element).opacity) element.style.opacity = opacity
+    }
+    one.from = translateOf(element)
+    one.scale = scaleOf(element)
+    // Where it was before all this, so that nothing jumps.
+    const now = element.getBoundingClientRect()
+    one.from = [one.from[0] + (one.box.left - now.left) / one.scale[0], one.from[1] + (one.box.top - now.top) / one.scale[1]]
+  }
+  // A frame that cuts off what sticks out of it stops doing so for the part that was dragged out, unless it hides other
+  // things that way (a row of slides, for example).
+  const unclip = (element) => {
+    const box = element.getBoundingClientRect()
+    const out = (one, frame) => one.left < frame.left - 1 || one.top < frame.top - 1 || one.right > frame.right + 1 || one.bottom > frame.bottom + 1
+    for (let frame = element.parentElement; frame && frame !== document.body; frame = frame.parentElement) {
+      const style = getComputedStyle(frame)
+      if (!/hidden|clip/.test(`${style.overflowX} ${style.overflowY}`)) continue
+      const edge = frame.getBoundingClientRect()
+      if (!out(box, edge)) continue
+      const others = [...frame.querySelectorAll('*')].filter((node) => !element.contains(node) && !node.contains(element) && node.getClientRects().length)
+      if (others.some((node) => out(node.getBoundingClientRect(), { left: edge.left - 1, top: edge.top - 1, right: edge.right + 1, bottom: edge.bottom + 1 }))) continue
+      frame.style.setProperty('overflow', 'visible', 'important')
+      if (parseFloat(style.borderTopLeftRadius) > 0) for (const child of frame.children) if (child.matches('img, video')) child.style.borderRadius = 'inherit'
+    }
+  }
+  // A part let go over another one lies on top of it, also when that other one is in a later section of the page.
+  const isLayer = (style) => (style.position !== 'static' && style.zIndex !== 'auto') || style.position === 'fixed' || style.position === 'sticky' || style.transform !== 'none' || style.translate !== 'none' || style.scale !== 'none' || style.rotate !== 'none' || style.opacity !== '1' || style.filter !== 'none' || style.isolation === 'isolate'
+  const overIt = (element) => {
+    const box = element.getBoundingClientRect()
+    for (const [across, down] of [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) {
+      const top = document.elementsFromPoint(box.left + box.width * across, box.top + box.height * down).find((node) => !ours(node))
+      if (top && !element.contains(top) && !top.contains(element)) return top
+    }
+    return null
+  }
+  const raise = (element) => {
+    for (let level = element; level && level !== document.body; level = level.parentElement) {
+      const top = overIt(element)
+      if (!top) return
+      let highest = 0
+      for (let node = top; node && !node.contains(element); node = node.parentElement) {
+        const style = getComputedStyle(node)
+        // The page's own fixed header stays above everything.
+        if (style.position === 'fixed' || style.position === 'sticky') return
+        highest = Math.max(highest, parseInt(style.zIndex) || 0)
+      }
+      const style = getComputedStyle(level)
+      if (level !== element && !isLayer(style)) continue
+      if (style.position === 'static') {
+        // Becoming the frame others are placed in would move them.
+        if (level !== element && [...level.querySelectorAll('*')].some((node) => getComputedStyle(node).position === 'absolute' && node.offsetParent && !level.contains(node.offsetParent))) continue
+        level.style.position = 'relative'
+      }
+      level.style.zIndex = String(Math.max(parseInt(style.zIndex) || 0, highest + 1))
+    }
   }
   // What a press picks: a whole button or link rather than the words inside it, a whole drawing rather than one
   // of its lines, and a block rather than a run of text inside it.
@@ -620,12 +703,14 @@
     while (element.parentElement && element.parentElement !== document.body && !(element instanceof HTMLImageElement) && getComputedStyle(element).display === 'inline') element = element.parentElement
     return element
   }
+  // A larger frame chosen on purpose moves as one; otherwise a press takes the very part under the pointer.
+  let held = null
   const beginPress = (event, element, kind, side) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return
     const box = element.getBoundingClientRect()
     // The other chosen parts go where this one goes.
     const along = kind === 'move' && members().includes(element) ? members().filter((node) => node !== element) : []
-    drag = { kind, side, element, others: along.map((node) => ({ element: node, from: translateOf(node) })), pressed: event.target, x: event.clientX, y: event.clientY, from: translateOf(element), box, before: content(), moved: false, spot: null, lines: kind === 'move' ? snapLines(element, along) : null, width: box.width, height: box.height }
+    drag = { kind, side, element, others: along.map((node) => ({ element: node, box: node.getBoundingClientRect() })), scrollX, scrollY, pressed: event.target, x: event.clientX, y: event.clientY, atX: event.clientX, atY: event.clientY, free: event.altKey, box, before: content(), moved: false, spot: null, lines: kind === 'move' ? snapLines(element, along) : null, width: box.width, height: box.height }
   }
   document.addEventListener('pointerdown', (event) => {
     const target = event.target
@@ -655,6 +740,7 @@
       const stack = stackAt(event.clientX, event.clientY)
       const at = stack.indexOf(selected)
       select(stack[(at + 1) % stack.length] ?? pick(target))
+      held = selected
       return
     }
     // A press on the page selects that part at once, so it can be dragged straight away.
@@ -665,29 +751,31 @@
       if (document.activeElement && document.activeElement !== document.body && document.activeElement !== editing) document.activeElement.blur()
       window.focus()
       const member = group.length ? members().find((node) => node.contains(target)) : null
-      if (!member && (group.length || !selected || !selected.contains(target) || selected === document.body)) select(pick(target))
+      if (!member && (group.length || !selected || selected === document.body || !(held === selected && selected.contains(target)))) { if (pick(target) !== selected) select(pick(target)) }
       beginPress(event, member ?? selected, 'move')
     }
   }, true)
 
   document.addEventListener('pointermove', (event) => {
     if (!drag) return
+    drag.atX = event.clientX
+    drag.atY = event.clientY
+    drag.free = event.altKey
     let dx = event.clientX - drag.x
     let dy = event.clientY - drag.y
     if (!drag.moved && Math.hypot(dx, dy) < 4) return
     if (!drag.moved) {
       drag.moved = true
       // The site's own animations would make the part slide behind the pointer.
-      drag.transition = drag.element.style.getPropertyValue('transition')
-      drag.element.style.setProperty('transition', 'none', 'important')
-      for (const one of drag.others) {
+      for (const one of [drag, ...drag.others]) {
         one.transition = one.element.style.getPropertyValue('transition')
-        one.element.style.setProperty('transition', 'none', 'important')
+        if (drag.kind === 'move' && !insertMode()) loosen(one)
+        else one.element.style.setProperty('transition', 'none', 'important')
       }
       document.documentElement.classList.add('we-dragging')
       getSelection()?.removeAllRanges()
     }
-    const { element, box } = drag
+    const { element } = drag
     if (drag.kind === 'resize') {
       if (getComputedStyle(element).display === 'inline') element.style.display = 'inline-block'
       const width = Math.max(16, Math.round(drag.width + (drag.side === 's' ? 0 : dx)))
@@ -709,18 +797,49 @@
       else if (event.clientY > innerHeight - 60) scrollBy(0, 20)
       return
     }
+    moveDragged()
+    edgeScroll()
+  })
+
+  // Puts what is dragged where the pointer is, also after the page scrolled under it.
+  const moveDragged = () => {
+    const { box } = drag
+    const rolledX = scrollX - drag.scrollX
+    const rolledY = scrollY - drag.scrollY
+    let dx = drag.atX - drag.x + rolledX
+    let dy = drag.atY - drag.y + rolledY
     // Snap to the nearest guide, unless Alt is held.
     guideX.hidden = true
     guideY.hidden = true
-    if (!event.altKey) {
+    if (!drag.free) {
       const snapX = nearest([box.left + dx, box.left + box.width / 2 + dx, box.right + dx], drag.lines.xs)
       const snapY = nearest([box.top + dy, box.top + box.height / 2 + dy, box.bottom + dy], drag.lines.ys)
-      if (snapX) { dx += snapX.gap; guideX.hidden = false; guideX.style.left = `${snapX.at}px` }
-      if (snapY) { dy += snapY.gap; guideY.hidden = false; guideY.style.top = `${snapY.at}px` }
+      if (snapX) { dx += snapX.gap; guideX.hidden = false; guideX.style.left = `${snapX.at - rolledX}px` }
+      if (snapY) { dy += snapY.gap; guideY.hidden = false; guideY.style.top = `${snapY.at - rolledY}px` }
     }
-    for (const one of [drag, ...drag.others]) one.element.style.translate = `${Math.round(one.from[0] + dx)}px ${Math.round(one.from[1] + dy)}px`
+    for (const one of [drag, ...drag.others]) {
+      one.element.style.translate = `${Math.round(one.from[0] + dx / one.scale[0])}px ${Math.round(one.from[1] + dy / one.scale[1])}px`
+      unclip(one.element)
+    }
     place()
-  })
+  }
+  // Held near the top or bottom of the window, the page scrolls on.
+  let rolling = 0
+  const edgeScroll = () => {
+    if (rolling) return
+    const step = () => {
+      rolling = 0
+      if (!drag || drag.kind !== 'move' || !drag.moved || insertMode()) return
+      const speed = drag.atY < 56 ? -Math.ceil((56 - drag.atY) / 4) : drag.atY > innerHeight - 56 ? Math.ceil((drag.atY - innerHeight + 56) / 4) : 0
+      if (!speed) return
+      const was = scrollY
+      scrollBy({ top: Math.max(-18, Math.min(18, speed)), behavior: 'instant' })
+      if (scrollY === was) return
+      moveDragged()
+      rolling = requestAnimationFrame(step)
+    }
+    rolling = requestAnimationFrame(step)
+  }
 
   const endPress = () => {
     if (!drag) return
@@ -756,14 +875,18 @@
       const nodes = moving.map((one) => one.element).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       if (spot.where === 'inside') spot.target.append(...nodes)
       else spot.target[spot.where](...nodes)
-    }
+    } else if (kind === 'move') for (const one of moving) raise(one.element)
     history.push(before)
     if (history.length > 60) history.shift()
     future.length = 0
     historyButtons()
     changed()
     if (others.length) place()
-    else select(element)
+    else {
+      const whole = held === element
+      select(element)
+      if (whole) held = element
+    }
   }
   document.addEventListener('pointerup', endPress)
   document.addEventListener('pointercancel', endPress)
@@ -921,12 +1044,86 @@
     make('h2', { text: say.addTitle }),
     make('p', { text: say.addHint }),
     make('div', { class: 'we-add-grid' }, ...Object.keys(parts).map((name) => make('button', { type: 'button', 'data-part': name }, make('span', { class: 'we-add-icon' }, icon(icons[name])), make('span', { text: say[name] }))),
+      make('button', { type: 'button', 'data-part': 'video' }, make('span', { class: 'we-add-icon' }, icon('video')), make('span', { text: say.video })),
       ...(data.draft ? [] : [make('button', { type: 'button', 'data-part': 'shop' }, make('span', { class: 'we-add-icon' }, icon('bag')), make('span', { text: 'Shopify' }))]),
       make('button', { type: 'button', 'data-part': 'pages' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'หน้า' : 'Page' })),
       make('button', { type: 'button', 'data-part': 'files' }, make('span', { class: 'we-add-icon' }, icon('page')), make('span', { text: th ? 'วางไฟล์เว็บ' : 'Your files' }))),
   )
   document.body.append(addMenu)
   // Where a new part goes: after the selected part, or after the part in the middle of the window.
+  // A video from the computer. A new one goes where it was dropped, or after the selected part.
+  const videoFile = make('input', { id: 'we-video', type: 'file', accept: 'video/mp4,video/webm,video/quicktime,.mp4,.m4v,.mov,.webm', hidden: '' })
+  document.body.append(videoFile)
+  let videoBusy = false
+  const sendVideo = async (chosen, place) => {
+    if (videoBusy) return
+    videoBusy = true
+    try {
+      const url = await window.weVideo.send(chosen, chosen.name, `${data.base}/editor/${data.slug}/video`, data.video, data.lang, (text) => note(text, true))
+      note('')
+      place(url)
+      changed()
+    } catch (error) {
+      status(error.message)
+    } finally {
+      videoBusy = false
+    }
+  }
+  const newVideo = (url) => make('video', { src: url, controls: '', playsinline: '', preload: 'metadata', style: 'display:block;width:100%;max-width:640px;height:auto;border-radius:12px;margin:16px 0' })
+  const addVideo = (url) => {
+    remember()
+    const made = newVideo(url)
+    const after = anchor()
+    if (after && after.parentElement) after.after(made)
+    else (document.querySelector('main') ?? document.body).prepend(made)
+    select(made)
+    made.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+  let changing = null
+  videoFile.addEventListener('click', () => { changing = selected instanceof HTMLVideoElement ? selected : null })
+  videoFile.addEventListener('change', () => {
+    const chosen = videoFile.files?.[0]
+    videoFile.value = ''
+    if (!chosen) return
+    const old = changing
+    sendVideo(chosen, (url) => {
+      if (!old?.isConnected) return addVideo(url)
+      remember()
+      old.querySelectorAll('source').forEach((node) => node.remove())
+      old.removeAttribute('poster')
+      old.setAttribute('src', url)
+      old.load()
+      select(old)
+    })
+  })
+  // A photo or video dragged in from the computer lands where it is let go.
+  addEventListener('dragover', (event) => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault() })
+  addEventListener('drop', async (event) => {
+    const chosen = event.dataTransfer?.files?.[0]
+    if (!chosen) return
+    event.preventDefault()
+    const [x, y] = [event.clientX + scrollX, event.clientY + scrollY]
+    const put = (made) => {
+      remember()
+      Object.assign(made.style, { position: 'absolute', left: '0px', top: '0px', margin: '0', width: '420px', maxWidth: 'none', zIndex: '5' })
+      document.body.append(made)
+      const at = made.getBoundingClientRect()
+      made.style.left = `${Math.round(x - scrollX - 210 - at.left)}px`
+      made.style.top = `${Math.round(y - scrollY - 120 - at.top)}px`
+      select(made)
+    }
+    if (window.weVideo.isVideo(chosen.name)) return sendVideo(chosen, (url) => put(newVideo(url)))
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(chosen.type)) return
+    status(say.uploading)
+    const body = new FormData()
+    body.append('file', chosen)
+    const response = await fetch(`${data.base}/editor/${data.slug}/image`, { method: 'POST', body }).catch(() => null)
+    const answer = (await response?.json().catch(() => ({}))) ?? {}
+    if (!answer.url) return status(`${say.failed}: ${answer.error ?? ''}`)
+    put(make('img', { src: answer.url, alt: '', style: 'display:block;height:auto;border-radius:12px' }))
+    changed()
+  })
+
   const anchor = () => {
     if (selected && selected !== document.body) return selected
     const middle = document.elementFromPoint(innerWidth / 2, innerHeight / 2)
@@ -937,6 +1134,7 @@
     if (!name) return
     if (name === 'shop') { openShop(); return }
     if (name === 'pages') { openPages(); return }
+    if (name === 'video') { addMenu.hidden = true; videoFile.click(); changing = null; return }
     if (name === 'files') { location.href = `${data.base}/files`; return }
     addMenu.hidden = true
     remember()
@@ -1323,6 +1521,7 @@
       return
     }
     select(element)
+    held = element
     element.scrollIntoView({ block: 'center', behavior: 'smooth' })
   })
   // Pointing at a name shows that part on the page.
@@ -1349,7 +1548,7 @@
     if (!stack.length) return
     stackMenu.replaceChildren(make('h2', { text: say.stacked }), ...stack.map((element) => {
       const choice = make('button', { type: 'button' }, make('span', { class: 'we-kind' }, icon(kindIcons[kindOf(element)])), make('span', { text: nameOf(element) }))
-      choice.addEventListener('click', () => { stackMenu.hidden = true; select(element) })
+      choice.addEventListener('click', () => { stackMenu.hidden = true; select(element); held = element })
       choice.addEventListener('pointerenter', () => element.setAttribute('data-we-hover', ''))
       choice.addEventListener('pointerleave', () => element.removeAttribute('data-we-hover'))
       return choice

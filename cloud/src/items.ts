@@ -1,5 +1,6 @@
 import { itemMissing, localizeItem } from './languages'
 import type { Block, Env, FormField, Item, Variant } from './types'
+import { showVideo } from './video'
 
 export const isAvailable = (item: Item) => {
   const options = item.variants ?? []
@@ -101,7 +102,10 @@ export async function saveCopiedFile(env: Env, siteId: number, bytes: Uint8Array
   return { url: `/media/${row!.id}` }
 }
 
-export async function showImage(env: Env, siteId: number, id: string) {
+export async function showImage(env: Env, siteId: number, id: string, range: string | null = null) {
+  const kind = await env.DB.prepare('SELECT type FROM media WHERE site_id = ? AND id = ?').bind(siteId, Number(id)).first<{ type: string }>()
+  if (kind?.type === 'video/part' || kind?.type.startsWith('video/waiting')) return null
+  if (kind?.type.startsWith('video/')) return showVideo(env, siteId, Number(id), kind.type, range)
   const row = await env.DB.prepare('SELECT type, bytes FROM media WHERE site_id = ? AND id = ?').bind(siteId, Number(id)).first<{ bytes: number[]; type: string }>()
   if (!row) return null
   return new Response(new Uint8Array(row.bytes), {
