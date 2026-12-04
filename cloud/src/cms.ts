@@ -29,7 +29,7 @@ import { validPromptPayId } from './promptpay'
 import { orderDetails, orderHistory, orderLines, orderNumber, orderStatuses, paymentName, setOrderStatus } from './shop'
 import { setStaff, staffAreas, staffPermissions } from './staff'
 import { filesPage } from './files-page'
-import { staticZip } from './static-export'
+import { shopifyCode, staticZip } from './static-export'
 import { statsPage } from './stats-office'
 import type { StaffArea, StaffMember } from './staff'
 import { words } from './text'
@@ -849,6 +849,14 @@ async function downloadSite(env: Env, url: URL, site: SiteRow, desk: Desk) {
   return new Response(made.bytes, { headers: { 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="${made.name}"`, 'Content-Type': 'application/zip', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' } })
 }
 
+/** One page as code to paste into a Shopify page. */
+async function shopifyPage(env: Env, url: URL, site: SiteRow) {
+  const slug = url.searchParams.get('page') ?? 'home'
+  const made = /^[\w-]{1,120}$/.test(slug) ? await shopifyCode(env, site, url.origin, slug) : { error: 'empty' as const }
+  if ('error' in made) return Response.json({ error: made.error }, { headers: { 'Cache-Control': 'no-store' }, status: 400 })
+  return Response.json(made, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
+}
+
 /** The back office, for the owner through their secret link, or for staff through /staff with the areas the owner gave them. */
 export async function handleOffice(request: Request, env: Env, url: URL, site: SiteRow, desk: Desk, parts: string[]) {
   const post = request.method === 'POST'
@@ -873,6 +881,7 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
     return see(url, to, `we_theme=${id}; Path=/; Max-Age=31536000; SameSite=Lax; HttpOnly${url.protocol === 'https:' ? '; Secure' : ''}`)
   }
   if (area === 'download' && !id && desk.accountOwner) return post ? notFound() : downloadSite(env, url, site, desk)
+  if (area === 'shopify' && !id && desk.accountOwner) return post ? notFound() : shopifyPage(env, url, site)
   if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(env, site, desk)
   if (area === 'messages' && !id) return post ? notFound() : office(site, desk, t.messagesHeading, await messageList(env, site, desk))
 

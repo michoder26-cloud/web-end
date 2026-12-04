@@ -130,3 +130,30 @@ export async function staticZip(env: Env, working: SiteRow, origin: string, draf
   const name = settings.name.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'website'
   return { bytes: zip(files), name: `${name}.zip` }
 }
+
+const attribute = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;')
+
+/** One page as code for a Shopify page (Online Store, Pages, the <> button). The page sits in its own frame, so the
+ * shop's theme and the page do not change each other's look. Photos, videos and fonts stay on this site, and links
+ * open in the whole window. The frame grows to the page's height. */
+export async function shopifyCode(env: Env, working: SiteRow, origin: string, slug: string) {
+  const site = localizeSite(working, null)
+  const row = await env.DB.prepare('SELECT slug, title, description, published, blocks, translations FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<PageRow>()
+  if (!row) return { error: 'empty' as const }
+  const page = localizePage({ ...row, blocks: JSON.parse(row.blocks) as Block[] }, null)
+  const blocks = page.blocks
+  let html: string
+  if (isCopyPage(blocks)) html = renderCopy(site, page, blocks[0], '/', true)
+  else {
+    const actor = { admin: false, customer: null }
+    const [items, records] = await Promise.all([loadItems(env, site.id, blocks, null), loadPageRecords(env, site.id, blocks, actor).then((loaded) => loadTableBlocks(env, site.id, blocks, actor, new URLSearchParams(), loaded))])
+    html = renderPage(site, page, { canonical: '/', customer: null, items, records })
+  }
+  // Addresses that start at the root lead to this site; links leave the frame.
+  const base = `<base href="${origin}/" target="_top">`
+  html = /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, (head) => `${head}${base}`) : `${base}${html}`
+  // The frame is set to the window's height before each measure, so parts as tall as the screen do not keep growing it.
+  const fit = `<script>(function(f){function s(){try{f.style.marginLeft='0';f.style.width=document.documentElement.clientWidth+'px';f.style.marginLeft=-f.getBoundingClientRect().left+'px';var d=f.contentDocument;if(!d||!d.body)return;f.style.height=innerHeight+'px';f.style.height=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight)+'px'}catch(e){}}f.addEventListener('load',function(){s();setTimeout(s,800);setTimeout(s,2500)});s();addEventListener('resize',s)})(document.currentScript.previousElementSibling)</script>`
+  const frame = `<iframe title="${attribute(page.title || 'Page')}" srcdoc="${attribute(html)}" style="display:block;width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);height:100vh;border:0" loading="eager"></iframe>`
+  return { code: `${frame}${fit}`, title: page.title || slug }
+}

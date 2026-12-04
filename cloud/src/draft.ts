@@ -44,7 +44,7 @@ export async function visitDraft(env: Env, request: Request): Promise<Response |
     return gone(410)
   }
   // Taking the files home comes with an account: tktf.at keeps the draft then.
-  if (/^\/owner\/[^/]+\/download\/?$/.test(url.pathname) && !(await (await sessionOf(env.DB)!).kept())) return Response.json({ error: 'keep' }, { headers: { 'Cache-Control': 'no-store' }, status: 403 })
+  if (/^\/owner\/[^/]+\/(download|shopify)\/?$/.test(url.pathname) && !(await (await sessionOf(env.DB)!).kept())) return Response.json({ error: 'keep' }, { headers: { 'Cache-Control': 'no-store' }, status: 403 })
   return null
 }
 

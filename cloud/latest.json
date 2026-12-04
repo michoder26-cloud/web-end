@@ -1,4 +1,4 @@
 {
-  "version": "0.63.0",
-  "notes": "Dragging is truly free: links, centred parts and parts in frames move, parts stay visible when dragged out, and the page scrolls along. Videos can be added in the editor and in dropped files."
+  "version": "0.64.0",
+  "notes": "Put on Shopify: a button in the editor gives a page as code to paste into a Shopify page. Keep editing here and paste again."
 }

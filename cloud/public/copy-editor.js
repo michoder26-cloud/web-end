@@ -41,7 +41,10 @@
   Object.assign(say, th
     ? { downloadLabel: 'ดาวน์โหลดเว็บ', downloading: 'กำลังเตรียมไฟล์…', downloaded: 'ดาวน์โหลดแล้ว เปิดไฟล์ index.html ใน ZIP ได้เลย', downloadKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะดาวน์โหลดได้', downloadLarge: 'เว็บใหญ่เกินไปสำหรับดาวน์โหลดครั้งเดียว', downloadEmpty: 'ยังไม่มีหน้าที่บันทึกไว้ แก้แล้วกดบันทึกก่อน' }
     : { downloadLabel: 'Download the website', downloading: 'Preparing the files…', downloaded: 'Downloaded. Open index.html in the ZIP.', downloadKeep: 'Sign in first to download.', downloadLarge: 'The website is too large for one download.', downloadEmpty: 'No page is saved yet. Change something and save first.' })
-  const ui = '#we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
+  Object.assign(say, th
+    ? { shopifyLabel: 'ใส่ใน Shopify', shopifyTitle: 'เอาหน้านี้ไปใส่ในร้าน Shopify', shopifySteps: ['กด "คัดลอกโค้ด" ด้านล่าง', 'ใน Shopify ไปที่ ร้านค้าออนไลน์ → หน้า → เพิ่มหน้า (หรือเปิดหน้าที่เคยใส่ไว้)', 'ในช่องเนื้อหา กดปุ่ม <> (แสดง HTML) แล้ววางโค้ด แทนที่ของเดิมทั้งหมด', 'ตั้งชื่อหน้า แล้วกดบันทึก'], shopifyAgain: 'แก้ต่อที่นี่ได้ตลอด แก้เสร็จแล้วคัดลอกใหม่ แล้ววางทับในหน้าเดิมของ Shopify', shopifyCopy: 'คัดลอกโค้ด', shopifyCopied: 'คัดลอกแล้ว ไปวางใน Shopify ได้เลย', shopifyPreparing: 'กำลังเตรียมโค้ด…', shopifyKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะเอาไปใส่ Shopify ได้' }
+    : { shopifyLabel: 'Put on Shopify', shopifyTitle: 'Put this page in your Shopify store', shopifySteps: ['Click "Copy the code" below.', 'In Shopify go to Online Store → Pages → Add page (or open the page you made before).', 'In the content box click the <> button (Show HTML) and paste the code over everything there.', 'Give the page a title and save.'], shopifyAgain: 'You can keep editing here. When you change something, copy again and paste it over the same Shopify page.', shopifyCopy: 'Copy the code', shopifyCopied: 'Copied. Paste it in Shopify now.', shopifyPreparing: 'Preparing the code…', shopifyKeep: 'Sign in first to put pages on Shopify.' })
+  const ui = '#we-shopify, #we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
   // a note for work still going on stays until the next one.
@@ -154,6 +157,7 @@
     phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
     center: '<path d="M12 3v18"/><path d="M6 8h12M8 16h8"/>',
     palette: '<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.8-1.4-.8-2.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.5-4-8.3-9-8.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10.5" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+    shopify: '<path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     download: '<path d="M12 4v11"/><path d="M7.5 11l4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>',
     drop: '<path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M4 19h16"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -199,7 +203,7 @@
       ),
       gap(),
       make('span', { id: 'we-edit-status', class: 'we-status', role: 'status' }),
-      group(...(data.download ? [iconButton('we-edit-download', 'download', say.downloadLabel)] : []), iconButton('we-edit-help', 'help', say.shortcuts, '?')),
+      group(...(data.download ? [iconButton('we-edit-shopify', 'shopify', say.shopifyLabel), iconButton('we-edit-download', 'download', say.downloadLabel)] : []), iconButton('we-edit-help', 'help', say.shortcuts, '?')),
       group(saveButton, ...(canPublish ? [make('button', { type: 'button', id: 'we-edit-publish', class: 'we-btn we-btn-primary' }, make('span', { text: say.publishLabel }))] : [])),
     )
   }
@@ -1416,6 +1420,38 @@
   }
   addEventListener('pointerdown', (event) => { if (!linkBox.hidden && !linkBox.contains(event.target) && !event.target.closest?.('#we-tools')) linkBox.hidden = true }, true)
 
+  // ---- Shopify: the page as code for a Shopify page. It sits in its own frame there, so the theme does not change it.
+  const shopifyBox = make('div', { id: 'we-shopify', hidden: '' })
+  const shopifyCode = make('textarea', { readonly: '', rows: '3', 'aria-label': say.shopifyCopy })
+  const shopifySaid = make('p', { class: 'we-shopify-said', role: 'status' })
+  const copyShopify = async () => {
+    if (dirty) await save()
+    shopifySaid.textContent = say.shopifyPreparing
+    const response = await fetch(`${data.base}/shopify?page=${encodeURIComponent(data.slug)}`)
+    const answer = await response.json().catch(() => ({}))
+    if (!response.ok || !answer.code) {
+      if (answer.error === 'keep' && parentOrigin) window.parent.postMessage({ type: 'we-keep' }, parentOrigin)
+      shopifySaid.textContent = answer.error === 'keep' ? say.shopifyKeep : answer.error === 'empty' ? say.downloadEmpty : say.failed
+      return
+    }
+    shopifyCode.value = answer.code
+    shopifyCode.hidden = false
+    try { await navigator.clipboard.writeText(answer.code) } catch { shopifyCode.select(); document.execCommand('copy') }
+    shopifySaid.textContent = say.shopifyCopied
+  }
+  shopifyBox.append(
+    make('h2', { text: say.shopifyTitle }),
+    make('ol', {}, ...say.shopifySteps.map((step) => make('li', { text: step }))),
+    make('p', { class: 'we-help-how', text: say.shopifyAgain }),
+    shopifyCode, shopifySaid,
+    make('div', { class: 'we-shopify-buttons' },
+      make('button', { type: 'button', class: 'we-btn we-btn-primary', text: say.shopifyCopy, onclick: () => copyShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) }),
+      make('button', { type: 'button', class: 'we-btn', text: say.close, onclick: () => { shopifyBox.hidden = true } })),
+  )
+  shopifyCode.hidden = true
+  document.body.append(shopifyBox)
+  function openShopify() { shopifyBox.hidden = !shopifyBox.hidden; addMenu.hidden = true; help.hidden = true; shopifySaid.textContent = '' }
+
   const help = make('div', { id: 'we-help', hidden: '' })
   const shortcuts = th
     ? [['คลิก', 'เลือก'], ['Ctrl+คลิก', 'เลือกหลายชิ้น แล้วลากย้ายพร้อมกัน'], ['ลาก', 'ย้าย (เส้นชมพูช่วยจัดแนว, กด Alt ค้างเพื่อไม่ให้ดูด)'], ['ลากจุดที่มุม', 'ย่อขยาย'], ['ดับเบิลคลิก หรือ Enter', 'พิมพ์แก้ข้อความ'], ['ลูกศร / Shift+ลูกศร', 'ขยับทีละ 1 / 10'], ['Ctrl+Z', 'เลิกทำ'], ['Ctrl+Y', 'ทำซ้ำ'], ['Ctrl+D', 'ทำซ้ำชิ้นนี้'], ['Ctrl+Alt+C / V', 'คัดลอก / วางสไตล์'], ['Delete', 'ลบ'], ['Esc', 'เลิกเลือก'], ['?', 'เปิดหน้านี้']]
@@ -2107,6 +2143,7 @@
       else if (id === 'we-edit-history') { if (historyPanel.hidden) await openHistory(); else historyPanel.hidden = true }
       else if (id === 'we-edit-help') { toggleHelp(); addMenu.hidden = true }
       else if (id === 'we-edit-download') await download()
+      else if (id === 'we-edit-shopify') openShopify()
       else if (id === 'we-edit-save') await save()
       else if (id === 'we-edit-publish') {
         if (dirty) await save()
