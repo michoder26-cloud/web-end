@@ -42,8 +42,8 @@
     ? { downloadLabel: 'ดาวน์โหลดเว็บ', downloading: 'กำลังเตรียมไฟล์…', downloaded: 'ดาวน์โหลดแล้ว เปิดไฟล์ index.html ใน ZIP ได้เลย', downloadKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะดาวน์โหลดได้', downloadLarge: 'เว็บใหญ่เกินไปสำหรับดาวน์โหลดครั้งเดียว', downloadEmpty: 'ยังไม่มีหน้าที่บันทึกไว้ แก้แล้วกดบันทึกก่อน' }
     : { downloadLabel: 'Download the website', downloading: 'Preparing the files…', downloaded: 'Downloaded. Open index.html in the ZIP.', downloadKeep: 'Sign in first to download.', downloadLarge: 'The website is too large for one download.', downloadEmpty: 'No page is saved yet. Change something and save first.' })
   Object.assign(say, th
-    ? { shopifyLabel: 'ใส่ใน Shopify', shopifyTitle: 'เอาหน้านี้ไปใส่ในร้าน Shopify', shopifySteps: ['กด "คัดลอกโค้ด" ด้านล่าง', 'ใน Shopify ไปที่ ร้านค้าออนไลน์ → หน้า → เพิ่มหน้า (หรือเปิดหน้าที่เคยใส่ไว้)', 'ในช่องเนื้อหา กดปุ่ม <> (แสดง HTML) แล้ววางโค้ด แทนที่ของเดิมทั้งหมด', 'ตั้งชื่อหน้า แล้วกดบันทึก'], shopifyAgain: 'แก้ต่อที่นี่ได้ตลอด แก้เสร็จแล้วคัดลอกใหม่ แล้ววางทับในหน้าเดิมของ Shopify', shopifyCopy: 'คัดลอกโค้ด', shopifyCopied: 'คัดลอกแล้ว ไปวางใน Shopify ได้เลย', shopifyPreparing: 'กำลังเตรียมโค้ด…', shopifyKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะเอาไปใส่ Shopify ได้' }
-    : { shopifyLabel: 'Put on Shopify', shopifyTitle: 'Put this page in your Shopify store', shopifySteps: ['Click "Copy the code" below.', 'In Shopify go to Online Store → Pages → Add page (or open the page you made before).', 'In the content box click the <> button (Show HTML) and paste the code over everything there.', 'Give the page a title and save.'], shopifyAgain: 'You can keep editing here. When you change something, copy again and paste it over the same Shopify page.', shopifyCopy: 'Copy the code', shopifyCopied: 'Copied. Paste it in Shopify now.', shopifyPreparing: 'Preparing the code…', shopifyKeep: 'Sign in first to put pages on Shopify.' })
+    ? { shopifyLabel: 'ใส่ใน Shopify', shopifyTitle: 'เอาหน้านี้ไปใส่ในร้าน Shopify', shopifySteps: ['กด "คัดลอกโค้ด" ด้านล่าง', 'ใน Shopify ไปที่ ร้านค้าออนไลน์ → หน้า → เพิ่มหน้า (หรือเปิดหน้าที่เคยใส่ไว้)', 'ในช่องเนื้อหา กดปุ่ม <> (แสดง HTML) แล้ววางโค้ด แทนที่ของเดิมทั้งหมด', 'ตั้งชื่อหน้า แล้วกดบันทึก'], shopifyAgain: 'แก้ต่อที่นี่ได้ตลอด แก้เสร็จแล้วคัดลอกใหม่ แล้ววางทับในหน้าเดิมของ Shopify', shopifyCopy: 'คัดลอกโค้ด', shopifyCopied: 'คัดลอกแล้ว ไปวางใน Shopify ได้เลย', shopifyPreparing: 'กำลังเตรียมโค้ด…', shopifyKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะเอาไปใส่ Shopify ได้', shopifySend: 'ส่งเข้า Shopify เลย', shopifySendHint: 'หรือส่งตรงเข้าร้านด้วยแอป tktf.at (เชื่อมร้านครั้งแรกครั้งเดียว)', shopifyPopup: 'เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาตป๊อปอัปแล้วกดอีกครั้ง', shopifyOpened: 'เปิดหน้าต่าง tktf.at แล้ว เลือกร้านแล้วกดส่งในหน้าต่างนั้น', shopifySent: 'ส่งเข้า Shopify แล้ว' }
+    : { shopifyLabel: 'Put on Shopify', shopifyTitle: 'Put this page in your Shopify store', shopifySteps: ['Click "Copy the code" below.', 'In Shopify go to Online Store → Pages → Add page (or open the page you made before).', 'In the content box click the <> button (Show HTML) and paste the code over everything there.', 'Give the page a title and save.'], shopifyAgain: 'You can keep editing here. When you change something, copy again and paste it over the same Shopify page.', shopifyCopy: 'Copy the code', shopifyCopied: 'Copied. Paste it in Shopify now.', shopifyPreparing: 'Preparing the code…', shopifyKeep: 'Sign in first to put pages on Shopify.', shopifySend: 'Send to Shopify', shopifySendHint: 'Or send it straight to your store with the tktf.at app (connect the store once).', shopifyPopup: 'The browser blocked the new window. Allow pop-ups and click again.', shopifyOpened: 'The tktf.at window is open. Pick the store and send it there.', shopifySent: 'Sent to Shopify.' })
   const ui = '#we-shopify, #we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
@@ -1424,7 +1424,7 @@
   const shopifyBox = make('div', { id: 'we-shopify', hidden: '' })
   const shopifyCode = make('textarea', { readonly: '', rows: '3', 'aria-label': say.shopifyCopy })
   const shopifySaid = make('p', { class: 'we-shopify-said', role: 'status' })
-  const copyShopify = async () => {
+  const shopifyAnswer = async () => {
     if (dirty) await save()
     shopifySaid.textContent = say.shopifyPreparing
     const response = await fetch(`${data.base}/shopify?page=${encodeURIComponent(data.slug)}`)
@@ -1432,8 +1432,35 @@
     if (!response.ok || !answer.code) {
       if (answer.error === 'keep' && parentOrigin) window.parent.postMessage({ type: 'we-keep' }, parentOrigin)
       shopifySaid.textContent = answer.error === 'keep' ? say.shopifyKeep : answer.error === 'empty' ? say.downloadEmpty : say.failed
-      return
+      return null
     }
+    return answer
+  }
+  // The tktf.at app sends the page to a connected store. Its window asks for the page once it is ready (again after
+  // signing in or connecting a store), and only tktf.at itself is given the page.
+  const tktf = 'https://tktf.at'
+  let shopifyListen = null
+  const sendShopify = async () => {
+    const popup = window.open(`${tktf}/shopify/send`, 'tktf-shopify', 'width=560,height=760')
+    if (!popup) { shopifySaid.textContent = say.shopifyPopup; return }
+    let ready = false
+    let answer = null
+    const give = () => { if (ready && answer && !popup.closed) popup.postMessage({ type: 'tktf-shopify-page', code: answer.code, title: answer.title, handle: answer.handle }, tktf) }
+    if (shopifyListen) removeEventListener('message', shopifyListen)
+    shopifyListen = (event) => {
+      if (event.origin !== tktf || event.source !== popup) return
+      if (event.data?.type === 'tktf-shopify-ready') { ready = true; give() }
+      if (event.data?.type === 'tktf-shopify-sent') shopifySaid.textContent = say.shopifySent
+    }
+    addEventListener('message', shopifyListen)
+    answer = await shopifyAnswer()
+    if (!answer) { popup.close(); return }
+    shopifySaid.textContent = say.shopifyOpened
+    give()
+  }
+  const copyShopify = async () => {
+    const answer = await shopifyAnswer()
+    if (!answer) return
     shopifyCode.value = answer.code
     shopifyCode.hidden = false
     try { await navigator.clipboard.writeText(answer.code) } catch { shopifyCode.select(); document.execCommand('copy') }
@@ -1444,7 +1471,9 @@
     make('ol', {}, ...say.shopifySteps.map((step) => make('li', { text: step }))),
     make('p', { class: 'we-help-how', text: say.shopifyAgain }),
     shopifyCode, shopifySaid,
+    make('p', { class: 'we-help-how', text: say.shopifySendHint }),
     make('div', { class: 'we-shopify-buttons' },
+      make('button', { type: 'button', class: 'we-btn', text: say.shopifySend, onclick: () => sendShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) }),
       make('button', { type: 'button', class: 'we-btn we-btn-primary', text: say.shopifyCopy, onclick: () => copyShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) }),
       make('button', { type: 'button', class: 'we-btn', text: say.close, onclick: () => { shopifyBox.hidden = true } })),
   )

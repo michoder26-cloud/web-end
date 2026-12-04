@@ -1,4 +1,4 @@
 {
-  "version": "0.64.0",
-  "notes": "Put on Shopify: a button in the editor gives a page as code to paste into a Shopify page. Keep editing here and paste again."
+  "version": "0.65.0",
+  "notes": "Send to Shopify: the editor sends a page straight to a Shopify store connected with the tktf.at app. Sending again replaces the same page."
 }
