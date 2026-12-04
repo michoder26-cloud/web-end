@@ -34,7 +34,7 @@ export async function visitDraft(env: Env, request: Request): Promise<Response |
   if (id === 'new') return manageDrafts(env, request, url)
   if (!(await realId(env, id))) return gone(404)
   // Only the editor, its preview and the photos on the page. No email, webhooks, Claude links, shop or public pages.
-  const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(download|editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET')
+  const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(download|shopify|editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET')
   if (!allowed) return gone(404)
   env.DB = dataOf(env, id)
   env.draft = id
