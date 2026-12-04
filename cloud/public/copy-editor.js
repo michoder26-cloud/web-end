@@ -2229,6 +2229,14 @@
         document.documentElement.classList.add('we-embedded')
         return
       }
+      // The page around asks for this page as Shopify code (tktf.at's "Put it online → Shopify").
+      if (ask?.type === 'we-shopify-code') {
+        const reply = (said) => window.parent.postMessage({ type: 'we-shopify-code', ...said }, parentOrigin)
+        shopifyAnswer()
+          .then((answer) => reply(answer ? { code: answer.code, title: answer.title, handle: answer.handle } : { error: shopifySaid.textContent || say.failed }))
+          .catch(() => reply({ error: say.failed }))
+        return
+      }
       if (ask?.type !== 'we-bar-do' || typeof ask.action !== 'string') return
       if (ask.action === 'free') {
         const box = document.getElementById('we-edit-free')

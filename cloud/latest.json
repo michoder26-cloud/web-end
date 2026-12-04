@@ -1,4 +1,4 @@
 {
-  "version": "0.65.0",
-  "notes": "Send to Shopify: the editor sends a page straight to a Shopify store connected with the tktf.at app. Sending again replaces the same page."
+  "version": "0.66.0",
+  "notes": "The tktf.at try page can send the page you edit into your Shopify store, from Put it online."
 }
