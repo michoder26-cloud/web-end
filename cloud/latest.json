@@ -1,4 +1,4 @@
 {
-  "version": "0.68.0",
-  "notes": "React and Next.js pages move again on the public page, in Shopify and in the ZIP: menus, tabs, counters and forms work, and the owner's edits stay."
+  "version": "0.68.1",
+  "notes": "Photos: big photos shrink to under 1 MB by themselves, drawings can be changed to a photo, and photos can be fitted, focused and brightened."
 }

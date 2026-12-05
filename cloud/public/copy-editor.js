@@ -10,7 +10,7 @@
   const say = th
     ? {
         saving: 'กำลังบันทึก…', saved: 'บันทึกแล้ว กดเผยแพร่เมื่อพร้อม', failed: 'ทำไม่สำเร็จ', changed: 'มีการแก้ไขที่ยังไม่บันทึก', leave: 'มีการแก้ไขที่ยังไม่บันทึก',
-        publishing: 'กำลังเผยแพร่…', published: 'เผยแพร่แล้ว เว็บจริงเป็นแบบนี้แล้ว', uploading: 'กำลังอัปโหลดรูป…', photoUrl: 'หรือวางที่อยู่รูป (https://…):',
+        publishing: 'กำลังเผยแพร่…', published: 'เผยแพร่แล้ว เว็บจริงเป็นแบบนี้แล้ว', uploading: 'กำลังอัปโหลดรูป…', photoUnreadable: 'เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG', photoUrl: 'หรือวางที่อยู่รูป (https://…):',
         bigger: 'กรอบใหญ่ขึ้น', copy: 'ทำซ้ำ', remove: 'ลบ', photo: 'เปลี่ยนรูป', link: 'ลิงก์', linkAsk: 'ลิงก์ไปที่ไหน (เช่น /contact หรือ https://…):', back: 'คืนที่เดิม', front: 'ไว้หน้าสุด', type: 'พิมพ์แก้',
         hint: 'คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์', typing: 'กำลังพิมพ์ กด Enter หรือคลิกที่อื่นเมื่อเสร็จ',
         panel: 'แต่งหน้าตา', text: 'ตัวอักษร', size: 'ขนาด', bold: 'หนา', italic: 'เอียง', underline: 'ขีดเส้นใต้', align: 'จัดวาง', left: 'ซ้าย', center: 'กลาง', right: 'ขวา', color: 'สีตัวอักษร',
@@ -18,7 +18,7 @@
       }
     : {
         saving: 'Saving…', saved: 'Saved. Publish when you are ready.', failed: 'That did not work', changed: 'Unsaved changes', leave: 'You have unsaved changes',
-        publishing: 'Publishing…', published: 'Published. The live site looks like this now.', uploading: 'Uploading the photo…', photoUrl: 'Or paste a photo address (https://…):',
+        publishing: 'Publishing…', published: 'Published. The live site looks like this now.', uploading: 'Uploading the photo…', photoUnreadable: 'This photo could not be opened. Try a JPG or PNG file.', photoUrl: 'Or paste a photo address (https://…):',
         bigger: 'Bigger frame', copy: 'Repeat', remove: 'Remove', photo: 'Change photo', link: 'Link', linkAsk: 'Where should it link to (such as /contact or https://…):', back: 'Put back', front: 'Bring to front', type: 'Type',
         hint: 'Click to select, drag to move, double-click to type', typing: 'Typing. Press Enter or click elsewhere when done.',
         panel: 'Style', text: 'Text', size: 'Size', bold: 'Bold', italic: 'Italic', underline: 'Underline', align: 'Align', left: 'Left', center: 'Centre', right: 'Right', color: 'Text colour',
@@ -28,6 +28,7 @@
   Object.assign(say, th
     ? { phoneLabel: 'จัดหน้ามือถือ', phoneTitle: 'จัดหน้าสำหรับมือถือ', phoneHint: 'ตรวจหน้านี้ที่ความกว้างมือถือ แล้วเลือกได้ว่าจะจัดแค่ไหน ดูผลจริงในจอมือถือทางซ้ายก่อนใช้', phoneLoading: 'กำลังตรวจหน้านี้บนจอมือถือ…', phoneUse: 'ใช้แบบนี้', phoneCancel: 'ยกเลิก', phoneFits: 'พอดีจอ ไม่ต้องเลื่อนซ้ายขวา', phoneStill: 'ยังมีบางส่วนล้นจอ', phoneChanges: 'แก้ {n} จุด', phoneNone: 'ไม่ต้องแก้อะไร', phoneDone: 'จัดหน้ามือถือแล้ว ไม่ชอบกด Ctrl+Z ได้', phoneOnly: 'มีผลเฉพาะบนมือถือ หน้าบนคอมไม่เปลี่ยน', phoneOptions: { original: ['แบบที่ย้ายมา', 'ไม่จัดอะไรเพิ่ม'], light: ['จัดเบาๆ', 'แก้เฉพาะส่วนที่ล้นจอ'], tidy: ['จัดให้เรียบร้อย', 'ล้นจอ + คอลัมน์ที่เบียดกันเรียงลงมา + หัวข้อใหญ่เกินไป'], easy: ['อ่านง่ายที่สุด', 'ทั้งหมด + ตัวหนังสือใหญ่ขึ้น + ปุ่มกดง่ายขึ้น + มีระยะห่าง'] }, recommended: 'แนะนำ' }
     : { phoneLabel: 'Phone layout', phoneTitle: 'Lay this page out for phones', phoneHint: 'This page is checked at phone width. Choose how much to change, and see it on the phone screen before you use it.', phoneLoading: 'Checking this page on a phone screen…', phoneUse: 'Use this layout', phoneCancel: 'Cancel', phoneFits: 'Fits the screen, no sideways scrolling', phoneStill: 'Some parts still stick out', phoneChanges: '{n} changes', phoneChange: '1 change', phoneNone: 'Nothing to change', phoneDone: 'Laid out for phones. Not right? Press Ctrl+Z.', phoneOnly: 'Only phones see this. The page on computers stays the same.', phoneOptions: { original: ['As moved', 'No extra changes'], light: ['Light', 'Only parts that stick out'], tidy: ['Tidy', 'Parts that stick out, cramped columns stacked, headings that are too big'], easy: ['Easiest to read', 'All of that, plus larger text, easier buttons and more space'] }, recommended: 'Recommended' })
+  Object.assign(say, th ? { photoPart: 'รูป', photoFit: 'จัดรูป', photoCover: 'เต็มกรอบ', photoWhole: 'เห็นทั้งรูป', photoFocus: 'ให้เห็นส่วน', photoTop: 'บน', middle2: 'กลาง', photoBottom: 'ล่าง', photoLight: 'ความสว่าง' } : { photoPart: 'Photo', photoFit: 'Fit', photoCover: 'Fill the frame', photoWhole: 'Whole photo', photoFocus: 'Show the', photoTop: 'Top', middle2: 'Middle', photoBottom: 'Bottom', photoLight: 'Brightness' })
   Object.assign(say, th ? { video: 'วิดีโอ', changeVideo: 'เปลี่ยนวิดีโอ', quiet: 'เล่นเองแบบเงียบ วนซ้ำ', byClick: 'ให้คนกดเล่นเอง' } : { video: 'Video', changeVideo: 'Change video', quiet: 'Plays by itself, silent, over and over', byClick: 'Plays when clicked' })
   Object.assign(say, th
     ? { stateSaved: 'บันทึกแล้ว', stateUnsaved: 'ยังไม่บันทึก', stateSaving: 'กำลังบันทึก…', howTo: 'วิธีใช้', tipTitle: 'เริ่มแก้ได้เลย', gotIt: 'เข้าใจแล้ว' }
@@ -236,7 +237,35 @@
   const panel = make('div', { id: 'we-panel', hidden: '' })
   let panelOpen = true
   const reopen = make('button', { type: 'button', id: 'we-panel-open', hidden: '', onclick: () => { panelOpen = true; buildPanel() } }, icon('palette'), make('span', { text: say.styleLabel }))
-  const file = make('input', { id: 'we-file', type: 'file', accept: 'image/png,image/jpeg,image/webp,image/gif', hidden: '' })
+  const file = make('input', { id: 'we-file', type: 'file', accept: 'image/*', hidden: '' })
+  // A photo straight from a phone or camera is often several MB; the site keeps photos up to 1 MB, so a bigger one
+  // (or one in a kind the site does not keep) is made smaller here first, as WebP. Null when the browser cannot read it.
+  const ready = async (chosen) => {
+    if (chosen.size <= 1_000_000 && /^image\/(png|jpeg|webp|gif)$/.test(chosen.type)) return chosen
+    const picture = await createImageBitmap(chosen).catch(() => null)
+    if (!picture) return null
+    for (const [width, quality] of [[2400, 0.85], [2000, 0.82], [1600, 0.8], [1200, 0.75], [900, 0.7]]) {
+      const scale = Math.min(1, width / picture.width)
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(picture.width * scale))
+      canvas.height = Math.max(1, Math.round(picture.height * scale))
+      canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height)
+      const made = await new Promise((yes) => canvas.toBlob(yes, 'image/webp', quality))
+      if (made && made.size <= 1_000_000) return new File([made], `${(chosen.name || 'photo').replace(/\.[^.]*$/, '')}.webp`, { type: 'image/webp' })
+    }
+    return null
+  }
+  const sendPhoto = async (chosen) => {
+    const small = await ready(chosen)
+    if (!small) throw new Error(say.photoUnreadable)
+    const body = new FormData()
+    body.append('file', small)
+    const response = await fetch(`${data.base}/editor/${data.slug}/image`, { method: 'POST', body })
+    const answer = await response.json().catch(() => ({}))
+    if (!response.ok || !answer.url) throw new Error(answer.error || say.failed)
+    note('')
+    return answer.url
+  }
   const line = make('div', { id: 'we-drop-line', hidden: '' })
   const guideX = make('div', { class: 'we-guide we-guide-x', hidden: '' })
   const guideY = make('div', { class: 'we-guide we-guide-y', hidden: '' })
@@ -298,7 +327,7 @@
       make('span', { class: 'we-tools-sep', 'aria-hidden': 'true' }),
       ...(element.parentElement && element.parentElement !== document.body ? [button('frame', say.bigger, 'bigger')] : []),
       ...(hasWords(element) ? [button('type', say.type, 'type', 'Enter')] : []),
-      ...(element instanceof HTMLImageElement ? [button('image', say.photo, 'photo')] : []),
+      ...(element instanceof HTMLImageElement || element instanceof SVGSVGElement ? [button('image', say.photo, 'photo')] : []),
       ...(element instanceof HTMLVideoElement ? [button('video', say.changeVideo, 'video'), button('reset', element.autoplay ? say.byClick : say.quiet, 'playing')] : []),
       button('link', say.link, 'link'),
       button('duplicate', say.copy, 'copy', 'Ctrl+D'),
@@ -429,6 +458,18 @@
         row(say.color, swatches('color', 'color', hexOf(look.color), false)),
       )
     }
+    if (selected instanceof HTMLImageElement) {
+      // How the photo sits in its frame: filling it (cut at the edges) or whole, which part shows, and how bright.
+      const fit = look.objectFit === 'contain' ? 'contain' : look.objectFit === 'cover' ? 'cover' : 'fill'
+      const [, focusY = '50%'] = look.objectPosition.split(' ')
+      const bright = Number(/brightness\(([\d.]+)\)/.exec(look.filter)?.[1] ?? 1)
+      sections.push(
+        make('h3', { text: say.photoPart }),
+        row(say.photoFit, toggle(say.photoCover, fit === 'cover', (style) => { style.objectFit = 'cover' }, 'fit'), toggle(say.photoWhole, fit === 'contain', (style) => { style.objectFit = 'contain' }, 'fit')),
+        row(say.photoFocus, ...[['0%', say.photoTop], ['50%', say.middle2], ['100%', say.photoBottom]].map(([value, label]) => toggle(label, focusY === value || (value === '50%' && focusY === 'center'), (style) => { style.objectFit = style.objectFit || 'cover'; style.objectPosition = `50% ${value}` }, 'focus'))),
+        row(say.photoLight, slider('light', 50, 150, Math.round(bright * 100), (style, value) => { style.filter = value === 100 ? '' : `brightness(${value / 100})` }, '%')),
+      )
+    }
     const radius = px(look.borderTopLeftRadius)
     const padding = px(look.paddingTop)
     const shadow = look.boxShadow && look.boxShadow !== 'none'
@@ -547,17 +588,31 @@
   file.addEventListener('change', async () => {
     const chosen = file.files?.[0]
     file.value = ''
-    if (!chosen || !(selected instanceof HTMLImageElement)) return
+    if (!chosen || !(selected instanceof HTMLImageElement || selected instanceof SVGSVGElement)) return
+    const target = selected
     status(say.uploading)
-    const body = new FormData()
-    body.append('file', chosen)
     try {
-      const response = await fetch(`${data.base}/editor/${data.slug}/image`, { method: 'POST', body })
-      const answer = await response.json().catch(() => ({}))
-      if (!response.ok || !answer.url) throw new Error(answer.error || say.failed)
+      const url = await sendPhoto(chosen)
       remember()
-      selected.setAttribute('src', answer.url)
-      selected.removeAttribute('srcset')
+      if (target instanceof SVGSVGElement) {
+        // A drawing becomes a photo of the same size and place; the drawing's own classes keep its spot in the layout.
+        const box = target.getBoundingClientRect()
+        const holder = target.parentElement?.getBoundingClientRect()
+        const fills = holder && box.width >= holder.width - 2 && box.height >= holder.height - 2
+        const photo = make('img', { src: url, alt: target.getAttribute('aria-label') || '' })
+        const kept = target.getAttribute('class')
+        if (kept) photo.setAttribute('class', kept)
+        photo.style.cssText = target.style.cssText
+        Object.assign(photo.style, fills
+          ? { display: 'block', width: '100%', height: '100%', objectFit: 'cover' }
+          : { display: 'block', width: `${Math.round(box.width)}px`, maxWidth: '100%', height: 'auto', aspectRatio: `${Math.round(box.width)} / ${Math.max(1, Math.round(box.height))}`, objectFit: 'cover' })
+        target.replaceWith(photo)
+        changed()
+        select(photo)
+        return
+      }
+      target.setAttribute('src', url)
+      target.removeAttribute('srcset')
       changed()
     } catch (error) {
       status(`${say.failed}: ${error.message}`)
@@ -1130,14 +1185,11 @@
       select(made)
     }
     if (window.weVideo.isVideo(chosen.name)) return sendVideo(chosen, (url) => put(newVideo(url)))
-    if (!/^image\/(png|jpeg|webp|gif)$/.test(chosen.type)) return
+    if (!chosen.type.startsWith('image/')) return
     status(say.uploading)
-    const body = new FormData()
-    body.append('file', chosen)
-    const response = await fetch(`${data.base}/editor/${data.slug}/image`, { method: 'POST', body }).catch(() => null)
-    const answer = (await response?.json().catch(() => ({}))) ?? {}
-    if (!answer.url) return status(`${say.failed}: ${answer.error ?? ''}`)
-    put(make('img', { src: answer.url, alt: '', style: 'display:block;height:auto;border-radius:12px' }))
+    let url
+    try { url = await sendPhoto(chosen) } catch (error) { return status(`${say.failed}: ${error.message}`) }
+    put(make('img', { src: url, alt: '', style: 'display:block;height:auto;border-radius:12px' }))
     changed()
   })
 
