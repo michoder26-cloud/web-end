@@ -1,4 +1,4 @@
 {
-  "version": "0.66.3",
-  "notes": "Free drag no longer lifts a moved picture over the words that were on top of it."
+  "version": "0.66.4",
+  "notes": "In Layers, drag a name up or down to move that part, or onto a box to put it inside."
 }
