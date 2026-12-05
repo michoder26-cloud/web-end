@@ -335,3 +335,11 @@ html.we-embedded #we-tip{bottom:16px}
 
 /* Parts the page's own code makes: seen here, made anew on the public page, so they are not for changing. */
 [data-by-code] { pointer-events: none !important; }
+#we-layers .we-over-badge{flex:none;margin-left:auto;padding:1px 7px;border-radius:999px;background:#fff1e6;color:#b4530f;font-size:11px;font-weight:600;line-height:18px}
+#we-layers .we-layer.we-over:hover::after{content:none}
+#we-layers .we-layer-acts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 8px;margin-bottom:2px;border-radius:0 0 7px 7px;background:var(--we-accent-soft)}
+#we-layers .we-layer-act{height:26px;padding:0 10px;border:1px solid var(--we-line);border-radius:7px;background:var(--we-surface);color:var(--we-ink);font-size:12px;font-weight:600;white-space:nowrap}
+#we-layers .we-layer-act:hover{border-color:var(--we-accent);color:var(--we-accent)}
+#we-layers .we-layer-act.we-main{border-color:#ea7a2a;background:#ea7a2a;color:#fff}
+#we-layers .we-layer-act.we-main:hover{background:#d4661a;color:#fff}
+#we-layers .we-layer.we-on{border-radius:7px 7px 0 0}

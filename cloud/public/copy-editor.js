@@ -28,6 +28,9 @@
   Object.assign(say, th
     ? { phoneLabel: 'จัดหน้ามือถือ', phoneTitle: 'จัดหน้าสำหรับมือถือ', phoneHint: 'ตรวจหน้านี้ที่ความกว้างมือถือ แล้วเลือกได้ว่าจะจัดแค่ไหน ดูผลจริงในจอมือถือทางซ้ายก่อนใช้', phoneLoading: 'กำลังตรวจหน้านี้บนจอมือถือ…', phoneUse: 'ใช้แบบนี้', phoneCancel: 'ยกเลิก', phoneFits: 'พอดีจอ ไม่ต้องเลื่อนซ้ายขวา', phoneStill: 'ยังมีบางส่วนล้นจอ', phoneChanges: 'แก้ {n} จุด', phoneNone: 'ไม่ต้องแก้อะไร', phoneDone: 'จัดหน้ามือถือแล้ว ไม่ชอบกด Ctrl+Z ได้', phoneOnly: 'มีผลเฉพาะบนมือถือ หน้าบนคอมไม่เปลี่ยน', phoneOptions: { original: ['แบบที่ย้ายมา', 'ไม่จัดอะไรเพิ่ม'], light: ['จัดเบาๆ', 'แก้เฉพาะส่วนที่ล้นจอ'], tidy: ['จัดให้เรียบร้อย', 'ล้นจอ + คอลัมน์ที่เบียดกันเรียงลงมา + หัวข้อใหญ่เกินไป'], easy: ['อ่านง่ายที่สุด', 'ทั้งหมด + ตัวหนังสือใหญ่ขึ้น + ปุ่มกดง่ายขึ้น + มีระยะห่าง'] }, recommended: 'แนะนำ' }
     : { phoneLabel: 'Phone layout', phoneTitle: 'Lay this page out for phones', phoneHint: 'This page is checked at phone width. Choose how much to change, and see it on the phone screen before you use it.', phoneLoading: 'Checking this page on a phone screen…', phoneUse: 'Use this layout', phoneCancel: 'Cancel', phoneFits: 'Fits the screen, no sideways scrolling', phoneStill: 'Some parts still stick out', phoneChanges: '{n} changes', phoneChange: '1 change', phoneNone: 'Nothing to change', phoneDone: 'Laid out for phones. Not right? Press Ctrl+Z.', phoneOnly: 'Only phones see this. The page on computers stays the same.', phoneOptions: { original: ['As moved', 'No extra changes'], light: ['Light', 'Only parts that stick out'], tidy: ['Tidy', 'Parts that stick out, cramped columns stacked, headings that are too big'], easy: ['Easiest to read', 'All of that, plus larger text, easier buttons and more space'] }, recommended: 'Recommended' })
+  Object.assign(say, th
+    ? { layersHint: 'เรียงตามหน้าเว็บจากบนลงล่าง ลากชื่อขึ้นลงเพื่อย้ายที่ ปล่อยกลางชื่อกล่องเพื่อใส่ไว้ข้างใน ชิ้นที่ทับกันมีป้ายสีส้ม', overBadge: 'ทับกัน', overTip: 'ชิ้นนี้ทับกับชิ้นอื่น กดชื่อแล้วกด แยกไม่ให้ทับ', apart: 'แยกไม่ให้ทับ', toFront: 'ไว้ข้างหน้า', toBack: 'ไว้ข้างหลัง', apartDone: 'แยกแล้ว ไม่ทับกันแล้ว', stillOver: 'ยังทับกันอยู่ ลองลากชื่อไปวางที่อื่น' }
+    : { layersHint: 'In page order, top to bottom. Drag a name up or down to move it. Let go on the middle of a box to put it inside. Parts that overlap have an orange label.', overBadge: 'Overlaps', overTip: 'This part overlaps another. Click its name, then Stop overlapping.', apart: 'Stop overlapping', toFront: 'To front', toBack: 'To back', apartDone: 'Done: they no longer overlap.', stillOver: 'They still overlap. Try dragging the name to another place.' })
   Object.assign(say, th ? { photoPart: 'รูป', photoFit: 'จัดรูป', photoCover: 'เต็มกรอบ', photoWhole: 'เห็นทั้งรูป', photoFocus: 'ให้เห็นส่วน', photoTop: 'บน', middle2: 'กลาง', photoBottom: 'ล่าง', photoLight: 'ความสว่าง' } : { photoPart: 'Photo', photoFit: 'Fit', photoCover: 'Fill the frame', photoWhole: 'Whole photo', photoFocus: 'Show the', photoTop: 'Top', middle2: 'Middle', photoBottom: 'Bottom', photoLight: 'Brightness' })
   Object.assign(say, th ? { video: 'วิดีโอ', changeVideo: 'เปลี่ยนวิดีโอ', quiet: 'เล่นเองแบบเงียบ วนซ้ำ', byClick: 'ให้คนกดเล่นเอง' } : { video: 'Video', changeVideo: 'Change video', quiet: 'Plays by itself, silent, over and over', byClick: 'Plays when clicked' })
   Object.assign(say, th
@@ -802,6 +805,13 @@
     if (handle && selected) {
       event.preventDefault()
       beginPress(event, selected, 'resize', handle.dataset.side)
+      // A photo that fills the box it sits in (and only holds it) is resized together with that box.
+      if (drag && selected instanceof HTMLImageElement) {
+        const holder = selected.parentElement
+        const outer = holder?.getBoundingClientRect()
+        const inner = selected.getBoundingClientRect()
+        if (holder && holder !== document.body && holder.children.length === 1 && outer.width - inner.width < 3 && outer.height - inner.height < 3) drag.frame = holder
+      }
       return
     }
     if (ours(target) || (editing && editing.contains(target))) return
@@ -852,9 +862,26 @@
       if (getComputedStyle(element).display === 'inline') element.style.display = 'inline-block'
       const width = Math.max(16, Math.round(drag.width + (drag.side === 's' ? 0 : dx)))
       const height = Math.max(12, Math.round(drag.height + (drag.side === 'e' ? 0 : dy)))
-      if (drag.side !== 's') { element.style.width = `${width}px`; element.style.maxWidth = 'none' }
-      if (drag.side !== 'e') element.style.height = `${height}px`
-      if (element instanceof HTMLImageElement) element.style.objectFit = 'cover'
+      if (element instanceof HTMLImageElement) {
+        // A photo grows whole, keeping its shape (Shift lets it change shape, cutting the edges). A photo that
+        // fills a frame (a product picture, for example) takes its frame along, or the frame would cut it off
+        // and it would look zoomed in.
+        const ratio = drag.width / Math.max(1, drag.height)
+        let [w, h] = [width, height]
+        if (!event.shiftKey) {
+          if (drag.side === 's') w = Math.round(h * ratio)
+          else h = Math.round(w / ratio)
+        }
+        const frame = drag.frame
+        if (frame) {
+          Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, maxWidth: 'none', aspectRatio: 'auto' })
+          Object.assign(element.style, { width: '100%', height: '100%', maxWidth: 'none' })
+        } else Object.assign(element.style, { width: `${w}px`, height: `${h}px`, maxWidth: 'none' })
+        element.style.objectFit = event.shiftKey ? 'cover' : element.style.objectFit || 'cover'
+      } else {
+        if (drag.side !== 's') { element.style.width = `${width}px`; element.style.maxWidth = 'none' }
+        if (drag.side !== 'e') element.style.height = `${height}px`
+      }
       sizeTip.hidden = false
       sizeTip.textContent = `${Math.round(element.getBoundingClientRect().width)} × ${Math.round(element.getBoundingClientRect().height)}`
       Object.assign(sizeTip.style, { left: `${event.clientX + scrollX + 14}px`, top: `${event.clientY + scrollY + 14}px` })
@@ -1597,13 +1624,7 @@
     return element.children.length > 0 && getComputedStyle(element).display !== 'none'
   }
   // A box that only wraps one other part, with nothing of its own, is looked through in the list.
-  // Parts that lie on top of the others come lower in the list, like the top sheet of a pile.
-  const levelOf = (node) => {
-    const style = getComputedStyle(node)
-    const placed = style.position !== 'static' || /flex|grid/.test(getComputedStyle(node.parentElement ?? document.body).display)
-    return placed ? parseInt(style.zIndex) || 0 : 0
-  }
-  const inStackOrder = (parts) => parts.map((node, index) => ({ node, index, level: levelOf(node) })).sort((a, b) => a.level - b.level || a.index - b.index).map((one) => one.node)
+  // The list follows the page: what comes first on the page comes first in the list.
   const partsOf = (element) => {
     let parts = [...element.children].filter(shown)
     for (let depth = 0; parts.length === 1 && depth < 12 && kindOf(parts[0]) === 'box' && !hasWords(parts[0]) && parts[0].children.length; depth++) {
@@ -1611,7 +1632,7 @@
       if (!inner.length) break
       parts = inner
     }
-    return inStackOrder(parts)
+    return parts
   }
   // All the parts at one spot on the page, the top one first.
   const stackAt = (x, y) => {
@@ -1625,20 +1646,45 @@
   document.body.append(layers)
   const open = new Set([document.body])
   const rows = new Map()
+  const badge = (row) => {
+    if (row.classList.contains('we-over')) return
+    row.classList.add('we-over')
+    row.title = say.overTip
+    row.querySelector('.we-name').after(make('span', { class: 'we-over-badge', text: say.overBadge }))
+  }
   function drawLayers() {
     layerList.replaceChildren()
     rows.clear()
+    // The parts something else lies over get the label too.
+    const covered = new Set()
     const add = (element, depth) => {
       const children = partsOf(element)
       const row = make('div', { class: `we-layer${element === selected ? ' we-on' : ''}`, role: 'treeitem', style: `padding-left:${8 + depth * 12}px` },
         children.length ? make('button', { type: 'button', class: 'we-twist', 'aria-label': open.has(element) ? '−' : '+', 'data-twist': '' }, icon(open.has(element) ? 'down' : 'right')) : make('span', { class: 'we-twist' }),
         make('span', { class: 'we-kind' }, icon(kindIcons[kindOf(element)])),
         make('span', { class: 'we-name', text: nameOf(element) }))
+      const over = overlapsOf(element)
+      for (const { other } of over) covered.add(other)
+      if (over.length) badge(row)
+      if (element === selected && element !== document.body) {
+        // What can be done with the chosen part, right on its row.
+        const actions = make('div', { class: 'we-layer-acts', style: `padding-left:${32 + depth * 12}px` })
+        if (over.length) actions.append(make('button', { type: 'button', class: 'we-layer-act we-main', 'data-layer-act': 'apart', text: say.apart }))
+        actions.append(
+          make('button', { type: 'button', class: 'we-layer-act', 'data-layer-act': 'front', text: say.toFront }),
+          make('button', { type: 'button', class: 'we-layer-act', 'data-layer-act': 'back', text: say.toBack }),
+        )
+        rows.set(actions, element)
+        layerList.append(row, actions)
+        if (open.has(element)) for (const child of children.slice(0, 200)) add(child, depth + 1)
+        return
+      }
       rows.set(row, element)
       layerList.append(row)
       if (open.has(element)) for (const child of children.slice(0, 200)) add(child, depth + 1)
     }
     for (const child of partsOf(document.body).slice(0, 200)) add(child, 0)
+    for (const [row, node] of rows) if (row.classList.contains('we-layer') && covered.has(node)) badge(row)
   }
   function showInLayers(element) {
     for (let up = element.parentElement; up; up = up.parentElement) {
@@ -1674,39 +1720,53 @@
     const b = other.getBoundingClientRect()
     return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
   }
-  // Gives a pile of overlapping parts their order, the last one on top, without moving anything on the page.
-  const layPile = (pile) => {
-    const base = Math.min(...pile.map((node) => parseInt(getComputedStyle(node).zIndex) || 0))
-    pile.forEach((node, index) => {
-      if (getComputedStyle(node).position === 'static') {
-        // Becoming the frame others are placed in would move them.
-        if ([...node.querySelectorAll('*')].some((inner) => getComputedStyle(inner).position === 'absolute' && inner.offsetParent && !node.contains(inner.offsetParent))) return
-        node.style.position = 'relative'
+  // The parts this one covers on the page, or that cover it: next to it, or next to a box it sits in. Each comes as
+  // a pair, { mine: this part or the box of it that sits beside the other, other }, as layers are given at that level.
+  const overlapsOf = (element) => {
+    const found = []
+    for (let mine = element; mine && mine.parentElement && mine !== document.body && mine.parentElement !== document.documentElement; mine = mine.parentElement) {
+      for (const other of mine.parentElement.children) {
+        // A bar that stays on screen while the page scrolls covers everything in turn; that is not counted.
+        if (other === mine || !shown(other) || other.contains(element) || /sticky|fixed/.test(getComputedStyle(other).position)) continue
+        if (overlapping(other, element)) found.push({ mine, other })
       }
-      node.style.zIndex = String(base + index)
-    })
-  }
-  // Parts that overlap on the page are stacked in the order of the list: the later one lies on top.
-  const stackInOrder = (element) => {
-    const parent = element.parentElement
-    if (!parent) return
-    const box = element.getBoundingClientRect()
-    const overlaps = (node) => {
-      const at = node.getBoundingClientRect()
-      return Math.min(box.right, at.right) - Math.max(box.left, at.left) > 2 && Math.min(box.bottom, at.bottom) - Math.max(box.top, at.top) > 2
+      if (mine.parentElement === document.body) break
     }
-    const pile = [...parent.children].filter((node) => shown(node) && (node === element || overlaps(node)))
-    if (pile.length < 2) return
-    const base = Math.min(...pile.map((node) => parseInt(getComputedStyle(node).zIndex) || 0))
-    pile.forEach((node, index) => {
-      const style = getComputedStyle(node)
-      if (style.position === 'static') {
-        // Becoming the frame others are placed in would move them.
-        if ([...node.querySelectorAll('*')].some((inner) => getComputedStyle(inner).position === 'absolute' && inner.offsetParent && !node.contains(inner.offsetParent))) return
-        node.style.position = 'relative'
-      }
-      node.style.zIndex = String(base + index)
-    })
+    return found
+  }
+  const zOf = (node) => parseInt(getComputedStyle(node).zIndex) || 0
+  const lift = (node, level) => {
+    if (getComputedStyle(node).position === 'static') {
+      // Becoming the frame others are placed in would move them.
+      if ([...node.querySelectorAll('*')].some((inner) => getComputedStyle(inner).position === 'absolute' && inner.offsetParent && !node.contains(inner.offsetParent))) return
+      node.style.position = 'relative'
+    }
+    node.style.zIndex = String(level)
+  }
+  // A part put at a new place in the list sits there for real: where it was dragged to on the page, and the layer it
+  // was given, are let go.
+  const settle = (element) => {
+    element.style.translate = ''
+    element.style.zIndex = ''
+    if (element.style.position === 'relative') element.style.position = ''
+    if (!element.getAttribute('style')) element.removeAttribute('style')
+  }
+  // Takes a part off the parts it covers: back to its own place, and no wider than the box it sits in.
+  const apart = (element) => {
+    settle(element)
+    if (/^(absolute|fixed)$/.test(element.style.position)) for (const key of ['position', 'left', 'top', 'right', 'bottom']) element.style[key] = ''
+    const parent = element.parentElement
+    const look = getComputedStyle(parent)
+    const room = parent.clientWidth - px(look.paddingLeft) - px(look.paddingRight)
+    const box = element.getBoundingClientRect()
+    if (room > 0 && box.width > room + 1) {
+      // A photo, or a frame around one photo, keeps its shape as it gets narrower.
+      const photo = element instanceof HTMLImageElement || (element.children.length === 1 && element.firstElementChild instanceof HTMLImageElement)
+      if (photo && box.height) element.style.aspectRatio = `${Math.round(box.width)} / ${Math.round(box.height)}`
+      Object.assign(element.style, { width: '100%', maxWidth: '100%' })
+      if (element.style.height) element.style.height = photo ? 'auto' : ''
+    }
+    if (!element.getAttribute('style')) element.removeAttribute('style')
   }
   const canHold = (element) => ['box', 'band', 'header', 'footer', 'menu', 'list', 'item'].includes(kindOf(element)) && !(element instanceof SVGElement)
   const layerDropAt = (x, y) => {
@@ -1722,7 +1782,7 @@
     layerList.querySelectorAll('.we-drop-in, .we-dragging-row').forEach((node) => node.classList.remove('we-drop-in', 'we-dragging-row'))
   }
   layerList.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || event.target.closest('[data-twist]')) return
+    if (event.button !== 0 || event.target.closest('[data-twist], [data-layer-act]')) return
     const row = event.target.closest('.we-layer')
     const element = row && rows.get(row)
     if (element) rowDrag = { element, row, x: event.clientX, y: event.clientY, moved: false, drop: null }
@@ -1772,16 +1832,6 @@
     if (!drop) return
     remember()
     const moving = carrierOf(element, drop.target)
-    // A sheet moved within a pile it overlaps only changes which lies on top: nothing moves on the page.
-    if (drop.where !== 'inside' && drop.target !== moving && drop.target.parentElement === moving.parentElement && overlapping(moving, drop.target)) {
-      const order = inStackOrder([...moving.parentElement.children].filter((node) => shown(node) && node !== moving))
-      order.splice(order.indexOf(drop.target) + (drop.where === 'after' ? 1 : 0), 0, moving)
-      layPile(order.filter((node) => node === moving || overlapping(node, moving)))
-      changed()
-      select(element)
-      showInLayers(element)
-      return
-    }
     if (drop.where === 'inside') {
       // A box looked through in the list takes the part beside the parts it shows.
       const shownParts = partsOf(drop.target)
@@ -1789,7 +1839,8 @@
       open.add(drop.target)
       into.append(moving)
     } else drop.target[drop.where](moving)
-    stackInOrder(moving)
+    settle(moving)
+    if (moving !== element) settle(element)
     changed()
     select(element)
     showInLayers(element)
@@ -1797,6 +1848,29 @@
   addEventListener('pointerup', endRowDrag)
   addEventListener('pointercancel', endRowDrag)
   layerList.addEventListener('click', (event) => {
+    const act = event.target.closest('[data-layer-act]')
+    if (act) {
+      const element = rows.get(act.parentElement)
+      if (!element) return
+      remember()
+      const over = overlapsOf(element)
+      if (act.dataset.layerAct === 'apart') {
+        // The part goes back to its own place; a box of it that was moved or is too wide does too.
+        apart(element)
+        for (const { mine } of overlapsOf(element)) if (mine !== element) apart(mine)
+        status(overlapsOf(element).length ? say.stillOver : say.apartDone)
+      } else if (act.dataset.layerAct === 'front') {
+        for (const { mine, other } of over) lift(mine, Math.max(zOf(mine), zOf(other) + 1))
+        if (!over.length) lift(element, zOf(element) + 1)
+      } else {
+        // Behind: the parts it covers come up over it.
+        for (const { mine, other } of over) lift(other, Math.max(zOf(other), zOf(mine) + 1))
+      }
+      changed()
+      select(element)
+      showInLayers(element)
+      return
+    }
     const row = event.target.closest('.we-layer')
     const element = row && rows.get(row)
     if (!element || rowDragged) return

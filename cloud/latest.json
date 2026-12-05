@@ -1,4 +1,4 @@
 {
-  "version": "0.68.1",
-  "notes": "Photos: big photos shrink to under 1 MB by themselves, drawings can be changed to a photo, and photos can be fitted, focused and brightened."
+  "version": "0.68.2",
+  "notes": "Photos grow with their frame instead of zooming in. Layers follows the page from top to bottom, marks parts that overlap, and can separate them or bring one to the front or back."
 }
