@@ -1,4 +1,4 @@
 {
-  "version": "0.66.5",
-  "notes": "Layers works like a pile of paper: pick up a name and drag it, and the lower one shows on top."
+  "version": "0.66.6",
+  "notes": "Layers: moving a part within overlapping parts only changes which lies on top, and the page steps aside for the list."
 }

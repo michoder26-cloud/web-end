@@ -1536,6 +1536,13 @@
     return element.children.length > 0 && getComputedStyle(element).display !== 'none'
   }
   // A box that only wraps one other part, with nothing of its own, is looked through in the list.
+  // Parts that lie on top of the others come lower in the list, like the top sheet of a pile.
+  const levelOf = (node) => {
+    const style = getComputedStyle(node)
+    const placed = style.position !== 'static' || /flex|grid/.test(getComputedStyle(node.parentElement ?? document.body).display)
+    return placed ? parseInt(style.zIndex) || 0 : 0
+  }
+  const inStackOrder = (parts) => parts.map((node, index) => ({ node, index, level: levelOf(node) })).sort((a, b) => a.level - b.level || a.index - b.index).map((one) => one.node)
   const partsOf = (element) => {
     let parts = [...element.children].filter(shown)
     for (let depth = 0; parts.length === 1 && depth < 12 && kindOf(parts[0]) === 'box' && !hasWords(parts[0]) && parts[0].children.length; depth++) {
@@ -1543,7 +1550,7 @@
       if (!inner.length) break
       parts = inner
     }
-    return parts
+    return inStackOrder(parts)
   }
   // All the parts at one spot on the page, the top one first.
   const stackAt = (x, y) => {
@@ -1600,6 +1607,23 @@
     let moving = element
     for (let up = moving.parentElement; up && up !== document.body && !up.contains(target) && [...up.children].filter(shown).length === 1; up = up.parentElement) moving = up
     return moving
+  }
+  const overlapping = (one, other) => {
+    const a = one.getBoundingClientRect()
+    const b = other.getBoundingClientRect()
+    return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2
+  }
+  // Gives a pile of overlapping parts their order, the last one on top, without moving anything on the page.
+  const layPile = (pile) => {
+    const base = Math.min(...pile.map((node) => parseInt(getComputedStyle(node).zIndex) || 0))
+    pile.forEach((node, index) => {
+      if (getComputedStyle(node).position === 'static') {
+        // Becoming the frame others are placed in would move them.
+        if ([...node.querySelectorAll('*')].some((inner) => getComputedStyle(inner).position === 'absolute' && inner.offsetParent && !node.contains(inner.offsetParent))) return
+        node.style.position = 'relative'
+      }
+      node.style.zIndex = String(base + index)
+    })
   }
   // Parts that overlap on the page are stacked in the order of the list: the later one lies on top.
   const stackInOrder = (element) => {
@@ -1687,6 +1711,16 @@
     if (!drop) return
     remember()
     const moving = carrierOf(element, drop.target)
+    // A sheet moved within a pile it overlaps only changes which lies on top: nothing moves on the page.
+    if (drop.where !== 'inside' && drop.target !== moving && drop.target.parentElement === moving.parentElement && overlapping(moving, drop.target)) {
+      const order = inStackOrder([...moving.parentElement.children].filter((node) => shown(node) && node !== moving))
+      order.splice(order.indexOf(drop.target) + (drop.where === 'after' ? 1 : 0), 0, moving)
+      layPile(order.filter((node) => node === moving || overlapping(node, moving)))
+      changed()
+      select(element)
+      showInLayers(element)
+      return
+    }
     if (drop.where === 'inside') {
       // A box looked through in the list takes the part beside the parts it shows.
       const shownParts = partsOf(drop.target)
@@ -1727,6 +1761,8 @@
     layers.hidden = !layers.hidden
     if (!layers.hidden) (selected ? showInLayers(selected) : drawLayers())
   }
+  // On a wide screen the page steps aside for the list, so the list covers none of it.
+  new MutationObserver(() => document.documentElement.classList.toggle('we-layers-docked', !layers.hidden)).observe(layers, { attributes: true, attributeFilter: ['hidden'] })
 
   // Right click: every part stacked at that spot, to pick the one that is covered.
   const stackMenu = make('div', { id: 'we-stack', hidden: '' })
