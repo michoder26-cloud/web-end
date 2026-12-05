@@ -28,6 +28,10 @@ export type CopyBlock = Block & {
   scripts?: PageScript[]
   // The name of the file it came from, for links the code makes and for the download.
   file?: string
+  // A page of a React project: the built app and its route. On the public page it runs in a hidden twin and what it
+  // changes is copied onto the page the owner edited (public/we-live.js). Elements carry data-we-k keys to match them.
+  app?: string
+  route?: string
 }
 
 export type PageScript = { src?: string; text?: string; type?: string }
@@ -262,6 +266,8 @@ export function withoutConsentBoxes(html: string) {
 
 /** A copied page's body as the owner arranged it in the editor, cleaned again: nothing in it may run. */
 export async function cleanEditedBody(html: string, ownCode = false) {
+  // The keys that match a React page's elements with its app. A part the owner duplicated has none: the first one keeps it.
+  const keys = new Set<string>()
   const out = await new HTMLRewriter()
     .on('*', {
       element(element) {
@@ -271,7 +277,8 @@ export async function cleanEditedBody(html: string, ownCode = false) {
         if (id === 'we-edit-bar' || id === 'we-tools' || id === 'copy-edit-data' || /(^|\s)we-copy-menu(\s|$)/.test(element.getAttribute('class') ?? '')) { element.remove(); return }
         for (const [rawName, value] of [...element.attributes]) {
           const name = rawName.toLowerCase()
-          if ((name.startsWith('on') && !ownCode) || name.startsWith('data-we-') || ['contenteditable', 'srcdoc', 'formaction', 'nonce', 'spellcheck'].includes(name)) element.removeAttribute(rawName)
+          if (name === 'data-we-k' && /^[\w.]{1,80}$/.test(value) && !keys.has(value)) keys.add(value)
+          else if ((name.startsWith('on') && !ownCode) || name.startsWith('data-we-') || ['contenteditable', 'srcdoc', 'formaction', 'nonce', 'spellcheck'].includes(name)) element.removeAttribute(rawName)
           else if (['href', 'src', 'xlink:href', 'action', 'poster', 'background'].includes(name) && /^\s*(javascript|vbscript|data:text)/i.test(value)) element.setAttribute(rawName, '#')
         }
       },
@@ -528,9 +535,13 @@ const scriptTags = (scripts: PageScript[], byCode: boolean) =>
     .map((one) => `<script${one.type ? ` type="${escapeHtml(one.type)}"` : ''}${one.src ? ` src="${escapeHtml(one.src)}"` : ''}>${one.src ? '' : String(one.text ?? '').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}</script>`)
     .join('\n')
 
+// A React page's app, read by public/we-live.js. JSON with no raw "<" cannot close its script tag.
+const appTags = (block: CopyBlock) =>
+  block.app ? `\n<script type="application/json" id="we-app" data-route="${escapeHtml(block.route ?? '/')}">${JSON.stringify(block.app).replace(/</g, '\\u003c')}</script>\n<script src="/we-live.js"></script>` : ''
+
 /**
  * A copied page, with the old site's look and none of its code. With `run`, a page brought in as files also gets its own
- * code back: only for the public page, which must be sent with cagedHeaders.
+ * code back, and a React page its app: only for the public page, which must be sent with cagedHeaders.
  */
 export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string, run = false) {
   const settings = JSON.parse(site.settings) as Settings
@@ -560,7 +571,7 @@ export function renderCopy(site: SiteRow, page: { description: string; slug: str
 <body${attributes(block.bodyAttrs)}>
 ${body}
 ${phoneMenu(block.menu, settings.language)}
-${run && block.scripts ? scriptTags(block.scripts, block.html.includes('data-by-code')) : ''}</body>
+${run && (block.scripts || block.app) ? scriptTags(block.scripts ?? [], block.html.includes('data-by-code')) + appTags(block) : ''}</body>
 </html>`
 }
 

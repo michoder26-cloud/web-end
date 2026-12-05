@@ -12,6 +12,8 @@ import type { Env, Settings, SiteRow } from './types'
 const path = z.string().min(1).max(300)
 const texts = z.record(path, z.string().max(1_500_000))
 export const uploadSchema = z.object({
+  // A page of a React project: the built app, which runs in a hidden twin of the public page (public/we-live.js), and its route.
+  app: z.string().max(1_200_000).optional(),
   assets: z.record(path, z.string().regex(/^\/media\/\d{1,12}$/)).default({}),
   css: texts.default({}),
   // The style rules the page's own code wrote when the browser ran it (Tailwind's, for example), so the editor shows its look.
@@ -20,6 +22,7 @@ export const uploadSchema = z.object({
   js: texts.default({}),
   pages: z.record(path, pageSlugSchema).default({}),
   path,
+  route: z.string().max(200).regex(/^\/[\w\-./]*$/).optional(),
   slug: pageSlugSchema,
 })
 export type Upload = z.infer<typeof uploadSchema>
@@ -127,7 +130,7 @@ export async function readUpload(env: Env, siteId: number, upload: Upload) {
         }
         for (const [raw, value] of [...element.attributes]) {
           const name = raw.toLowerCase()
-          if (['srcdoc', 'formaction', 'nonce', 'integrity', 'ping', 'srcset', 'sizes'].includes(name) || name.startsWith('data-we-')) element.removeAttribute(raw)
+          if (['srcdoc', 'formaction', 'nonce', 'integrity', 'ping', 'srcset', 'sizes'].includes(name) || (name.startsWith('data-we-') && name !== 'data-we-k')) element.removeAttribute(raw)
           else if (name.startsWith('on')) {
             handlers = true
             if (tag === 'html' || tag === 'body') notKept.add(`${tag} ${name}`)
@@ -198,7 +201,7 @@ export async function readUpload(env: Env, siteId: number, upload: Upload) {
       if (/(^|[;\n])\s*import\s[^(]*["']\.{1,2}\//.test(text)) notKept.add('script modules in several files')
       return { ...one, text }
     })
-  const block: CopyBlock = { type: 'copy', html: withoutConsentBoxes(body), css: styles, source: 'upload', htmlAttrs, bodyAttrs, ...(kept.length || handlers ? { scripts: kept } : {}), ...(upload.path.includes('/') ? {} : { file: upload.path }) }
+  const block: CopyBlock = { type: 'copy', html: withoutConsentBoxes(body), css: styles, source: 'upload', htmlAttrs, bodyAttrs, ...(kept.length || handlers ? { scripts: kept } : {}), ...(upload.path.includes('/') ? {} : { file: upload.path }), ...(upload.app ? { app: upload.app, route: upload.route ?? '/' } : {}) }
   return { block, description: decodeEntities(description).trim(), missing: [...missing].slice(0, 40), notKept: [...notKept], title: decodeEntities(title).replace(/\s+/g, ' ').trim() }
 }
 
@@ -206,8 +209,14 @@ export async function readUpload(env: Env, siteId: number, upload: Upload) {
 export async function saveUpload(env: Env, site: SiteRow, upload: Upload) {
   const read = await readUpload(env, site.id, upload)
   if (!read.block.html) return { error: 'empty' as const }
+  const size = (block: CopyBlock) => new TextEncoder().encode(JSON.stringify([block])).length
+  // The app and the page share one row. When both don't fit, the page is kept and stays still.
+  if (read.block.app && size(read.block) > maxCopyBytes) {
+    const { app: _, route: __, ...still } = read.block
+    read.block = still
+  }
   const blocks = JSON.stringify([read.block])
-  if (new TextEncoder().encode(blocks).length > maxCopyBytes) return { error: 'large' as const }
+  if (size(read.block) > maxCopyBytes) return { error: 'large' as const }
   const settings = JSON.parse(site.settings) as Settings
   const title = (read.title || (upload.slug === 'home' ? settings.name : upload.slug.replace(/-/g, ' '))).slice(0, 120)
   await rememberPage(env, site.id, upload.slug)
@@ -220,7 +229,7 @@ export async function saveUpload(env: Env, site: SiteRow, upload: Upload) {
   if (upload.slug === 'home' && read.title && defaultSiteNames.includes(settings.name)) {
     await env.DB.prepare("UPDATE sites SET settings = json_set(settings, '$.name', ?) WHERE id = ?").bind(title.slice(0, 80), site.id).run()
   }
-  return { code: Boolean(read.block.scripts), missing: read.missing, notKept: read.notKept, slug: upload.slug, title }
+  return { code: Boolean(read.block.scripts), live: Boolean(read.block.app), missing: read.missing, notKept: read.notKept, slug: upload.slug, title }
 }
 
 /** One photo, drawing or font of the uploaded files. */

@@ -101,7 +101,7 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
     const drawn = await drawWithReact(env, request, url, site, rendered, { frame, sections: ordered }, { 'Cache-Control': 'no-store', 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders }, `${language ?? ''}${url.pathname}`)
     if (drawn) return drawn
   }
-  if (isCopyPage(blocks) && blocks[0].scripts) return html(renderCopy(site, page, blocks[0], `${url.origin}${url.pathname}`, true), 200, cagedHeaders)
+  if (isCopyPage(blocks) && (blocks[0].scripts || blocks[0].app)) return html(renderCopy(site, page, blocks[0], `${url.origin}${url.pathname}`, true), 200, cagedHeaders)
   return html(rendered, 200, isCopyPage(blocks) ? copyHeaders : securityHeaders)
 }
 

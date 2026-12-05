@@ -32,6 +32,8 @@ export async function visitDraft(env: Env, request: Request): Promise<Response |
   if (!env.SITE_DATA || !suffix || (env.DRAFT_KEY ?? '').length < 32 || !url.hostname.endsWith(suffix)) return gone(404)
   const id = url.hostname.slice(0, -suffix.length)
   if (id === 'new') return manageDrafts(env, request, url)
+  // What runs a React page's app. Shopify code made from a draft loads it from here (its <base> is the draft).
+  if (url.pathname === '/we-live.js' && request.method === 'GET') return env.ASSETS.fetch(request)
   if (!(await realId(env, id))) return gone(404)
   // Only the editor, its preview and the photos on the page. No email, webhooks, Claude links, shop or public pages.
   const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(download|shopify|editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET')

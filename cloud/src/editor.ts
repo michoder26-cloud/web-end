@@ -168,6 +168,15 @@ async function saveCopy(request: Request, env: Env, site: SiteRow, slug: string)
   // The editor sends the whole page as the owner arranged it; it is cleaned again here, so nothing in it can run.
   const edited = parsed.data.html ? { block: { ...blocks[0], html: withoutConsentBoxes(await cleanEditedBody(parsed.data.html, Boolean(blocks[0].scripts))) }, notFound: [] as string[] } : editCopy(blocks[0], parsed.data)
   if (parsed.data.html && !edited.block.html.trim()) return json({ error: t.notSaved('the page would be empty') }, 400)
+  // A React page keeps its app (block.app, block.route). If the page has grown so both no longer fit, the owner's page
+  // is saved and stays still on the public page.
+  const fits = (block: typeof edited.block) => new TextEncoder().encode(JSON.stringify([block])).length <= maxCopyBytes
+  let still = false
+  if (edited.block.app && !fits(edited.block)) {
+    const { app: _, route: __, ...rest } = edited.block
+    edited.block = rest
+    still = true
+  }
   const stored = JSON.stringify([edited.block])
   if (stored.length > maxCopyBytes) return json({ error: t.notSaved(t.pageTooLarge) }, 400)
   if (first) {
@@ -176,7 +185,7 @@ async function saveCopy(request: Request, env: Env, site: SiteRow, slug: string)
   }
   await rememberPage(env, site.id, slug)
   await env.DB.prepare("UPDATE pages SET blocks = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ?").bind(stored, site.id, slug).run()
-  return json({ ok: true, notFound: edited.notFound.length })
+  return json({ ok: true, notFound: edited.notFound.length, ...(still ? { still } : {}) })
 }
 
 // ---- The side panel: pages, products, shop and payment, the site's look, and publishing -----------------

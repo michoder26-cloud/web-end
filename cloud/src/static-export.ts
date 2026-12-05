@@ -88,12 +88,19 @@ export async function staticZip(env: Env, working: SiteRow, origin: string, draf
   const files: { bytes: Uint8Array; path: string }[] = []
   const still: string[] = []
   const bodyTags: string[] = []
+  let runsApp = false
   for (const row of rows) {
     const page = localizePage({ ...row, blocks: JSON.parse(row.blocks) as Block[] }, null)
     const blocks = page.blocks
     let html: string
-    if (isCopyPage(blocks)) html = renderCopy(site, page, blocks[0], '/', true)
-    else {
+    if (isCopyPage(blocks)) {
+      html = renderCopy(site, page, blocks[0], '/', true)
+      // A React page's app runs with we-live.js, which comes along in the files.
+      if (blocks[0].app) {
+        html = html.replace('<script src="/we-live.js"></script>', '<script src="we-live.js"></script>')
+        runsApp = true
+      }
+    } else {
       const actor = { admin: false, customer: null }
       const [items, records] = await Promise.all([loadItems(env, site.id, blocks, null), loadPageRecords(env, site.id, blocks, actor).then((loaded) => loadTableBlocks(env, site.id, blocks, actor, new URLSearchParams(), loaded))])
       html = renderPage(site, page, { canonical: '/', customer: null, items, records }).replace(/<iframe class="custom-html"[^>]*><\/iframe>/g, '')
@@ -116,6 +123,10 @@ export async function staticZip(env: Env, working: SiteRow, origin: string, draf
       const found = await asset(`/${name}`)
       if (found) files.push({ bytes: new Uint8Array(await found.arrayBuffer()), path: name })
     }
+  }
+  if (runsApp) {
+    const found = await asset('/we-live.js')
+    if (found) files.push({ bytes: new Uint8Array(await found.arrayBuffer()), path: 'we-live.js' })
   }
   for (const path of [...templates].slice(0, 12)) {
     const found = await asset(`/${path}`)

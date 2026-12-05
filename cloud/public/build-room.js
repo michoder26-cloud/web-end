@@ -70,6 +70,7 @@
           if (args.kind === 'entry-point') return { namespace: 'mine', path: args.path }
           if (/^(https?:|data:|\/\/)/.test(args.path)) return { external: true, path: args.path }
           if (nextParts[args.path]) return { namespace: 'next', path: args.path }
+          if (/^react-router(-dom)?$/.test(args.path) && args.namespace !== 'router') return { namespace: 'router', path: args.path }
           const asked = args.path.replace(/\?.*$/, '')
           const from = args.importer.split('/').slice(0, -1).join('/')
           let path
@@ -104,7 +105,18 @@
           for (const font of fonts) if (font) styles.push(`@import url("https://fonts.googleapis.com/css2?family=${font.replaceAll('_', '+')}:wght@300..800&display=swap");`)
           return { contents: [...fonts].filter((font) => /^\w+$/.test(font)).map((font) => `export const ${font} = () => ({ className: '', variable: '', style: { fontFamily: ${JSON.stringify(font.replaceAll('_', ' '))} } })`).join('\n') || 'export {}', loader: 'js' }
         })
-        made.onLoad({ filter: /.*/, namespace: 'nothing' }, () => ({ contents: 'module.exports = new Proxy(function () {}, { get: (t, k) => (k === "__esModule" ? false : () => null) })', loader: 'js' }))
+        // A page is drawn in a frame whose own address is not the page's, so the router starts at the page's route instead.
+        made.onLoad({ filter: /.*/, namespace: 'router' }, (args) => {
+          const url = JSON.stringify(`https://esm.sh/${args.path}${version(args.path)}?external=react,react-dom`)
+          return {
+            contents: `import React from 'react'; import * as real from ${url}; export * from ${url}
+const start = () => [window.__weRoute || location.pathname]
+export function BrowserRouter({ basename, children, future }) { return real.MemoryRouter ? React.createElement(real.MemoryRouter, { basename, future, initialEntries: start() }, children) : React.createElement(real.BrowserRouter, { basename, future }, children) }
+export function createBrowserRouter(routes, opts) { return real.createMemoryRouter ? real.createMemoryRouter(routes, { ...opts, initialEntries: start() }) : real.createBrowserRouter(routes, opts) }`,
+            loader: 'js',
+          }
+        })
+        made.onLoad({ filter: /.*/, namespace: 'nothing' },() => ({ contents: 'module.exports = new Proxy(function () {}, { get: (t, k) => (k === "__esModule" ? false : () => null) })', loader: 'js' }))
         made.onLoad({ filter: /.*/, namespace: 'mine' }, (args) => {
           if (isPicture(args.path)) {
             const url = JSON.stringify(`/${args.path}`)

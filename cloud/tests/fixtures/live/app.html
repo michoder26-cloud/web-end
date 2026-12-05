@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bakery</title>
+<script type="importmap">{"imports":{"react":"/esm/react.js","react-dom/client":"/esm/react-dom-client.js"}}</script>
+<style>
+body { font-family: sans-serif; margin: 0 }
+.top { display: flex; gap: 12px; align-items: center; padding: 12px }
+.top.open { background: #fdf3e6 }
+.menu-btn.on { outline: 2px solid #c60 }
+.tab.active { font-weight: bold }
+.badge { display: inline-block; padding: 4px 8px; border: 1px solid #999 }
+.badge.odd { text-decoration: underline }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="module">
+import React, { useState, useEffect } from 'react'
+import { createRoot } from 'react-dom/client'
+const h = React.createElement
+
+function App() {
+  const [open, setOpen] = useState(false)
+  const [count, setCount] = useState(0)
+  const [tab, setTab] = useState('hours')
+  const [name, setName] = useState('')
+  // Like CSS-in-JS: the menu's look is made only when it first opens.
+  useEffect(() => {
+    if (!open || document.getElementById('menu-css')) return
+    const s = document.createElement('style')
+    s.id = 'menu-css'
+    s.textContent = '.menu { background: rgb(1, 2, 3); color: white }'
+    document.head.appendChild(s)
+  }, [open])
+  return h('div', { className: 'app' },
+    h('header', { className: open ? 'top open' : 'top' },
+      h('h1', { id: 'title' }, count > 0 ? 'Welcome back' : 'Welcome to the bakery'),
+      h('button', { id: 'menu', className: open ? 'menu-btn on' : 'menu-btn', onClick: () => setOpen(!open) }, open ? 'Close' : 'Menu'),
+      open && h('ul', { className: 'menu', id: 'menu-list' }, h('li', null, 'Bread'), h('li', null, 'Cakes'))),
+    h('section', { className: 'counter' },
+      h('p', { id: 'count' }, 'Clicked ', count, ' times'),
+      h('button', { id: 'plus', onClick: () => setCount(count + 1) }, 'Add one')),
+    h('section', { className: 'tabs' },
+      h('div', { className: 'tab-row' },
+        h('button', { id: 'tab-hours', className: tab === 'hours' ? 'tab active' : 'tab', onClick: () => setTab('hours') }, 'Hours'),
+        h('button', { id: 'tab-prices', className: tab === 'prices' ? 'tab active' : 'tab', onClick: () => setTab('prices') }, 'Prices')),
+      tab === 'hours'
+        ? h('div', { className: 'panel', id: 'panel' }, h('p', null, 'Open 7 to 18'))
+        : h('div', { className: 'panel', id: 'panel' }, h('ul', null, h('li', null, 'Bread 3 EUR'), h('li', null, 'Cake 4 EUR')))),
+    h('section', { className: 'echo' },
+      h('label', { htmlFor: 'name' }, 'Your name'),
+      h('input', { id: 'name', value: name, onChange: (e) => setName(e.target.value), placeholder: 'Your name' }),
+      h('p', { id: 'echo' }, 'Hello, ', name || 'stranger')),
+    h('section', { className: 'moved' },
+      h('div', { id: 'badge', className: count % 2 ? 'badge odd' : 'badge even', style: { opacity: count % 2 ? 0.5 : 1, color: count % 2 ? 'blue' : 'black' } }, 'Fresh today')),
+    h('p', { id: 'gone' }, 'The owner deleted this line ', count),
+    h('nav', null,
+      h('a', { href: '/about', id: 'about-link' }, 'About us'),
+      ' ',
+      h('a', { href: '#top', id: 'top-link' }, 'Back to top')))
+}
+
+createRoot(document.getElementById('root')).render(h(App))
+</script>
+</body>
+</html>

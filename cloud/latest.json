@@ -1,4 +1,4 @@
 {
-  "version": "0.67.0",
-  "notes": "Shopify: send every page of a site at once, and links between pages lead to the same pages in the store. The Pages list has its own button."
+  "version": "0.68.0",
+  "notes": "React and Next.js pages move again on the public page, in Shopify and in the ZIP: menus, tabs, counters and forms work, and the owner's edits stay."
 }
