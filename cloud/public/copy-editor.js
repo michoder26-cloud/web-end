@@ -677,10 +677,23 @@
     }
     return null
   }
-  const raise = (element) => {
+  // What lies on top of a part before it is moved, such as the words over a background picture.
+  const coveringIt = (element) => {
+    const box = element.getBoundingClientRect()
+    const found = new Set()
+    for (const [across, down] of [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9], [0.5, 0.25], [0.5, 0.75], [0.25, 0.5], [0.75, 0.5]]) {
+      const stack = document.elementsFromPoint(box.left + box.width * across, box.top + box.height * down)
+      const at = stack.indexOf(element)
+      if (at > 0) for (const node of stack.slice(0, at)) if (!ours(node) && !node.contains(element)) found.add(node)
+    }
+    return found
+  }
+  const raise = (element, covering = new Set()) => {
     for (let level = element; level && level !== document.body; level = level.parentElement) {
       const top = overIt(element)
       if (!top) return
+      // What was already on top of it stays on top, so a moved background picture never hides the words over it.
+      for (let node = top; node && !node.contains(element); node = node.parentElement) if (covering.has(node)) return
       let highest = 0
       for (let node = top; node && !node.contains(element); node = node.parentElement) {
         const style = getComputedStyle(node)
@@ -714,7 +727,7 @@
     const box = element.getBoundingClientRect()
     // The other chosen parts go where this one goes.
     const along = kind === 'move' && members().includes(element) ? members().filter((node) => node !== element) : []
-    drag = { kind, side, element, others: along.map((node) => ({ element: node, box: node.getBoundingClientRect() })), scrollX, scrollY, pressed: event.target, x: event.clientX, y: event.clientY, atX: event.clientX, atY: event.clientY, free: event.altKey, box, before: content(), moved: false, spot: null, lines: kind === 'move' ? snapLines(element, along) : null, width: box.width, height: box.height }
+    drag = { kind, side, element, others: along.map((node) => ({ element: node, box: node.getBoundingClientRect() })), scrollX, scrollY, pressed: event.target, x: event.clientX, y: event.clientY, atX: event.clientX, atY: event.clientY, free: event.altKey, box, before: content(), moved: false, spot: null, lines: kind === 'move' ? snapLines(element, along) : null, covering: kind === 'move' ? new Map([element, ...along].map((node) => [node, coveringIt(node)])) : null, width: box.width, height: box.height }
   }
   document.addEventListener('pointerdown', (event) => {
     const target = event.target
@@ -847,7 +860,7 @@
 
   const endPress = () => {
     if (!drag) return
-    const { element, others, spot, moved, before, kind, pressed } = drag
+    const { element, others, spot, moved, before, kind, pressed, covering } = drag
     const moving = [drag, ...others]
     drag = null
     for (const one of moving) {
@@ -879,7 +892,7 @@
       const nodes = moving.map((one) => one.element).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
       if (spot.where === 'inside') spot.target.append(...nodes)
       else spot.target[spot.where](...nodes)
-    } else if (kind === 'move') for (const one of moving) raise(one.element)
+    } else if (kind === 'move') for (const one of moving) raise(one.element, covering?.get(one.element))
     history.push(before)
     if (history.length > 60) history.shift()
     future.length = 0

@@ -1,4 +1,4 @@
 {
-  "version": "0.66.2",
-  "notes": "Sending to a Shopify store's front page puts the page's header and footer in the store's own header and footer."
+  "version": "0.66.3",
+  "notes": "Free drag no longer lifts a moved picture over the words that were on top of it."
 }
