@@ -14,7 +14,7 @@
         bigger: 'กรอบใหญ่ขึ้น', copy: 'ทำซ้ำ', remove: 'ลบ', photo: 'เปลี่ยนรูป', link: 'ลิงก์', linkAsk: 'ลิงก์ไปที่ไหน (เช่น /contact หรือ https://…):', back: 'คืนที่เดิม', front: 'ไว้หน้าสุด', type: 'พิมพ์แก้',
         hint: 'คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์', typing: 'กำลังพิมพ์ กด Enter หรือคลิกที่อื่นเมื่อเสร็จ',
         panel: 'แต่งหน้าตา', text: 'ตัวอักษร', size: 'ขนาด', bold: 'หนา', italic: 'เอียง', underline: 'ขีดเส้นใต้', align: 'จัดวาง', left: 'ซ้าย', center: 'กลาง', right: 'ขวา', color: 'สีตัวอักษร',
-        box: 'กล่อง', fill: 'สีพื้นหลัง', none: 'ไม่มี', corners: 'มุมโค้ง', space: 'ระยะขอบใน', shadow: 'เงา', soft: 'อ่อน', strong: 'เข้ม', fade: 'ความชัด', width: 'กว้าง', reset: 'ล้างการแต่งของชิ้นนี้', more: 'สีอื่น', hide: 'ซ่อน', dashboard: 'กลับแดชบอร์ด', undoLabel: 'เลิกทำ', redoLabel: 'ทำซ้ำ', addLabel: 'เพิ่ม', dropBetween: 'วางแทรกระหว่างส่วน', shortcuts: 'คีย์ลัด', saveLabel: 'บันทึก', publishLabel: 'เผยแพร่', styleLabel: 'แต่งหน้าตา', copyStyle: 'คัดลอกสไตล์', pasteStyle: 'วางสไตล์', styleCopied: 'คัดลอกสไตล์แล้ว เลือกชิ้นอื่นแล้วกด วางสไตล์', show: 'แสดงบน', desktop: 'คอม', phone: 'มือถือ', position: 'ตำแหน่ง', middle: 'จัดกึ่งกลาง', addTitle: 'เพิ่มลงในหน้า', addHint: 'ชิ้นใหม่ใช้หน้าตาเดียวกับเว็บของคุณ และวางต่อจากชิ้นที่เลือกไว้', heading: 'หัวข้อ', paragraph: 'ข้อความ', buttonPart: 'ปุ่ม', image: 'รูป', divider: 'เส้นคั่น', spacer: 'ช่องว่าง', boxPart: 'กล่อง', newHeading: 'หัวข้อใหม่', newText: 'พิมพ์ข้อความของคุณตรงนี้', newButton: 'ปุ่มใหม่', nothingUndo: 'ไม่มีอะไรให้เลิกทำแล้ว', nothingRedo: 'ไม่มีอะไรให้ทำซ้ำแล้ว', helpTitle: 'คีย์ลัด', close: 'ปิด', ai: 'AI', aiTitle: 'บอก AI ว่าอยากให้ชิ้นนี้เป็นแบบไหน', aiPlaceholder: 'เช่น ทำให้ดูหรูขึ้น ใช้สีทอง', aiSend: 'ให้ AI ทำ', aiThree: 'ขอ 3 แบบให้เลือก', aiPick: 'แบบที่ {n} จาก {total}', aiKeep: 'ใช้แบบนี้', aiCancel: 'ไม่เอา', aiThreeHint: 'กด ◀ ▶ เพื่อดูทีละแบบบนหน้าจริง', aiWorking: 'AI กำลังทำ…', aiDone: 'AI แก้แล้ว ไม่ชอบกด Ctrl+Z ได้', aiOnlyHere: 'AI ใช้ได้เมื่อแก้เว็บในหน้า Edit with AI ของ tktf.at', aiTooBig: 'ชิ้นนี้ใหญ่เกินไป ลองเลือกชิ้นที่เล็กลง', aiSlow: 'AI ตอบช้าเกินไป ลองใหม่อีกครั้ง', aiNote: 'ใช้ 1 ข้อความ AI ต่อครั้ง', doctor: 'หมอเว็บ', doctorChecking: 'หมอกำลังตรวจทั้งเว็บ…', doctorScore: 'คะแนนเว็บ', doctorAllGood: 'ไม่พบปัญหา เว็บพร้อมเผยแพร่', doctorFix: 'แก้ให้', doctorFixAll: 'แก้ให้หมด', doctorFixed: 'แก้แล้ว {n} เรื่อง', doctorPage: 'หน้า', doctorPublishAsk: 'หมอเว็บพบปัญหาสำคัญ {n} เรื่อง\nกด OK เพื่อเผยแพร่เลย หรือ Cancel เพื่อดูและแก้ก่อน', doctorItems: { files: 'ฟอนต์และรูป {count} ไฟล์ยังโหลดจากเว็บเก่า ถ้าปิดเว็บเก่าจะหายไป', alt: 'รูป {count} รูปไม่มีคำอธิบาย Google และคนที่ใช้โปรแกรมอ่านหน้าจอจะไม่รู้ว่าเป็นรูปอะไร', links: 'ลิงก์ {count} อันพาไปหน้าที่ยังไม่มี: {sample}', description: 'ยังไม่มีคำอธิบายที่จะขึ้นในผลค้นหา Google', phone: 'บนมือถือมี {count} ชิ้นล้นจอหรือหลุดขอบ ต้องเลื่อนซ้ายขวา' }, doctorFixes: { files: 'คัดลอกมาไว้ที่นี่', alt: 'ใส่คำอธิบายให้', links: 'พาไปหน้าแรกก่อน', description: 'เขียนจากเนื้อหาในหน้า', phone: 'ปรับให้พอดีจอมือถือ' }, levels: { high: 'สำคัญ', medium: 'ควรแก้', low: 'เล็กน้อย' }, layers: 'เลเยอร์', layersHint: 'คลิกชื่อเพื่อเลือก แม้ชิ้นนั้นจะถูกทับอยู่ ลากชื่อขึ้นลงเพื่อย้าย หรือปล่อยกลางชื่อกล่องเพื่อใส่ไว้ข้างใน', stacked: 'ชิ้นที่ซ้อนกันตรงนี้', kinds: { heading: 'หัวข้อ', text: 'ข้อความ', link: 'ลิงก์', button: 'ปุ่ม', image: 'รูป', drawing: 'รูปวาด', list: 'รายการ', item: 'ข้อในรายการ', band: 'แถบ', header: 'ส่วนหัว', footer: 'ส่วนท้าย', menu: 'เมนู', box: 'กล่อง', field: 'ช่องกรอก', page: 'หน้าเว็บ' }, chips: ['ดูหรูขึ้น', 'เขียนให้น่าซื้อขึ้น', 'ทำให้เด่นขึ้น', 'สั้นลง', 'เป็นกันเองขึ้น', 'แปลเป็นภาษาอังกฤษ', 'แปลเป็นภาษาไทย'],
+        box: 'กล่อง', fill: 'สีพื้นหลัง', none: 'ไม่มี', corners: 'มุมโค้ง', space: 'ระยะขอบใน', shadow: 'เงา', soft: 'อ่อน', strong: 'เข้ม', fade: 'ความชัด', width: 'กว้าง', reset: 'ล้างการแต่งของชิ้นนี้', more: 'สีอื่น', hide: 'ซ่อน', dashboard: 'กลับแดชบอร์ด', undoLabel: 'เลิกทำ', redoLabel: 'ทำซ้ำ', addLabel: 'เพิ่ม', dropBetween: 'วางแทรกระหว่างส่วน', shortcuts: 'คีย์ลัด', saveLabel: 'บันทึก', publishLabel: 'เผยแพร่', styleLabel: 'แต่งหน้าตา', copyStyle: 'คัดลอกสไตล์', pasteStyle: 'วางสไตล์', styleCopied: 'คัดลอกสไตล์แล้ว เลือกชิ้นอื่นแล้วกด วางสไตล์', show: 'แสดงบน', desktop: 'คอม', phone: 'มือถือ', position: 'ตำแหน่ง', middle: 'จัดกึ่งกลาง', addTitle: 'เพิ่มลงในหน้า', addHint: 'ชิ้นใหม่ใช้หน้าตาเดียวกับเว็บของคุณ และวางต่อจากชิ้นที่เลือกไว้', heading: 'หัวข้อ', paragraph: 'ข้อความ', buttonPart: 'ปุ่ม', image: 'รูป', divider: 'เส้นคั่น', spacer: 'ช่องว่าง', boxPart: 'กล่อง', newHeading: 'หัวข้อใหม่', newText: 'พิมพ์ข้อความของคุณตรงนี้', newButton: 'ปุ่มใหม่', nothingUndo: 'ไม่มีอะไรให้เลิกทำแล้ว', nothingRedo: 'ไม่มีอะไรให้ทำซ้ำแล้ว', helpTitle: 'คีย์ลัด', close: 'ปิด', ai: 'AI', aiTitle: 'บอก AI ว่าอยากให้ชิ้นนี้เป็นแบบไหน', aiPlaceholder: 'เช่น ทำให้ดูหรูขึ้น ใช้สีทอง', aiSend: 'ให้ AI ทำ', aiThree: 'ขอ 3 แบบให้เลือก', aiPick: 'แบบที่ {n} จาก {total}', aiKeep: 'ใช้แบบนี้', aiCancel: 'ไม่เอา', aiThreeHint: 'กด ◀ ▶ เพื่อดูทีละแบบบนหน้าจริง', aiWorking: 'AI กำลังทำ…', aiDone: 'AI แก้แล้ว ไม่ชอบกด Ctrl+Z ได้', aiOnlyHere: 'AI ใช้ได้เมื่อแก้เว็บในหน้า Edit with AI ของ tktf.at', aiTooBig: 'ชิ้นนี้ใหญ่เกินไป ลองเลือกชิ้นที่เล็กลง', aiSlow: 'AI ตอบช้าเกินไป ลองใหม่อีกครั้ง', aiNote: 'ใช้ 1 ข้อความ AI ต่อครั้ง', doctor: 'หมอเว็บ', doctorChecking: 'หมอกำลังตรวจทั้งเว็บ…', doctorScore: 'คะแนนเว็บ', doctorAllGood: 'ไม่พบปัญหา เว็บพร้อมเผยแพร่', doctorFix: 'แก้ให้', doctorFixAll: 'แก้ให้หมด', doctorFixed: 'แก้แล้ว {n} เรื่อง', doctorPage: 'หน้า', doctorPublishAsk: 'หมอเว็บพบปัญหาสำคัญ {n} เรื่อง\nกด OK เพื่อเผยแพร่เลย หรือ Cancel เพื่อดูและแก้ก่อน', doctorItems: { files: 'ฟอนต์และรูป {count} ไฟล์ยังโหลดจากเว็บเก่า ถ้าปิดเว็บเก่าจะหายไป', alt: 'รูป {count} รูปไม่มีคำอธิบาย Google และคนที่ใช้โปรแกรมอ่านหน้าจอจะไม่รู้ว่าเป็นรูปอะไร', links: 'ลิงก์ {count} อันพาไปหน้าที่ยังไม่มี: {sample}', description: 'ยังไม่มีคำอธิบายที่จะขึ้นในผลค้นหา Google', phone: 'บนมือถือมี {count} ชิ้นล้นจอหรือหลุดขอบ ต้องเลื่อนซ้ายขวา' }, doctorFixes: { files: 'คัดลอกมาไว้ที่นี่', alt: 'ใส่คำอธิบายให้', links: 'พาไปหน้าแรกก่อน', description: 'เขียนจากเนื้อหาในหน้า', phone: 'ปรับให้พอดีจอมือถือ' }, levels: { high: 'สำคัญ', medium: 'ควรแก้', low: 'เล็กน้อย' }, layers: 'เลเยอร์', layersHint: 'จับชื่อแล้วลากขึ้นลงเหมือนสลับกระดาษ ชิ้นที่อยู่ล่างกว่าจะโผล่อยู่ข้างบน ปล่อยกลางชื่อกล่องเพื่อใส่ไว้ข้างใน คลิกชื่อเพื่อเลือก', stacked: 'ชิ้นที่ซ้อนกันตรงนี้', kinds: { heading: 'หัวข้อ', text: 'ข้อความ', link: 'ลิงก์', button: 'ปุ่ม', image: 'รูป', drawing: 'รูปวาด', list: 'รายการ', item: 'ข้อในรายการ', band: 'แถบ', header: 'ส่วนหัว', footer: 'ส่วนท้าย', menu: 'เมนู', box: 'กล่อง', field: 'ช่องกรอก', page: 'หน้าเว็บ' }, chips: ['ดูหรูขึ้น', 'เขียนให้น่าซื้อขึ้น', 'ทำให้เด่นขึ้น', 'สั้นลง', 'เป็นกันเองขึ้น', 'แปลเป็นภาษาอังกฤษ', 'แปลเป็นภาษาไทย'],
       }
     : {
         saving: 'Saving…', saved: 'Saved. Publish when you are ready.', failed: 'That did not work', changed: 'Unsaved changes', leave: 'You have unsaved changes',
@@ -22,7 +22,7 @@
         bigger: 'Bigger frame', copy: 'Repeat', remove: 'Remove', photo: 'Change photo', link: 'Link', linkAsk: 'Where should it link to (such as /contact or https://…):', back: 'Put back', front: 'Bring to front', type: 'Type',
         hint: 'Click to select, drag to move, double-click to type', typing: 'Typing. Press Enter or click elsewhere when done.',
         panel: 'Style', text: 'Text', size: 'Size', bold: 'Bold', italic: 'Italic', underline: 'Underline', align: 'Align', left: 'Left', center: 'Centre', right: 'Right', color: 'Text colour',
-        box: 'Box', fill: 'Background', none: 'None', corners: 'Corners', space: 'Inner space', shadow: 'Shadow', soft: 'Soft', strong: 'Strong', fade: 'Opacity', width: 'Width', reset: 'Clear this part’s styling', more: 'More colours', hide: 'Hide', dashboard: 'Back to the dashboard', undoLabel: 'Undo', redoLabel: 'Redo', addLabel: 'Add', dropBetween: 'Drop between parts', shortcuts: 'Shortcuts', saveLabel: 'Save', publishLabel: 'Publish', styleLabel: 'Style', copyStyle: 'Copy style', pasteStyle: 'Paste style', styleCopied: 'Style copied. Select another part and press Paste style.', show: 'Show on', desktop: 'Computer', phone: 'Phone', position: 'Position', middle: 'Centre it', addTitle: 'Add to the page', addHint: 'New parts take your site’s own look, and go after the part you selected.', heading: 'Heading', paragraph: 'Text', buttonPart: 'Button', image: 'Photo', divider: 'Divider', spacer: 'Space', boxPart: 'Box', newHeading: 'New heading', newText: 'Type your words here', newButton: 'New button', nothingUndo: 'Nothing left to undo', nothingRedo: 'Nothing left to redo', helpTitle: 'Shortcuts', close: 'Close', ai: 'AI', aiTitle: 'Tell the AI how this part should be', aiPlaceholder: 'Such as: make it look more premium, in gold', aiSend: 'Ask the AI', aiThree: 'Ask for 3 designs', aiPick: 'Design {n} of {total}', aiKeep: 'Use this one', aiCancel: 'None of these', aiThreeHint: 'Press ◀ ▶ to see each one on the page', aiWorking: 'The AI is working…', aiDone: 'Changed by the AI. Not right? Press Ctrl+Z.', aiOnlyHere: 'The AI works when you edit in Edit with AI on tktf.at', aiTooBig: 'This part is too big. Try a smaller one.', aiSlow: 'The AI took too long. Please try again.', aiNote: 'Uses 1 AI message each time', doctor: 'Site doctor', doctorChecking: 'The doctor is checking the whole site…', doctorScore: 'Site score', doctorAllGood: 'Nothing found. The site is ready to publish.', doctorFix: 'Fix it', doctorFixAll: 'Fix everything', doctorFixed: 'Fixed {n}', doctorPage: 'Page', doctorPublishAsk: 'The site doctor found {n} important problems.\nPress OK to publish anyway, or Cancel to look at them first.', doctorItems: { files: '{count} fonts and photos still load from the old site. They disappear when it closes.', alt: '{count} photos have no description, so Google and screen readers cannot tell what they show.', links: '{count} links lead to pages that do not exist yet: {sample}', description: 'No description for Google search results yet.', phone: 'On phones, {count} parts stick out past the screen, so the page scrolls sideways.' }, doctorFixes: { files: 'Copy them here', alt: 'Describe them', links: 'Lead them home for now', description: 'Write it from the page', phone: 'Fit them to phones' }, levels: { high: 'Important', medium: 'Should fix', low: 'Small' }, layers: 'Layers', layersHint: 'Click a name to select it, even when it is covered. Drag a name up or down to move it, or onto the middle of a box to put it inside.', stacked: 'Parts stacked here', kinds: { heading: 'Heading', text: 'Text', link: 'Link', button: 'Button', image: 'Photo', drawing: 'Drawing', list: 'List', item: 'List item', band: 'Section', header: 'Header', footer: 'Footer', menu: 'Menu', box: 'Box', field: 'Field', page: 'Page' }, chips: ['More premium', 'More persuasive', 'Stand out more', 'Shorter', 'Friendlier', 'Translate to English', 'Translate to Thai'],
+        box: 'Box', fill: 'Background', none: 'None', corners: 'Corners', space: 'Inner space', shadow: 'Shadow', soft: 'Soft', strong: 'Strong', fade: 'Opacity', width: 'Width', reset: 'Clear this part’s styling', more: 'More colours', hide: 'Hide', dashboard: 'Back to the dashboard', undoLabel: 'Undo', redoLabel: 'Redo', addLabel: 'Add', dropBetween: 'Drop between parts', shortcuts: 'Shortcuts', saveLabel: 'Save', publishLabel: 'Publish', styleLabel: 'Style', copyStyle: 'Copy style', pasteStyle: 'Paste style', styleCopied: 'Style copied. Select another part and press Paste style.', show: 'Show on', desktop: 'Computer', phone: 'Phone', position: 'Position', middle: 'Centre it', addTitle: 'Add to the page', addHint: 'New parts take your site’s own look, and go after the part you selected.', heading: 'Heading', paragraph: 'Text', buttonPart: 'Button', image: 'Photo', divider: 'Divider', spacer: 'Space', boxPart: 'Box', newHeading: 'New heading', newText: 'Type your words here', newButton: 'New button', nothingUndo: 'Nothing left to undo', nothingRedo: 'Nothing left to redo', helpTitle: 'Shortcuts', close: 'Close', ai: 'AI', aiTitle: 'Tell the AI how this part should be', aiPlaceholder: 'Such as: make it look more premium, in gold', aiSend: 'Ask the AI', aiThree: 'Ask for 3 designs', aiPick: 'Design {n} of {total}', aiKeep: 'Use this one', aiCancel: 'None of these', aiThreeHint: 'Press ◀ ▶ to see each one on the page', aiWorking: 'The AI is working…', aiDone: 'Changed by the AI. Not right? Press Ctrl+Z.', aiOnlyHere: 'The AI works when you edit in Edit with AI on tktf.at', aiTooBig: 'This part is too big. Try a smaller one.', aiSlow: 'The AI took too long. Please try again.', aiNote: 'Uses 1 AI message each time', doctor: 'Site doctor', doctorChecking: 'The doctor is checking the whole site…', doctorScore: 'Site score', doctorAllGood: 'Nothing found. The site is ready to publish.', doctorFix: 'Fix it', doctorFixAll: 'Fix everything', doctorFixed: 'Fixed {n}', doctorPage: 'Page', doctorPublishAsk: 'The site doctor found {n} important problems.\nPress OK to publish anyway, or Cancel to look at them first.', doctorItems: { files: '{count} fonts and photos still load from the old site. They disappear when it closes.', alt: '{count} photos have no description, so Google and screen readers cannot tell what they show.', links: '{count} links lead to pages that do not exist yet: {sample}', description: 'No description for Google search results yet.', phone: 'On phones, {count} parts stick out past the screen, so the page scrolls sideways.' }, doctorFixes: { files: 'Copy them here', alt: 'Describe them', links: 'Lead them home for now', description: 'Write it from the page', phone: 'Fit them to phones' }, levels: { high: 'Important', medium: 'Should fix', low: 'Small' }, layers: 'Layers', layersHint: 'Grab a name and drag it up or down, like shuffling paper: the lower one shows on top. Let go on the middle of a box to put it inside. Click a name to select it.', stacked: 'Parts stacked here', kinds: { heading: 'Heading', text: 'Text', link: 'Link', button: 'Button', image: 'Photo', drawing: 'Drawing', list: 'List', item: 'List item', band: 'Section', header: 'Header', footer: 'Footer', menu: 'Menu', box: 'Box', field: 'Field', page: 'Page' }, chips: ['More premium', 'More persuasive', 'Stand out more', 'Shorter', 'Friendlier', 'Translate to English', 'Translate to Thai'],
       }
 
   Object.assign(say, th
@@ -1588,12 +1588,41 @@
       else if (at.bottom > box.bottom) layerList.scrollTop += at.bottom - box.bottom
     }
   }
-  // Dragging a name moves that part: above or below another name, or into a box when let go on the middle of its name.
-  // Lower in the list is later on the page, so where parts overlap it lies on top.
+  // Dragging a name moves that part, like a sheet of paper in a pile: above or below another name, or into a box when
+  // let go on the middle of its name. Where parts overlap, the one lower in the list lies on top.
   let rowDrag = null
   let rowDragged = false
   const rowMark = make('div', { class: 'we-layer-mark', hidden: '' })
-  layers.append(rowMark)
+  const rowGhost = make('div', { class: 'we-layer-ghost', hidden: '' })
+  layers.append(rowMark, rowGhost)
+  // A part that is the only thing in its box moves with its box, so it keeps its place and size on the page.
+  const carrierOf = (element, target) => {
+    let moving = element
+    for (let up = moving.parentElement; up && up !== document.body && !up.contains(target) && [...up.children].filter(shown).length === 1; up = up.parentElement) moving = up
+    return moving
+  }
+  // Parts that overlap on the page are stacked in the order of the list: the later one lies on top.
+  const stackInOrder = (element) => {
+    const parent = element.parentElement
+    if (!parent) return
+    const box = element.getBoundingClientRect()
+    const overlaps = (node) => {
+      const at = node.getBoundingClientRect()
+      return Math.min(box.right, at.right) - Math.max(box.left, at.left) > 2 && Math.min(box.bottom, at.bottom) - Math.max(box.top, at.top) > 2
+    }
+    const pile = [...parent.children].filter((node) => shown(node) && (node === element || overlaps(node)))
+    if (pile.length < 2) return
+    const base = Math.min(...pile.map((node) => parseInt(getComputedStyle(node).zIndex) || 0))
+    pile.forEach((node, index) => {
+      const style = getComputedStyle(node)
+      if (style.position === 'static') {
+        // Becoming the frame others are placed in would move them.
+        if ([...node.querySelectorAll('*')].some((inner) => getComputedStyle(inner).position === 'absolute' && inner.offsetParent && !node.contains(inner.offsetParent))) return
+        node.style.position = 'relative'
+      }
+      node.style.zIndex = String(base + index)
+    })
+  }
   const canHold = (element) => ['box', 'band', 'header', 'footer', 'menu', 'list', 'item'].includes(kindOf(element)) && !(element instanceof SVGElement)
   const layerDropAt = (x, y) => {
     const row = document.elementFromPoint(x, y)?.closest?.('#we-layers .we-layer')
@@ -1624,6 +1653,16 @@
     else if (event.clientY > edge.bottom - 24) layerList.scrollTop += 12
     clearDrop()
     rowDrag.row.classList.add('we-dragging-row')
+    // The name is lifted off the list and follows the pointer.
+    const panelBox = layers.getBoundingClientRect()
+    if (rowGhost.hidden) {
+      rowGhost.replaceChildren(...[...rowDrag.row.children].map((node) => node.cloneNode(true)))
+      rowGhost.style.width = `${Math.min(220, panelBox.width - 40)}px`
+      rowGhost.hidden = false
+      document.documentElement.classList.add('we-layer-grabbing')
+    }
+    rowGhost.style.left = `${Math.max(8, Math.min(event.clientX - panelBox.left - 20, panelBox.width - rowGhost.offsetWidth - 12))}px`
+    rowGhost.style.top = `${event.clientY - panelBox.top + layers.scrollTop - 15}px`
     rowDrag.drop = layerDropAt(event.clientX, event.clientY)
     const drop = rowDrag.drop
     if (!drop) return
@@ -1640,18 +1679,22 @@
     const { element, moved, drop } = rowDrag
     rowDrag = null
     clearDrop()
+    rowGhost.hidden = true
+    document.documentElement.classList.remove('we-layer-grabbing')
     if (!moved) return
     rowDragged = true
     setTimeout(() => { rowDragged = false }, 300)
     if (!drop) return
     remember()
+    const moving = carrierOf(element, drop.target)
     if (drop.where === 'inside') {
       // A box looked through in the list takes the part beside the parts it shows.
       const shownParts = partsOf(drop.target)
       const into = shownParts.length ? shownParts[shownParts.length - 1].parentElement : drop.target
       open.add(drop.target)
-      into.append(element)
-    } else drop.target[drop.where](element)
+      into.append(moving)
+    } else drop.target[drop.where](moving)
+    stackInOrder(moving)
     changed()
     select(element)
     showInLayers(element)

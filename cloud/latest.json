@@ -1,4 +1,4 @@
 {
-  "version": "0.66.4",
-  "notes": "In Layers, drag a name up or down to move that part, or onto a box to put it inside."
+  "version": "0.66.5",
+  "notes": "Layers works like a pile of paper: pick up a name and drag it, and the lower one shows on top."
 }
