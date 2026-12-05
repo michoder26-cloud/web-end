@@ -462,7 +462,7 @@ export function createMcpServer(env: Env, origin: string, code: string) {
         const copy = blocks[0]
         const photos = [...new Set([...copy.html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1]))].slice(0, 80)
         const links = [...new Set([...copy.html.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map((match) => match[1]))].slice(0, 80)
-        return reply({ ...plain, blocks: undefined, published: Boolean(page.published), url: pageUrl(slug), look: `Moved from ${copy.source} with its own look. It has no blocks: change its words, photos and links with edit_copied_page, using the exact texts below.`, texts: copyTexts(copy.html).slice(0, 400), photos, links, filesWaiting: copyWaiting(copy) })
+        return reply({ ...plain, blocks: undefined, published: Boolean(page.published), url: pageUrl(slug), look: copy.source === 'upload' ? 'Made from code (uploaded files or save_page_code). It has no blocks: change its words, photos and links with edit_copied_page, using the exact texts below, or write the whole page again with save_page_code and replace true (that drops changes the owner made in the drag editor, so ask first).' : `Moved from ${copy.source} with its own look. It has no blocks: change its words, photos and links with edit_copied_page, using the exact texts below.`, texts: copyTexts(copy.html).slice(0, 400), photos, links, filesWaiting: copyWaiting(copy) })
       }
       return reply({ ...plain, blocks, published: Boolean(page.published), url: pageUrl(slug), ...(languages.length ? { translatedInto: languages } : {}) })
     }),
@@ -472,7 +472,7 @@ export function createMcpServer(env: Env, origin: string, code: string) {
     'save_page',
     {
       title: 'Create or replace a page',
-      description: 'Creates a page, or replaces the page with the same slug. The home page has the slug "home". Blocks: hero (top of page, one per page), text, split (words beside a photo), features, steps, stats, pricing, testimonials, team, gallery, statement (one sentence set large), index (projects as full-width rows), info (rows such as opening hours), faq, links (a sub-menu, footer links, resources or downloads), cta, form, collection (cards from the database, such as products), records, record-form and record (records of a table, a form to add one, and forms for customers to change or cancel their own), table (a searchable, sortable, paged table), and html (custom code in a sandbox). Separate paragraphs with a blank line.',
+      description: 'Creates a page, or replaces the page with the same slug. The home page has the slug "home". Blocks: hero (top of page, one per page), text, split (words beside a photo), features, steps, stats, pricing, testimonials, team, gallery, statement (one sentence set large), index (projects as full-width rows), info (rows such as opening hours), faq, links (a sub-menu, footer links, resources or downloads), cta, form, collection (cards from the database, such as products), records, record-form and record (records of a table, a form to add one, and forms for customers to change or cancel their own), table (a searchable, sortable, paged table), and html (custom code in a sandbox). Separate paragraphs with a blank line. To write a whole page freely in your own HTML, CSS and JavaScript instead of blocks, use save_page_code.',
       inputSchema: {
         slug: pageSlugSchema,
         title: text(120),
@@ -936,6 +936,46 @@ export function createMcpServer(env: Env, origin: string, code: string) {
       if (title) await db.prepare("UPDATE pages SET blocks = ?, title = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ?").bind(stored, title, site.id, slug).run()
       else await db.prepare("UPDATE pages SET blocks = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ?").bind(stored, site.id, slug).run()
       return reply({ saved: true, url: pageUrl(slug), ...(edited.notFound.length ? { notFound: edited.notFound, note: 'These were not found, so they did not change. Read the page with get_page and use its exact texts and addresses.' } : {}), ...waiting(site, slug) })
+    }),
+  )
+
+  server.registerTool(
+    'save_page_code',
+    {
+      title: 'Save a page from code you write',
+      description:
+        "Saves a whole page from your own code: any HTML, CSS and JavaScript, with no blocks and no limits on the design. Use it when the owner wants a page written freely, a design the blocks can't make, or code they wrote elsewhere. The page keeps its words and look exactly, the owner can still change it in the free drag editor, and the code runs on the public page only (never in the editor), in a sandbox. Put everything in html, or name extra files in css and js and link them from html (<link rel=\"stylesheet\" href=\"style.css\">, <script src=\"app.js\"></script>). For photos use https addresses, or put them in this site first with copy_image and use the /media/ address it gives. Links to the site's other pages: /about, /contact, and / for home. The page replaces one with the same slug only with replace true, after the owner agreed; the old one stays in the page's history.",
+      inputSchema: {
+        slug: pageSlugSchema.describe('The page name: "home" for the start page, or such as "about"'),
+        html: z.string().min(1).max(1_500_000).describe('The full page: <!doctype html><html><head>…</head><body>…</body></html>, or only the body'),
+        css: z.record(z.string().min(1).max(300), z.string().max(1_500_000)).optional().describe('Style sheets the html links to, by file name, such as {"style.css": "body{…}"}'),
+        js: z.record(z.string().min(1).max(300), z.string().max(1_500_000)).optional().describe('Scripts the html links to, by file name, such as {"app.js": "…"}'),
+        replace: z.boolean().optional().describe('Replace a page with the same name. Only after the owner agreed.'),
+      },
+    },
+    safely(async ({ css, html, js, replace, slug }) => {
+      const site = await getSite()
+      const exists = await db.prepare('SELECT 1 AS found FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first()
+      if (exists && !replace) return refuse(`Nothing changed. This site already has a page called "${slug}". Ask the owner whether to replace it, then call save_page_code again with replace true, or use another slug.`)
+      if (!exists) {
+        const count = await db.prepare('SELECT COUNT(*) AS total FROM pages WHERE site_id = ?').bind(site.id).first<{ total: number }>()
+        if ((count?.total ?? 0) >= maxPagesPerSite) return refuse(`A site can have up to ${maxPagesPerSite} pages.`)
+      }
+      // Loaded here: upload.ts itself reads the page name rules from this file.
+      const { saveUpload } = await import('./upload')
+      const saved = await saveUpload(env, site, { slug, html, css: css ?? {}, js: js ?? {}, assets: {}, pages: {}, drawnCss: '', path: 'index.html' })
+      if ('error' in saved) return refuse(saved.error === 'large' ? 'Nothing changed: the page is too large. Make it smaller, such as photos by address instead of inside the code.' : 'Nothing changed: the page has no content in its body.')
+      return reply({
+        saved: true,
+        slug,
+        title: saved.title,
+        url: pageUrl(slug),
+        codeRuns: saved.code,
+        ...(saved.missing.length ? { missing: saved.missing, fix: 'The html links to these files, but they were not given in css or js. Call save_page_code again with them.' } : {}),
+        ...(saved.notKept.length ? { notKept: saved.notKept } : {}),
+        next: 'The owner can open this page in the drag editor to change it. Check it with check_site, then publish_site when the owner wants it live.',
+        ...waiting(site, slug),
+      })
     }),
   )
 

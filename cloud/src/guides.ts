@@ -115,7 +115,7 @@ Many sites use effects web-end can't build:
 - floating or tilted card collages, gradient-filled heading text, glows, cursor effects
 - a live chat box or search box in the hero
 
-Leave them out and never fake them with an html block or with an image that looks clickable.
+With blocks, leave them out and never fake them with an html block or with an image that looks clickable. When the owner wants such effects, or a design of their own, write the whole page as code with save_page_code instead: any HTML, CSS and JavaScript works there, and the owner can still change it in the drag editor.
 
 | Instead of | Use |
 |---|---|

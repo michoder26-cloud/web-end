@@ -1,4 +1,4 @@
 {
-  "version": "0.68.2",
-  "notes": "Photos grow with their frame instead of zooming in. Layers follows the page from top to bottom, marks parts that overlap, and can separate them or bring one to the front or back."
+  "version": "0.69.0",
+  "notes": "Claude can write a whole page in its own HTML, CSS and JavaScript (save_page_code), with any design, and the owner can still change it in the drag editor."
 }

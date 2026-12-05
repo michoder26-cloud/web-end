@@ -89,7 +89,7 @@ check((await rpc('/mcp/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd')).status === 404, 'M
 check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd`)).status === 404, 'the back office with a wrong link is refused')
 
 const { tools } = await client.listTools()
-check(tools.length === 69 && tools.some((tool) => tool.name === 'get_nextjs_report') && tools.some((tool) => tool.name === 'import_page') && tools.some((tool) => tool.name === 'edit_copied_page') && tools.some((tool) => tool.name === 'copy_page_files') && tools.some((tool) => tool.name === 'get_move_report') && tools.some((tool) => tool.name === 'get_wordpress_report') && tools.some((tool) => tool.name === 'duplicate_page') && tools.some((tool) => tool.name === 'restore_page_revision') && tools.some((tool) => tool.name === 'save_app_plan') && tools.some((tool) => tool.name === 'check_app_plan'), 'lists the tools', tools.map((tool) => tool.name).join(','))
+check(tools.length === 70 && tools.some((tool) => tool.name === 'save_page_code') && tools.some((tool) => tool.name === 'get_nextjs_report') && tools.some((tool) => tool.name === 'import_page') && tools.some((tool) => tool.name === 'edit_copied_page') && tools.some((tool) => tool.name === 'copy_page_files') && tools.some((tool) => tool.name === 'get_move_report') && tools.some((tool) => tool.name === 'get_wordpress_report') && tools.some((tool) => tool.name === 'duplicate_page') && tools.some((tool) => tool.name === 'restore_page_revision') && tools.some((tool) => tool.name === 'save_app_plan') && tools.some((tool) => tool.name === 'check_app_plan'), 'lists the tools', tools.map((tool) => tool.name).join(','))
 check(stepDone(await (await fetch(`${base}/owner/${code}/dashboard`)).text(), 'claude') === '1', 'connecting Claude ticks its step')
 check(client.getInstructions()?.includes('apply_starter') && tools.find((tool) => tool.name === 'apply_starter')?.description.includes('replacePages'), 'Claude knows about starters and when it may replace pages')
 check(client.getInstructions()?.includes('web team'), 'gives Claude its working method')
@@ -4038,6 +4038,26 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   check(Object.entries(inZip).filter(([name]) => /\.(html|css)$/.test(name)).every(([, bytes]) => pointsAway(bytes.toString()).length === 0), 'nothing in the files points at an address that is not there', Object.entries(inZip).filter(([name]) => /\.(html|css)$/.test(name)).map(([name, bytes]) => `${name}: ${pointsAway(bytes.toString()).slice(0, 4)}`).filter((line) => !line.endsWith(': ')).join(' | ').slice(0, 600))
   check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd/download`)).status === 404 && (await fetch(`${base}/download`)).status === 404, 'nobody else can download it')
   await call('delete_page', { slug: 'up-test' })
+}
+
+// Claude writes a page as its own code (no blocks): it is kept as written, its code runs only on the public page.
+{
+  const html = '<!doctype html><html><head><title>Hand Made</title><link rel="stylesheet" href="style.css"><style>.glow{color:rgb(1, 2, 3)}</style></head><body><h1 class="glow">Written freely</h1><p id="n">0</p><script src="app.js"></script></body></html>'
+  const saved = await call('save_page_code', { slug: 'code-test', html, css: { 'style.css': 'h1{letter-spacing:3px}' }, js: { 'app.js': "document.getElementById('n').textContent = 'RAN-' + (1 + 1)" } })
+  check(!saved.isError && saved.data.saved === true && saved.data.title === 'Hand Made' && saved.data.codeRuns === true && !saved.data.missing, 'save_page_code saves a page from code with its own files', saved.text)
+  const again = await call('save_page_code', { slug: 'code-test', html })
+  check(again.isError && again.text.includes('replace true'), 'save_page_code never replaces a page without being told to')
+  const shown = await (await fetch(saved.data.preview ?? `${base}/code-test`)).text()
+  check(shown.includes('Written freely') && shown.includes('letter-spacing:3px') && shown.includes('rgb(1, 2, 3)') && !shown.includes("RAN-' + (1 + 1)"), 'the owner sees its words and both style sheets, and its code does not run there', shown.slice(0, 400))
+  const codePage = await call('get_page', { slug: 'code-test' })
+  check(codePage.data.look?.includes('save_page_code'), 'get_page tells Claude a code page can be written again with save_page_code', codePage.text)
+  await call('publish_site')
+  const live = await (await fetch(`${base}/code-test`)).text()
+  check(live.includes('Written freely') && live.includes("RAN-' + (1 + 1)"), 'on the public page its own code runs', live.slice(0, 400))
+  const missing = await call('save_page_code', { slug: 'code-test', html: '<link rel="stylesheet" href="gone.css"><p>Hi</p>', replace: true })
+  check(!missing.isError && missing.data.missing?.includes('gone.css'), 'save_page_code says which linked files were not given', missing.text)
+  await call('delete_page', { slug: 'code-test' })
+  await call('publish_site')
 }
 
 // Last, because it replaces the private link every check above uses: the signed-in owner makes a new Claude link.
