@@ -11,7 +11,9 @@ import { renderPage } from './render'
 import { loadTableBlocks } from './table-block'
 import type { Block, Env, PageRow, Settings, SiteRow } from './types'
 import { mediaBytes } from './video'
-import { framed, splitPage } from './split-page'
+import { framed, shopLinks, splitPage } from './split-page'
+
+export { shopLinks, shopOrigin } from './split-page'
 
 const maxBytes = 40_000_000
 const endings: Record<string, string> = { 'font/otf': 'otf', 'font/ttf': 'ttf', 'font/woff': 'woff', 'font/woff2': 'woff2', 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
@@ -137,9 +139,12 @@ const attribute = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&
 /** One page as code for a Shopify page (Online Store, Pages, the <> button). The page sits in its own frame, so the
  * shop's theme and the page do not change each other's look. Photos, videos and fonts stay on this site, and links
  * open in the whole window. The frame grows to the page's height. */
-export async function shopifyCode(env: Env, working: SiteRow, origin: string, slug: string) {
+export async function shopifyCode(env: Env, working: SiteRow, origin: string, slug: string, known?: string[]) {
   const site = localizeSite(working, null)
-  const row = await env.DB.prepare('SELECT slug, title, description, published, blocks, translations FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<PageRow>()
+  const [row, slugs] = await Promise.all([
+    env.DB.prepare('SELECT slug, title, description, published, blocks, translations FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<PageRow>(),
+    known ?? env.DB.prepare('SELECT slug FROM pages WHERE site_id = ?').bind(site.id).all<{ slug: string }>().then(({ results }) => results.map((one) => one.slug)),
+  ])
   if (!row) return { error: 'empty' as const }
   const page = localizePage({ ...row, blocks: JSON.parse(row.blocks) as Block[] }, null)
   const blocks = page.blocks
@@ -150,7 +155,9 @@ export async function shopifyCode(env: Env, working: SiteRow, origin: string, sl
     const [items, records] = await Promise.all([loadItems(env, site.id, blocks, null), loadPageRecords(env, site.id, blocks, actor).then((loaded) => loadTableBlocks(env, site.id, blocks, actor, new URLSearchParams(), loaded))])
     html = renderPage(site, page, { canonical: '/', customer: null, items, records })
   }
-  // Addresses that start at the root lead to this site; links leave the frame.
+  // Links to the site's own pages lead to the same pages in the shop. Other addresses that start at the root lead to
+  // this site; links leave the frame.
+  html = shopLinks(html, slugs)
   const base = `<base href="${origin}/" target="_top">`
   html = /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, (head) => `${head}${base}`) : `${base}${html}`
   const title = page.title || 'Page'
@@ -162,3 +169,17 @@ export async function shopifyCode(env: Env, working: SiteRow, origin: string, sl
   return { code: framed(html, title, 'main'), handle: slug === 'home' ? named || 'start' : slug.toLowerCase(), parts, title: page.title || slug }
 }
 
+/** Every published page as Shopify code, the front page first, for sending the whole site at once. */
+export async function shopifyPages(env: Env, working: SiteRow, origin: string) {
+  const { results } = await env.DB.prepare('SELECT slug, published FROM pages WHERE site_id = ?').bind(working.id).all<{ slug: string; published: number }>()
+  const slugs = results.map((one) => one.slug)
+  const chosen = results.filter((one) => one.published).map((one) => one.slug).sort((a, b) => Number(b === 'home') - Number(a === 'home') || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 30)
+  if (!chosen.length) return { error: 'empty' as const }
+  const pages = []
+  // One after another, so a Worker's little memory holds one page at a time while it is made.
+  for (const slug of chosen) {
+    const made = await shopifyCode(env, working, origin, slug, slugs)
+    if (!('error' in made)) pages.push({ slug, ...made })
+  }
+  return pages.length ? { pages } : { error: 'empty' as const }
+}

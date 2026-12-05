@@ -88,3 +88,23 @@ export function splitPage(html: string) {
     main: `${head}${opens(header.around)}${body.slice(header.end, footer.start)}${closes(footer.around)}${others(header.end, footer.start)}${end}`,
   }
 }
+
+/** The shop's address in the code; tktf.at puts the store's real address in its place before it saves. */
+export const shopOrigin = 'https://tktf-shop.invalid'
+
+/** Links to the site's own pages lead to the same pages in the shop: home to the shop's front page, the others to
+ * /pages/<handle>. Addresses after ? and # stay. Scripts are left as they are, and so are photos and other addresses. */
+export function shopLinks(html: string, slugs: Iterable<string>) {
+  const known = new Set(slugs)
+  const lead = (value: string) => {
+    const path = /^[^?#]*/.exec(value)![0]
+    const rest = value.slice(path.length)
+    const slug = path === '/' ? 'home' : path.slice(1).replace(/\/$/, '')
+    if (!known.has(slug) && path !== '/') return null
+    return slug === 'home' ? `${shopOrigin}/${rest}` : `${shopOrigin}/pages/${slug.toLowerCase()}${rest}`
+  }
+  return html.split(/(<script\b[\s\S]*?<\/script\s*>)/i).map((part, index) => (index % 2 ? part : part.replace(/(\shref\s*=\s*)(["'])(\/(?!\/)[^"']*)\2/gi, (all, before: string, quote: string, value: string) => {
+    const to = lead(value)
+    return to ? `${before}${quote}${to}${quote}` : all
+  }))).join('')
+}

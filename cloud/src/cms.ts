@@ -29,7 +29,7 @@ import { validPromptPayId } from './promptpay'
 import { orderDetails, orderHistory, orderLines, orderNumber, orderStatuses, paymentName, setOrderStatus } from './shop'
 import { setStaff, staffAreas, staffPermissions } from './staff'
 import { filesPage } from './files-page'
-import { shopifyCode, staticZip } from './static-export'
+import { shopifyCode, shopifyPages, staticZip } from './static-export'
 import { statsPage } from './stats-office'
 import type { StaffArea, StaffMember } from './staff'
 import { words } from './text'
@@ -849,10 +849,10 @@ async function downloadSite(env: Env, url: URL, site: SiteRow, desk: Desk) {
   return new Response(made.bytes, { headers: { 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename="${made.name}"`, 'Content-Type': 'application/zip', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff' } })
 }
 
-/** One page as code to paste into a Shopify page. */
+/** One page as code to paste into a Shopify page, or with ?all=1 every published page. */
 async function shopifyPage(env: Env, url: URL, site: SiteRow) {
   const slug = url.searchParams.get('page') ?? 'home'
-  const made = /^[\w-]{1,120}$/.test(slug) ? await shopifyCode(env, site, url.origin, slug) : { error: 'empty' as const }
+  const made = url.searchParams.get('all') === '1' ? await shopifyPages(env, site, url.origin) : /^[\w-]{1,120}$/.test(slug) ? await shopifyCode(env, site, url.origin, slug) : { error: 'empty' as const }
   if ('error' in made) return Response.json({ error: made.error }, { headers: { 'Cache-Control': 'no-store' }, status: 400 })
   return Response.json(made, { headers: { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
 }

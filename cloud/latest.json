@@ -1,4 +1,4 @@
 {
-  "version": "0.66.6",
-  "notes": "Layers: moving a part within overlapping parts only changes which lies on top, and the page steps aside for the list."
+  "version": "0.67.0",
+  "notes": "Shopify: send every page of a site at once, and links between pages lead to the same pages in the store. The Pages list has its own button."
 }

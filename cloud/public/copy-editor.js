@@ -1326,7 +1326,15 @@
     : { title: 'Pages', open: 'Open', here: 'this page', name: 'Name of the new page, such as About us', same: 'New page that looks like this one', blank: 'New blank page', making: 'Making the page…', unsaved: 'Save this page first, then open another one', linkTitle: 'Link', linkHint: 'Search pages, or type https://…', noMatch: 'No page by that name', linkSave: 'Add link', linkRemove: 'Remove link', linkBad: 'An address starts with /, https://, #, mailto: or tel:', home: 'Home' }
   const pageHref = (slug) => (slug === 'home' ? '/' : `/${slug}`)
   const shortTitle = (page) => (String(page.title || '').split(/\s+[|–—-]\s+/)[0].trim() || page.slug)
-  const sitePages = async () => (await shopAsk('panel')).pages ?? []
+  // How many pages the site has, once known, and who to tell (the page around the editor).
+  let pageCount = 0
+  let pagesHeard = null
+  const sitePages = async () => {
+    const pages = (await shopAsk('panel')).pages ?? []
+    pageCount = pages.length
+    pagesHeard?.()
+    return pages
+  }
   let pagesPanel = null
   const dockPages = (open) => {
     pagesPanel.hidden = !open
@@ -1355,6 +1363,7 @@
         make('button', { type: 'button', class: 'we-pages-blank', text: pageWords.blank, onclick: () => create(false) }),
         said)
       document.body.append(pagesPanel)
+      pagesHeard?.(pagesPanel)
       sitePages().then((pages) => list.replaceChildren(...pages.map((page) => make('button', { type: 'button', class: `we-shop-item${page.slug === data.slug ? ' we-here' : ''}`, onclick: () => {
         if (page.slug === data.slug) return
         if (dirty) { said.textContent = pageWords.unsaved; return }
@@ -1437,12 +1446,12 @@
   const shopifyBox = make('div', { id: 'we-shopify', hidden: '' })
   const shopifyCode = make('textarea', { readonly: '', rows: '3', 'aria-label': say.shopifyCopy })
   const shopifySaid = make('p', { class: 'we-shopify-said', role: 'status' })
-  const shopifyAnswer = async () => {
+  const shopifyAnswer = async (all = false) => {
     if (dirty) await save()
     shopifySaid.textContent = say.shopifyPreparing
-    const response = await fetch(`${data.base}/shopify?page=${encodeURIComponent(data.slug)}`)
+    const response = await fetch(all ? `${data.base}/shopify?all=1` : `${data.base}/shopify?page=${encodeURIComponent(data.slug)}`)
     const answer = await response.json().catch(() => ({}))
-    if (!response.ok || !answer.code) {
+    if (!response.ok || !(all ? answer.pages?.length : answer.code)) {
       if (answer.error === 'keep' && parentOrigin) window.parent.postMessage({ type: 'we-keep' }, parentOrigin)
       shopifySaid.textContent = answer.error === 'keep' ? say.shopifyKeep : answer.error === 'empty' ? say.downloadEmpty : say.failed
       return null
@@ -2374,6 +2383,8 @@
       history: !historyPanel.hidden,
       phone: !phoneView.hidden,
       help: !help.hidden,
+      pages: Boolean(pagesPanel && !pagesPanel.hidden),
+      pageCount,
     })
     let timer
     const send = () => {
@@ -2383,6 +2394,9 @@
     const watch = new MutationObserver(send)
     watch.observe(bar, { subtree: true, attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true })
     for (const part of [addMenu, layers, doctor, historyPanel, phoneView, help]) watch.observe(part, { attributes: true, attributeFilter: ['hidden'] })
+    // The pages panel is made the first time it opens; then it is watched too. A page count that arrives is told.
+    pagesHeard = (made) => { if (made) watch.observe(made, { attributes: true, attributeFilter: ['hidden'] }); send() }
+    if (pagesPanel) watch.observe(pagesPanel, { attributes: true, attributeFilter: ['hidden'] })
     addEventListener('message', (event) => {
       if (event.source !== window.parent || event.origin !== parentOrigin) return
       const ask = event.data
@@ -2392,14 +2406,27 @@
         return
       }
       // The page around asks for this page as Shopify code (tktf.at's "Put it online → Shopify").
+      // With all: every published page, plus this page as before, so an older page around still understands it.
       if (ask?.type === 'we-shopify-code') {
         const reply = (said) => window.parent.postMessage({ type: 'we-shopify-code', ...said }, parentOrigin)
-        shopifyAnswer()
-          .then((answer) => reply(answer ? { code: answer.code, title: answer.title, handle: answer.handle, parts: answer.parts } : { error: shopifySaid.textContent || say.failed }))
+        const one = (answer) => ({ code: answer.code, title: answer.title, handle: answer.handle, parts: answer.parts })
+        const all = ask.all === true
+        shopifyAnswer(all)
+          .then((answer) => {
+            if (!answer) return reply({ error: shopifySaid.textContent || say.failed })
+            if (!all) return reply(one(answer))
+            const here = answer.pages.find((page) => page.slug === data.slug)
+            // This page is in the list once it is published; if not, it is asked for on its own.
+            return (here ? Promise.resolve(here) : shopifyAnswer()).then((page) => reply(page ? { pages: answer.pages.map((each) => ({ slug: each.slug, ...one(each) })), ...one(page) } : { error: shopifySaid.textContent || say.failed }))
+          })
           .catch(() => reply({ error: say.failed }))
         return
       }
       if (ask?.type !== 'we-bar-do' || typeof ask.action !== 'string') return
+      if (ask.action === 'pages') {
+        openPages()
+        return
+      }
       if (ask.action === 'free') {
         const box = document.getElementById('we-edit-free')
         box.checked = !box.checked
