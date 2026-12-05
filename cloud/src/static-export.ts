@@ -11,6 +11,7 @@ import { renderPage } from './render'
 import { loadTableBlocks } from './table-block'
 import type { Block, Env, PageRow, Settings, SiteRow } from './types'
 import { mediaBytes } from './video'
+import { framed, splitPage } from './split-page'
 
 const maxBytes = 40_000_000
 const endings: Record<string, string> = { 'font/otf': 'otf', 'font/ttf': 'ttf', 'font/woff': 'woff', 'font/woff2': 'woff2', 'video/mp4': 'mp4', 'video/webm': 'webm', 'image/gif': 'gif', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/webp': 'webp' }
@@ -152,10 +153,12 @@ export async function shopifyCode(env: Env, working: SiteRow, origin: string, sl
   // Addresses that start at the root lead to this site; links leave the frame.
   const base = `<base href="${origin}/" target="_top">`
   html = /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, (head) => `${head}${base}`) : `${base}${html}`
-  // The frame is set to the window's height before each measure, so parts as tall as the screen do not keep growing it.
-  const fit = `<script>(function(f){function s(){try{f.style.marginLeft='0';f.style.width=document.documentElement.clientWidth+'px';f.style.marginLeft=-f.getBoundingClientRect().left+'px';var d=f.contentDocument;if(!d||!d.body)return;f.style.height=innerHeight+'px';f.style.height=Math.max(d.documentElement.scrollHeight,d.body.scrollHeight)+'px'}catch(e){}}f.addEventListener('load',function(){s();setTimeout(s,800);setTimeout(s,2500)});s();addEventListener('resize',s)})(document.currentScript.previousElementSibling)</script>`
-  const frame = `<iframe title="${attribute(page.title || 'Page')}" srcdoc="${attribute(html)}" style="display:block;width:100vw;max-width:100vw;margin-left:calc(50% - 50vw);height:100vh;border:0" loading="eager"></iframe>`
+  const title = page.title || 'Page'
   // The page's address in the shop: its own, or for the front page one made from its title.
   const named = (page.title || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
-  return { code: `${frame}${fit}`, handle: slug === 'home' ? named || 'start' : slug.toLowerCase(), title: page.title || slug }
+  // For the shop's own header, middle and footer: the page cut in three, when it has a header and a footer of its own.
+  const cut = splitPage(html)
+  const parts = cut ? { header: framed(cut.header, title, 'header'), main: framed(cut.main, title, 'main'), footer: framed(cut.footer, title, 'footer') } : undefined
+  return { code: framed(html, title, 'main'), handle: slug === 'home' ? named || 'start' : slug.toLowerCase(), parts, title: page.title || slug }
 }
+

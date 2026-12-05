@@ -1,4 +1,4 @@
 {
-  "version": "0.66.1",
-  "notes": "Sending a page to Shopify from the tktf.at try page works now."
+  "version": "0.66.2",
+  "notes": "Sending to a Shopify store's front page puts the page's header and footer in the store's own header and footer."
 }

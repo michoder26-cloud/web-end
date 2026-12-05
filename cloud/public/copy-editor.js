@@ -2233,7 +2233,7 @@
       if (ask?.type === 'we-shopify-code') {
         const reply = (said) => window.parent.postMessage({ type: 'we-shopify-code', ...said }, parentOrigin)
         shopifyAnswer()
-          .then((answer) => reply(answer ? { code: answer.code, title: answer.title, handle: answer.handle } : { error: shopifySaid.textContent || say.failed }))
+          .then((answer) => reply(answer ? { code: answer.code, title: answer.title, handle: answer.handle, parts: answer.parts } : { error: shopifySaid.textContent || say.failed }))
           .catch(() => reply({ error: say.failed }))
         return
       }
