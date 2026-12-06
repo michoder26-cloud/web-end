@@ -1,6 +1,7 @@
 // Moving a page with its own look: the page as a browser drew it, with its style sheets, fonts and photos copied
 // into this site. Nothing of the old site's code comes along, and the page is served with scripts switched off,
 // so a copied page can never run anything on the owner's site.
+import { fitMoved } from './fit-moved'
 import { absoluteUrls, attributesIn, dropUnusedFaces, filesOf, keepUsed, parseCss, ruleText, writeCss, type CssNode, type Used } from './css'
 import { escapeHtml } from './http'
 import { saveCopiedFile } from './items'
@@ -541,9 +542,10 @@ const appTags = (block: CopyBlock) =>
 
 /**
  * A copied page, with the old site's look and none of its code. With `run`, a page brought in as files also gets its own
- * code back, and a React page its app: only for the public page, which must be sent with cagedHeaders.
+ * code back, and a React page its app: only for the public page, which must be sent with cagedHeaders. Parts the owner
+ * moved are kept on screen on every screen size (fit-moved.ts), except in the editor, where they stay where they were put.
  */
-export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string, run = false) {
+export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string, run = false, editing = false) {
   const settings = JSON.parse(site.settings) as Settings
   const lang = /^[a-zA-Z-]{2,12}$/.test(block.htmlAttrs?.lang ?? '') ? block.htmlAttrs!.lang : /^[a-zA-Z-]{2,12}$/.test(settings.language ?? '') ? settings.language! : 'en'
   const title = page.slug === 'home' || page.title.includes(settings.name) ? page.title : `${page.title} | ${settings.name}`
@@ -570,7 +572,8 @@ export function renderCopy(site: SiteRow, page: { description: string; slug: str
 </head>
 <body${attributes(block.bodyAttrs)}>
 ${body}
-${phoneMenu(block.menu, settings.language)}
+${editing || !body.includes('translate') ? '' : `<script>${fitMoved}</script>
+`}${phoneMenu(block.menu, settings.language)}
 ${run && (block.scripts || block.app) ? scriptTags(block.scripts ?? [], block.html.includes('data-by-code')) + appTags(block) : ''}</body>
 </html>`
 }

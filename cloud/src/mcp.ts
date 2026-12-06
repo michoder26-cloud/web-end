@@ -23,7 +23,7 @@ import { maxDailyLimit } from './news'
 import { parsePrice } from './money'
 import { validPromptPayId } from './promptpay'
 import { copyMoreFiles, copyPage, copyTexts, copyWaiting, editCopy, isCopyPage, maxCopyBytes, type CopyBlock } from './copying'
-import { examineSite, fixSite } from './doctor'
+import { examineSite, fixSite, nowhereLinks, unlinkedSay } from './doctor'
 import { checkMove, checkMoveWith, cleanPath, copyImage, importProducts, moveGate, moveReport, moveStatus, readWebPage, rememberReading, saveRedirects, scanWebsite } from './moving'
 import { blocksFromReading, chromeOf, lookCss, photosOf, priceOf, productDetailsFrom, slugFor, type FoundProduct } from './importer'
 import { officeWords } from './office-words'
@@ -52,7 +52,7 @@ How to learn from it:
 - There is also a library: books by other designers that you may borrow. list_books shows them, read_book opens one, and search_library looks things up across all of them, including data tables of styles, colour palettes, font pairings, product types and UX guidelines. The books are their authors' opinions; some state firm rules or favourite fonts. Learn from them like a student in a library, then decide for yourself.
 - Talk with the owner the way a good designer would: find out who their customers are, what they sell, what feeling the business has, and what real photos and facts they have. Ask in their language, without technical words.
 
-Putting your own website on tktf.at: when your pages are ready, upload each one with save_page_code (slug "home" for the start page, then such as "about"), with your HTML and, if you like, separate CSS and JavaScript files. Your code goes up exactly as you wrote it, and the owner can still change words and move things in the free drag editor. Put photos on the site first with copy_image, remove a page with delete_page, and use publish_site when the owner wants it live. If you write in React or Next.js, send the whole project with send_code_project instead: the owner gets a link, and their browser builds your project into pages.
+Putting your own website on tktf.at: when your pages are ready, upload each one with save_page_code (slug "home" for the start page, then such as "about"), with your HTML and, if you like, separate CSS and JavaScript files. Your code goes up exactly as you wrote it, and the owner can still change words and move things in the free drag editor. Put photos on the site first with copy_image, remove a page with delete_page, and use publish_site when the owner wants it live. Link the page's shop, prices and forms to the site's own data, so the owner can run them from the back office (the design guide, part 6, says how). If you write in React or Next.js, send the whole project with send_code_project instead: the owner gets a link, and their browser builds your project into pages.
 
 What the remaining tools do, if the owner wants them: read and copy an existing website when the owner moves (read_website_page, scan_website, import_page, copy_page_files, import_products and the move reports), keep data in tables with automations and webhooks, check the site (check_site, site_doctor), publish it and go back to an older version, set redirects, and show visitor statistics.
 
@@ -350,6 +350,19 @@ export const removedTools = new Set([
   // Customers and members
   'list_customers', 'set_customer_role',
 ])
+
+/**
+ * What a page written as code still leaves undone for the owner's customers: links that go nowhere, and buttons or forms
+ * that only say they are not connected. Told to the AI right after it saves, so it links them before the owner sees.
+ */
+function pageCodeProblems(html: string, js: Record<string, string>) {
+  const code = [html, ...Object.values(js)].join(' ')
+  const nowhere = nowhereLinks(html, /<script\b/i.test(html) || Object.keys(js).length > 0)
+  const toFix: string[] = []
+  if (nowhere.length) toFix.push(`These links go nowhere when pressed: ${nowhere.slice(0, 12).join(', ')}. Make each page with save_page_code (for legal pages, from the owner's real details) and link to it, such as /privacy, or remove the link.`)
+  if (unlinkedSay.test(code)) toFix.push('Some buttons or forms only say they are not connected. Link them to the site instead: products and prices from GET /api/v1/products, buy buttons to /product/ID, the cart to /cart, newsletter sign-ups to POST /api/v1/subscribe, other forms to POST /api/v1/data/TABLE. Then save the page again.')
+  return toFix.length ? { toFix } : {}
+}
 
 export function createMcpServer(env: Env, origin: string, code: string) {
   const server = new McpServer({ name: 'web-end', version }, { instructions })
@@ -964,6 +977,7 @@ export function createMcpServer(env: Env, origin: string, code: string) {
         codeRuns: saved.code,
         ...(saved.missing.length ? { missing: saved.missing, fix: 'The html links to these files, but they were not given in css or js. Call save_page_code again with them.' } : {}),
         ...(saved.notKept.length ? { notKept: saved.notKept } : {}),
+        ...pageCodeProblems(html, js ?? {}),
         next: 'The owner can open this page in the drag editor to change it. Check it with check_site, then publish_site when the owner wants it live.',
         ...waiting(site, slug),
       })

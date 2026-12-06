@@ -4095,6 +4095,30 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   await call('publish_site')
 }
 
+// A page written as code that is not linked to the back office yet: Claude is told what to fix as it saves, the site
+// doctor shows the owner, a newsletter sign-up from such a page reaches the list, and a part moved too far stays on screen.
+{
+  const html = '<!doctype html><html><head><title>Shop Made</title></head><body><h1 style="translate: -900px 0px">Calm skin</h1><button id="co">Checkout</button><footer><a href="#top">Home</a><a href="#top">Contact</a><a href="#top">Privacy</a><a href="#top">Returns</a><a href="#">Terms</a></footer><script>document.getElementById("co").onclick=function(){alert("Checkout is not connected yet.")}</script></body></html>'
+  const saved = await call('save_page_code', { slug: 'unlinked-test', html })
+  check(!saved.isError && saved.data.toFix?.length === 2 && saved.data.toFix[0].includes('Privacy') && saved.data.toFix[0].includes('Terms') && !saved.data.toFix[0].includes('Home,') && saved.data.toFix[1].includes('/api/v1/subscribe'), 'save_page_code tells Claude which links go nowhere and which parts are not linked', saved.text)
+  const doctor = (await call('site_doctor')).data
+  const nowhere = doctor.findings.find((finding) => finding.code === 'nowhere' && finding.page === 'unlinked-test')
+  check(Boolean(nowhere) && nowhere.level === 'high' && nowhere.sample.includes('Contact') && !nowhere.sample.includes('Home') && doctor.findings.some((finding) => finding.code === 'unlinked' && finding.page === 'unlinked-test'), 'the site doctor shows links that go nowhere and parts not linked to the back office', JSON.stringify(doctor.findings).slice(0, 500))
+  await call('publish_site')
+  const live = await fetch(`${base}/unlinked-test`)
+  const shown = await live.text()
+  check(shown.includes('[style*="translate"]') && shown.indexOf('[style*="translate"]') < shown.indexOf('Checkout is not connected'), 'the public page brings parts moved too far back on screen', shown.slice(-900))
+  const editorPage = await (await fetch(`${owner}/editor/unlinked-test`)).text()
+  check(editorPage.includes('Calm skin') && !editorPage.includes('[style*="translate"]'), 'in the editor moved parts stay exactly where the owner put them', editorPage.slice(0, 300))
+  const joined = await fetch(`${base}/api/v1/subscribe`, { body: JSON.stringify({ email: 'page-code@example.test', name: 'Pat' }), headers: { 'Content-Type': 'application/json', Origin: 'null' }, method: 'POST' })
+  const joinedBody = await joined.json()
+  check(joined.status === 200 && joinedBody.ok === true && joined.headers.get('access-control-allow-origin') === 'null', 'a page written as code can sign someone up for the newsletter', `${joined.status} ${JSON.stringify(joinedBody)}`)
+  const badJoin = await fetch(`${base}/api/v1/subscribe`, { body: '{}', headers: { 'Content-Type': 'application/json' }, method: 'POST' })
+  check(badJoin.status === 400, 'a sign-up without an email is refused', String(badJoin.status))
+  await call('delete_page', { slug: 'unlinked-test' })
+  await call('publish_site')
+}
+
 // Last, because it replaces the private link every check above uses: the signed-in owner makes a new Claude link.
 const ownerLogin = await fetch(`${base}/admin/login`, { body: new URLSearchParams({ email: 'owner@admin.test', password: 'new-owner-password-123' }), method: 'POST', redirect: 'manual' })
 const ownerCookie = (ownerLogin.headers.get('set-cookie') ?? '').split(';')[0]

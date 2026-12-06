@@ -190,6 +190,27 @@ async function receiveForm(request: Request, env: Env, url: URL, site: SiteRow, 
   return back('sent')
 }
 
+/**
+ * A newsletter sign-up from a page written as code: POST /api/v1/subscribe with {"email", "name"}. Like a newsletter form,
+ * it adds only the person who sent it, and they still confirm by email. At most 60 an hour per site, against floods.
+ */
+async function subscribeFromPage(request: Request, env: Env, url: URL, site: SiteRow) {
+  const answer = (body: unknown, status = 200) => new Response(JSON.stringify(body), { headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }, status })
+  if (request.method !== 'POST') return answer({ error: { code: 'method', message: 'Send the email with POST.' } }, 405)
+  if (Number(request.headers.get('content-length') || 0) > 4000) return answer({ error: { code: 'large', message: 'Too much was sent.' } }, 413)
+  const body = (await request.json().catch((): null => null)) as { email?: unknown; name?: unknown; website?: unknown } | null
+  if (!body || typeof body.email !== 'string') return answer({ error: { code: 'email', message: 'Send {"email": "…"}.' } }, 400)
+  // Bots fill in a hidden "website" field. Tell them it worked and keep nothing.
+  if (body.website) return answer({ ok: true })
+  const since = new Date(Date.now() - 3_600_000).toISOString()
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS total FROM subscribers WHERE site_id = ? AND source = 'form' AND consented_at > ?").bind(site.id, since).first<{ total: number }>()
+  if ((recent?.total ?? 0) >= 60) return answer({ error: { code: 'busy', message: 'Too many sign-ups just now. Please try again later.' } }, 429)
+  const status = await addSubscriber(env, site, url.origin, { email: body.email, name: typeof body.name === 'string' ? body.name : '', source: 'form', detail: 'page code' })
+  if (status === null && !env.test) return answer({ error: { code: 'email', message: 'That email address does not look right.' } }, 400)
+  await countConversion(env, site, 'entry')
+  return answer({ ok: true, confirm: status === 'pending' })
+}
+
 async function handleMcp(request: Request, env: Env, url: URL, code: string) {
   if (request.method !== 'POST') {
     if ((request.headers.get('accept') ?? '').includes('text/html')) {
@@ -302,7 +323,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
       // The API never reads cookies and refuses secret keys from browsers, so this opens nothing a server couldn't do already.
       const fromCodePage = request.headers.get('origin') === 'null'
       if (fromCodePage && request.method === 'OPTIONS') return new Response(null, { headers: codePageCors, status: 204 })
-      const response = await handleApi(request, env, url, site, parts)
+      const response = parts[1] === 'v1' && parts[2] === 'subscribe' && parts.length === 3 ? await subscribeFromPage(request, env, url, site) : await handleApi(request, env, url, site, parts)
       if (fromCodePage) for (const [key, value] of Object.entries(codePageCors)) response.headers.set(key, value)
       return await draftStarter() ? notFound() : response
     }

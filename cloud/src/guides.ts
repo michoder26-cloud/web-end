@@ -125,7 +125,14 @@ A quick test: cover the logo. Could this page belong to a competitor? If yes, wh
 - Keep the real words, prices and facts in the HTML so search engines and editors can read them.
 
 ## 6. If the site lives on tktf.at
-Pages can read the site's own data at /api/v1 with fetch, no key needed for what any visitor may see: GET /api/v1/products returns products with id, title, description, category, image, price, compare_price and available, and each product has a working page at /product/ID. A table that lets visitors add records accepts POST /api/v1/data/TABLE with a JSON object of its fields, for bookings, sign-ups or messages.
+The owner runs the site from the back office: products, prices, orders, newsletter, messages. A page that types these into its own code can't be changed there, and its buttons do nothing for real customers. So link every working part to the site:
+- Products and prices: GET /api/v1/products with fetch (no key needed) returns products with id, title, description, category, image, price, compare_price and available. Show them from there, so a price changed in the back office changes on the page. Keep one product's words in the HTML too, for search engines, and let the script bring them up to date.
+- Buying: each product has a working page at /product/ID with its cart and checkout. Link Buy and Add to cart there, and the cart to /cart. Never write a cart or checkout of your own, and never a message such as "checkout is not connected yet".
+- A product the shop doesn't have yet: tell the owner to add it in the back office under Shop, then link to it. Don't make up a price.
+- Newsletter sign-up: POST /api/v1/subscribe with JSON {"email": "…", "name": "…"}. The person gets an email to confirm, and shows up in the owner's newsletter list.
+- Bookings, messages and other forms: a table that lets visitors add records accepts POST /api/v1/data/TABLE with a JSON object of its fields.
+- Every link must lead somewhere real. Footer links such as Contact, Returns, Privacy, Terms and the legal notice need pages of their own (write them with save_page_code from the owner's real details, and ask for what you don't know), or leave them out. Never point them all at the top of the page.
+save_page_code answers with toFix when a page still has links that go nowhere or parts that are not linked: fix those and save again.
 
 ## 7. Look at your work like a customer
 Open it on a phone. Would the owner's customer trust it? Can they find the price and the buy button in a second? Is there one thing they will remember? Then show the owner and listen to what they say.`,

@@ -8,7 +8,7 @@ import { rememberPage } from './page-history'
 import type { Block, Env, SiteRow } from './types'
 
 export type Finding = {
-  code: 'files' | 'alt' | 'links' | 'description' | 'general'
+  code: 'files' | 'alt' | 'links' | 'nowhere' | 'unlinked' | 'description' | 'general'
   level: 'high' | 'medium' | 'low'
   page?: string
   count?: number
@@ -39,6 +39,44 @@ async function deadLinks(env: Env, siteId: number, html: string, slugs: Set<stri
   return list.filter((path) => !redirected.has(path))
 }
 
+const linkText = (inner: string) => decodeEntities(inner.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()
+
+/**
+ * Links that look like they go somewhere but don't: "#", empty, "javascript:", a "#name" with nothing of that name on
+ * the page, or many different links (Contact, Privacy, Returns…) that all jump to the same spot. Links the page's own
+ * code handles (they carry data-… or onclick) are left alone. Returns the words of each link.
+ */
+export function nowhereLinks(html: string, hasCode = false) {
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/gi)].map((match) => decodeEntities(match[1])))
+  const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)].map((match) => {
+    const attrs = match[1]
+    const href = /\shref="([^"]*)"/i.exec(attrs)?.[1]
+    return { href: href === undefined ? undefined : decodeEntities(href).trim(), text: linkText(match[2]), handled: /\s(data-[\w-]+|onclick)=/i.test(attrs) || /\srole="button"/i.test(attrs) }
+  }).filter((link) => link.href !== undefined && !link.handled && link.text)
+  const out = new Set<string>()
+  const homeish = /^(home|start|top|back to top|menu|หน้าแรก|หน้าหลัก|startseite)$/i
+  const byTarget = new Map<string, Set<string>>()
+  for (const link of links) {
+    const href = link.href!
+    if (href === '' || href === '#' || /^javascript:/i.test(href)) { out.add(link.text); continue }
+    if (!href.startsWith('#')) continue
+    const name = href.slice(1)
+    // A page with its own code may show its parts by the address's #name, with nothing of that name in the page.
+    if (!hasCode && !ids.has(name) && !ids.has(decodeURIComponent(name))) { out.add(link.text); continue }
+    if (!byTarget.has(href)) byTarget.set(href, new Set())
+    byTarget.get(href)!.add(link.text)
+  }
+  // One spot reached from many differently named links: only one of them, at most, really means that spot.
+  for (const texts of byTarget.values()) {
+    if (texts.size < 3) continue
+    for (const text of texts) if (!homeish.test(text)) out.add(text)
+  }
+  return [...out].map((text) => text.slice(0, 40))
+}
+
+/** Words that show a hand-written page's buttons or forms are not linked to the back office yet. */
+export const unlinkedSay = /not (connected|linked|set up) yet|nothing was sent|coming soon[^<]{0,40}checkout|ยังไม่ได้เชื่อม|ยังไม่เชื่อม|noch nicht (verbunden|eingerichtet)/i
+
 /** Everything the doctor finds, most important first, with a score out of 100. */
 export async function examineSite(env: Env, site: SiteRow, general: string[]) {
   const { results: pages } = await env.DB.prepare('SELECT slug, title, description, published, blocks FROM pages WHERE site_id = ?').bind(site.id).all<PageRow>()
@@ -54,6 +92,10 @@ export async function examineSite(env: Env, site: SiteRow, general: string[]) {
     if (bare.length) findings.push({ code: 'alt', level: 'medium', page: page.slug, count: bare.length, fix: true })
     const dead = await deadLinks(env, site.id, copy.html, slugs)
     if (dead.length) findings.push({ code: 'links', level: 'high', page: page.slug, count: dead.length, sample: dead.slice(0, 5), fix: true })
+    const code = (copy.scripts ?? []).map((one) => String(one.text ?? '')).join(' ')
+    const nowhere = nowhereLinks(copy.html, Boolean(copy.scripts?.length || copy.app))
+    if (nowhere.length) findings.push({ code: 'nowhere', level: 'high', page: page.slug, count: nowhere.length, sample: nowhere.slice(0, 6) })
+    if (unlinkedSay.test(code) || unlinkedSay.test(copy.html)) findings.push({ code: 'unlinked', level: 'high', page: page.slug })
     if (!page.description.trim() || page.description.trim() === page.title.trim()) findings.push({ code: 'description', level: 'low', page: page.slug, fix: true })
   }
   // A page the doctor already lists for its description is not listed twice.

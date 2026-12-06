@@ -1,4 +1,4 @@
 {
-  "version": "0.70.2",
-  "notes": "Shopify in one press: the editor's Shopify button sends the whole site, the front page becomes the store's front page, and the site's own menu and footer replace the theme's."
+  "version": "0.70.3",
+  "notes": "Parts moved in the editor stay on screen on every screen size; the site doctor shows links that go nowhere and buttons not linked to the back office; pages written by AI link their shop, prices and newsletter sign-up to the back office."
 }
