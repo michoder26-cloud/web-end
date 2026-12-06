@@ -1,4 +1,4 @@
 {
-  "version": "0.70.0",
-  "notes": "Claude's MCP becomes a teacher and a library: it builds websites itself in its own code, learns from design guides and six design books, and can send React or Next.js projects, which the owner's browser turns into pages. Block-template tools are no longer offered."
+  "version": "0.70.1",
+  "notes": "Shopify: the editor's Shopify button can send every page of the site at once, and pages hidden here go to the store hidden too."
 }

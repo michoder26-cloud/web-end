@@ -180,17 +180,20 @@ export async function shopifyCode(env: Env, working: SiteRow, origin: string, sl
   return { code: framed(html, title, 'main'), handle: slug === 'home' ? named || 'start' : slug.toLowerCase(), parts, title: page.title || slug }
 }
 
-/** Every published page as Shopify code, the front page first, for sending the whole site at once. */
+/** Every page as Shopify code, the front page first, for sending the whole site at once. A page hidden here comes
+ * with hidden: true, so it can stay hidden in the shop too. New pages start hidden, and leaving them out sent only
+ * the front page. */
 export async function shopifyPages(env: Env, working: SiteRow, origin: string) {
   const { results } = await env.DB.prepare('SELECT slug, published FROM pages WHERE site_id = ?').bind(working.id).all<{ slug: string; published: number }>()
   const slugs = results.map((one) => one.slug)
-  const chosen = results.filter((one) => one.published).map((one) => one.slug).sort((a, b) => Number(b === 'home') - Number(a === 'home') || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 30)
+  const hidden = new Set(results.filter((one) => !one.published).map((one) => one.slug))
+  const chosen = [...slugs].sort((a, b) => Number(b === 'home') - Number(a === 'home') || Number(hidden.has(a)) - Number(hidden.has(b)) || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 30)
   if (!chosen.length) return { error: 'empty' as const }
   const pages = []
   // One after another, so a Worker's little memory holds one page at a time while it is made.
   for (const slug of chosen) {
     const made = await shopifyCode(env, working, origin, slug, slugs)
-    if (!('error' in made)) pages.push({ slug, ...made })
+    if (!('error' in made)) pages.push({ slug, ...made, hidden: hidden.has(slug) })
   }
   return pages.length ? { pages } : { error: 'empty' as const }
 }

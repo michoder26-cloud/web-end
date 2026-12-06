@@ -328,6 +328,10 @@ for (const area of ['', '/pages', '/page/home', '/items', '/media', '/customers'
   const response = await fetch(`${owner}${area}`)
   check(response.status === 200 && response.headers.get('x-robots-tag') === 'noindex', `the back office opens: ${area || 'overview'}`)
 }
+// Sending the whole site to Shopify takes every page; a hidden page comes marked hidden, so it stays hidden there.
+const shopifyAll = await (await fetch(`${owner}/shopify?all=1`)).json().catch(() => ({}))
+const shopifyDraft = shopifyAll.pages?.find((one) => one.slug === 'draft')
+check(shopifyAll.pages?.[0]?.slug === 'home' && shopifyAll.pages[0].hidden === false && shopifyDraft?.hidden === true && shopifyDraft.code.includes('<iframe') && shopifyAll.pages.length > 2, 'Shopify gets every page, hidden ones marked hidden', JSON.stringify(shopifyAll.pages?.map((one) => [one.slug, one.hidden])))
 const ownerDashboard = await (await fetch(`${owner}/dashboard`)).text()
 check(ownerDashboard.includes('cms-mode-tabs') && ownerDashboard.includes('Preview') && ownerDashboard.includes('Dashboard') && ownerDashboard.includes('Edit site') && ownerDashboard.includes('cms-command-card') && ownerDashboard.includes('/automations'), 'the owner dashboard groups preview, editing and operational controls')
 // Until there is an email sign-in, the private link is the only key, so the back office offers one without pasting anything.

@@ -1546,7 +1546,9 @@
     if (!popup) { shopifySaid.textContent = say.shopifyPopup; return }
     let ready = false
     let answer = null
-    const give = () => { if (ready && answer && !popup.closed) popup.postMessage({ type: 'tktf-shopify-page', code: answer.code, title: answer.title, handle: answer.handle }, tktf) }
+    // With the page: every page of the site, so the window can send them all at once.
+    let pages = []
+    const give = () => { if (ready && answer && !popup.closed) popup.postMessage({ type: 'tktf-shopify-page', code: answer.code, title: answer.title, handle: answer.handle, pages }, tktf) }
     if (shopifyListen) removeEventListener('message', shopifyListen)
     shopifyListen = (event) => {
       if (event.origin !== tktf || event.source !== popup) return
@@ -1556,6 +1558,8 @@
     addEventListener('message', shopifyListen)
     answer = await shopifyAnswer()
     if (!answer) { popup.close(); return }
+    const all = await shopifyAnswer(true).catch(() => null)
+    pages = all ? all.pages.map((each) => ({ title: each.title, handle: each.handle, code: each.code, hidden: each.hidden === true })) : []
     shopifySaid.textContent = say.shopifyOpened
     give()
   }
@@ -2543,7 +2547,7 @@
             if (!all) return reply(one(answer))
             const here = answer.pages.find((page) => page.slug === data.slug)
             // This page is in the list once it is published; if not, it is asked for on its own.
-            return (here ? Promise.resolve(here) : shopifyAnswer()).then((page) => reply(page ? { pages: answer.pages.map((each) => ({ slug: each.slug, ...one(each) })), ...one(page) } : { error: shopifySaid.textContent || say.failed }))
+            return (here ? Promise.resolve(here) : shopifyAnswer()).then((page) => reply(page ? { pages: answer.pages.map((each) => ({ slug: each.slug, hidden: each.hidden === true, ...one(each) })), ...one(page) } : { error: shopifySaid.textContent || say.failed }))
           })
           .catch(() => reply({ error: say.failed }))
         return
