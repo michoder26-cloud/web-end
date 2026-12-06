@@ -1,4 +1,4 @@
 {
-  "version": "0.71.1",
-  "notes": "Shop link fix: a picture link that wraps a whole product card (with its own Add to cart button inside) now opens the product as the page meant, instead of the cart."
+  "version": "0.71.2",
+  "notes": "Shop link on Shopify pages: the tktf.at part that has the shop link also links the other tktf.at parts of the same page, so parts sent before the shop link existed (or put in by hand) show the real price and buy for real too. The store's own theme is not touched."
 }

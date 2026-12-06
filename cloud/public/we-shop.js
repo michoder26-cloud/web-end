@@ -14,6 +14,7 @@
   if (window.__weShop) return
   window.__weShop = true
   var d = document
+  var me = (d.currentScript && d.currentScript.src) || ''
   var config = {}
   try { config = JSON.parse((d.getElementById('we-shop-config') || {}).textContent || '{}') || {} } catch (e) { config = {} }
 
@@ -356,10 +357,42 @@
     signup(form)
   }, true)
 
+  // In a Shopify store one page can hold several parts from tktf.at, each in its own frame, and some may have been
+  // put in before the shop link existed (or by hand). The part that has it brings it to the others, so the whole
+  // page is linked. Only frames whose page came from a tktf.at site are touched, never the store's own theme.
+  var fromUs = function (doc) {
+    var base = doc.querySelector('base[href]')
+    if (!base) return false
+    try {
+      var at = new URL(base.getAttribute('href'), top.location.href)
+      return (me && at.origin === new URL(me).origin) || /(^|\.)tktf\.at$/i.test(at.hostname)
+    } catch (e) { return false }
+  }
+  var spread = function () {
+    if (!inShop || !me) return
+    var frames
+    try { frames = top.document.querySelectorAll('iframe') } catch (e) { return }
+    frames.forEach(function (frame) {
+      var w, doc
+      try { w = frame.contentWindow; doc = frame.contentDocument } catch (e) { return }
+      if (!w || !doc || w === window || w.__weShop || !doc.body || !fromUs(doc)) return
+      if (doc.querySelector('script[src*="/we-shop.js"]')) return
+      var s = doc.createElement('script')
+      s.src = me
+      doc.body.appendChild(s)
+    })
+  }
+  var spreadSoon = function () {
+    spread()
+    ;[1000, 3000, 8000].forEach(function (ms) { setTimeout(spread, ms) })
+    try { top.document.querySelectorAll('iframe').forEach(function (frame) { frame.addEventListener('load', function () { setTimeout(spread, 50) }) }) } catch (e) { /* other origin */ }
+  }
+
   // The page may draw more as it runs: look again, and keep prices it works out itself (totals, packs) right.
   var again = null
   var start = function () {
     connect()
+    spreadSoon()
     new MutationObserver(function (changes) {
       changes.forEach(function (one) {
         if (one.type === 'characterData') change(one.target)
