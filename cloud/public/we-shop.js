@@ -4,7 +4,8 @@
  * - prices show the shop's price now (also "2 for …" and totals the page works out itself),
  * - the cart and checkout buttons open the real cart and checkout,
  * - a sign-up form with an email field saves the email for real,
- * - a sold-out product cannot be put in the cart.
+ * - a sold-out product cannot be put in the cart,
+ * - a row of product cards with "coming soon" stand-ins (or marked data-shop-list) shows all the shop's products.
  * It finds these by their words and matches each button to a product by the words around it. The page can also say
  * it outright: data-shop-buy, data-shop-price ("handle" or "handle:variant id", or a product id here), data-shop-cart,
  * data-shop-checkout, data-shop-count, data-shop-signup, data-shop-qty, and data-shop-off on anything to leave alone.
@@ -71,14 +72,18 @@
         var list = []
         ;(data.products || []).forEach(function (p) {
           ;(p.variants || []).forEach(function (v) {
-            list.push({ kind: 'shopify', title: p.title, handle: p.handle, choice: /^default title$/i.test(v.title) ? '' : v.title, id: v.id, price: Number(v.price), available: v.available !== false })
+            list.push({ kind: 'shopify', title: p.title, handle: p.handle, choice: /^default title$/i.test(v.title) ? '' : v.title, id: v.id, price: Number(v.price), available: v.available !== false,
+              images: (p.images || []).map(function (i) { return i.src }), about: p.body_html || '', tags: [p.product_type].concat(p.tags || []).join(' ') })
           })
         })
         return list
       })
     } else if (own) {
       catalog = fetch('/api/v1/products', { credentials: 'omit' }).then(function (r) { return r.json() }).then(function (data) {
-        return (data.products || []).map(function (p) { return { kind: 'own', title: p.title, choice: '', id: p.id, price: (p.price_cents || 0) / 100, available: p.available !== false } })
+        return (data.products || []).map(function (p) {
+          return { kind: 'own', title: p.title, choice: '', id: p.id, price: p.price_cents != null ? p.price_cents / 100 : Number(p.price) || 0, available: p.available !== false,
+            images: p.image ? [p.image] : [], about: p.description || '', tags: p.category || '' }
+        })
       })
     } else catalog = Promise.resolve([])
     catalog = catalog.catch(function () { return [] }).then(function (list) { ready = true; return list })
@@ -87,9 +92,23 @@
 
   // Which product a button means: the page may say it; else the one whose name shares the most words with the
   // text around the button and the page's main heading. A choice's own words (such as "50 ml 345 Cream") count double.
+  // Words of an element with a space between its parts ("Cream" and "50 ml" in two tags are not "Cream50 ml").
+  var wordsOf = function (el) {
+    var out = [], walk = d.createTreeWalker(el, NodeFilter.SHOW_TEXT), node
+    while ((node = walk.nextNode())) if (!node.parentElement || !/^(SCRIPT|STYLE)$/.test(node.parentElement.tagName)) out.push(node.nodeValue)
+    return squash(out.join(' '))
+  }
+  // The part of the page around a button that speaks of its product: it grows until it has enough words, but never
+  // into a part that holds another product's buy button (a row of cards).
+  var buyers = '[' + role + '=buy], [data-shop-buy]'
   var aroundOf = function (el) {
     var at = el, steps = 0
-    while (at.parentElement && at.parentElement !== d.body && steps < 7 && squash(at.textContent).length < 90) { at = at.parentElement; steps++ }
+    while (at.parentElement && at.parentElement !== d.body && steps < 7 && wordsOf(at).length < 90) {
+      var up = at.parentElement
+      var others = [].filter.call(up.querySelectorAll(buyers), function (b) { return b !== el && !el.contains(b) && !b.contains(el) })
+      if (others.length && (el.matches(buyers) || others.length > 1)) break
+      at = up; steps++
+    }
     return at
   }
   var heading = function () { var h = d.querySelector('h1'); return (h ? h.textContent : '') + ' ' + d.title }
@@ -105,7 +124,7 @@
     }
     if (list.length === 1) return list[0]
     var near = {}
-    tokens(aroundOf(el).textContent).forEach(function (t) { near[t] = 2 })
+    tokens(wordsOf(aroundOf(el))).forEach(function (t) { near[t] = 2 })
     tokens(heading()).forEach(function (t) { near[t] = near[t] || 1 })
     var best = null, bestScore = 0
     list.forEach(function (one) {
@@ -192,12 +211,157 @@
     return found
   }
 
+  // ---- Shelves --------------------------------------------------------------------------------------------------
+  // A row of product cards is often drawn with only the products there were when the page was written, and with
+  // "coming soon" stand-ins for the rest. Such a row (or one marked data-shop-list, optionally with a word its
+  // products' type, tags or name must have) is filled with the shop's real products: each card is a copy of a real
+  // card on the row, with the product's own name, picture, price, link and buy button.
+  var soonWords = /coming soon|price to follow|available soon|soon available|bald (erhältlich|verfügbar|da)|demnächst|in kürze|preis folgt|เร็ว ?ๆ ?นี้|เร็วๆนี้|เตรียมพบ/i
+  var hasMoney = function (text) { money.lastIndex = 0; var yes = money.test(text); money.lastIndex = 0; return yes }
+  var cardLike = function (el) {
+    if (!el.querySelector || !el.querySelector('img')) return false
+    var text = squash(el.textContent)
+    if (!text || text.length > 260) return false
+    return !!el.querySelector('[' + role + '=buy], [data-shop-buy]') || hasMoney(text) || soonWords.test(text)
+  }
+  var plain = function (el) { return el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE' && el.tagName !== 'TEMPLATE' }
+  var cardsOf = function (row) { return [].filter.call(row.children, function (k) { return plain(k) && cardLike(k) }) }
+  var shelves = function () {
+    var found = []
+    d.querySelectorAll('[data-shop-list]').forEach(function (row) { if (!row.closest('[data-shop-off]')) found.push(row) })
+    d.querySelectorAll('body *').forEach(function (row) {
+      if (found.indexOf(row) >= 0 || row.hasAttribute('data-shop-filled') || row.closest('[data-shop-off]')) return
+      var cards = cardsOf(row)
+      if (cards.length < 2 || !cards.some(function (c) { return soonWords.test(c.textContent) })) return
+      found.push(row)
+    })
+    return found.filter(function (row) { return !row.hasAttribute('data-shop-filled') })
+  }
+  // One entry per product: its first choice that can be bought, else its first.
+  var byProduct = function (list) {
+    var out = [], at = {}
+    list.forEach(function (one) {
+      var key = one.kind + (one.handle || one.id)
+      if (!(key in at)) { at[key] = out.length; out.push(one) } else if (!out[at[key]].available && one.available) out[at[key]] = one
+    })
+    return out
+  }
+  var linkOf = function (one) {
+    if (one.kind === 'own') return '/product/' + one.id
+    return (inShop ? top.location.origin : shop) + '/products/' + one.handle
+  }
+  var firstWords = function (html) {
+    var box = d.createElement('div')
+    box.innerHTML = String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    var text = squash(box.textContent)
+    var end = text.match(/^.*?[.!?](?=\s|$)/)
+    var cut = end ? end[0] : text
+    return cut.length > 90 ? cut.slice(0, 87).replace(/\s+\S*$/, '') + '…' : cut
+  }
+  var leaves = function (card) {
+    return [].filter.call(card.querySelectorAll('*'), function (el) { return plain(el) && el.tagName !== 'IMG' && !el.children.length && !!squash(el.textContent) })
+  }
+  var nameIn = function (card, product) {
+    var all = leaves(card).filter(function (el) { return !el.closest('button, [role=button]') && !hasMoney(el.textContent) && !soonWords.test(el.textContent) })
+    if (product) {
+      var want = {}
+      tokens(product.title).forEach(function (t) { want[t] = 1 })
+      // The product's name: most of its words are the product's, and it has at least two of them.
+      var best = null, most = 0
+      all.forEach(function (el) {
+        var mine = tokens(el.textContent)
+        var n = mine.filter(function (t) { return want[t] }).length
+        var score = n >= 2 ? n / mine.length + n / 100 : 0
+        if (score > most) { most = score; best = el }
+      })
+      if (best) return best
+    }
+    return card.querySelector('h2, h3, h4, h5, h6, [class*=name i], [class*=title i]') || all.filter(function (el) { return squash(el.textContent).length >= 4 })[0] || null
+  }
+  var fill = function (row, list) {
+    var cards = cardsOf(row)
+    if (!cards.length) return
+    var real = cards.filter(function (c) { return !soonWords.test(c.textContent) })
+    if (!real.length) {
+      // Only "coming soon" cards: there is no real card to copy, so the ones for products now for sale go.
+      var forSaleNow = byProduct(list).filter(function (one) { return one.available })
+      cards.forEach(function (c) { var n = nameIn(c, null); var said = n ? tokens(n.textContent) : []; if (said.length && forSaleNow.some(function (one) { var have = tokens(one.title); return said.filter(function (t) { return !stop[t] && have.indexOf(t) < 0 }).length === 0 })) c.remove() })
+      row.setAttribute('data-shop-filled', '0')
+      return
+    }
+    var model = real.filter(function (c) { return c.querySelector('[' + role + '=buy], [data-shop-buy]') })[0] || real[0] || cards[0]
+    var modelBuy = model.querySelector('[' + role + '=buy], [data-shop-buy]')
+    var modelProduct = modelBuy ? pick(list, modelBuy, modelBuy.getAttribute('data-shop-buy')) : null
+    var nameEl = nameIn(model, modelProduct)
+    var want = tokens(row.getAttribute('data-shop-list') || '')
+    var items = byProduct(list).filter(function (one) {
+      if (!want.length) return true
+      var have = tokens(one.title + ' ' + (one.tags || ''))
+      return want.every(function (t) { return have.indexOf(t) >= 0 })
+    })
+    var forSale = items.filter(function (one) { return one.available })
+    items = forSale.length ? forSale : items
+    if (!items.length) return
+    var path = function (el) { var at = [], n = el; while (n && n !== model) { at.unshift([].indexOf.call(n.parentElement.children, n)); n = n.parentElement } return at }
+    var follow = function (copy, at) { var n = copy; at.forEach(function (i) { n = n && n.children[i] }); return n }
+    var namePath = nameEl ? path(nameEl) : null
+    var pristine = model.cloneNode(true)
+    var build = function (one) {
+      var card = pristine.cloneNode(true)
+      card.removeAttribute('id')
+      card.querySelectorAll('[id]').forEach(function (el) { el.removeAttribute('id') })
+      var name = namePath && follow(card, namePath)
+      if (name) name.textContent = one.title
+      leaves(card).forEach(function (el) {
+        var text = squash(el.textContent)
+        if (el === name) return
+        if (soonWords.test(text)) { el.remove(); return }
+        if (hasMoney(text)) {
+          el.textContent = el.textContent.replace(money, function (all, sign, amount, amount2) { var made = write(one.price, amount || amount2); return amount ? all.replace(amount, made) : all.replace(amount2, made) })
+          if (el.firstChild) wrote.set(el.firstChild, el.firstChild.nodeValue)
+          return
+        }
+        if (/meta|sub|desc|info|note|detail|caption|size/i.test(typeof el.className === 'string' ? el.className : '') && !el.closest(clickable)) {
+          var about = firstWords(one.about)
+          // Imported descriptions often start with the name again or a list of specifications: then say nothing.
+          if (!about || /:/.test(about) || tokens(about).join(' ').indexOf(tokens(one.title).join(' ')) === 0) el.remove()
+          else el.textContent = about
+        }
+      })
+      card.querySelectorAll('img').forEach(function (img, i) {
+        if (!one.images.length) return
+        if (i < one.images.length) { img.src = one.images[i]; img.removeAttribute('srcset'); img.removeAttribute('sizes'); img.alt = i ? '' : one.title }
+        else if (i > 0) img.remove()
+      })
+      if (one.images.length) card.querySelectorAll('source').forEach(function (s) { s.remove() })
+      var links = [].slice.call(card.querySelectorAll('a[href]'))
+      if (card.tagName === 'A') links.push(card)
+      links.forEach(function (a) { a.setAttribute('href', linkOf(one)); if (inShop) a.target = '_top' })
+      var button = card.querySelector('[' + role + '=buy], [data-shop-buy]')
+      if (button) { button.setAttribute('data-shop-buy', one.kind === 'own' ? String(one.id) : one.handle + ':' + one.id); button.setAttribute(role, 'buy') }
+      return card
+    }
+    // The model card becomes the first product, so whatever the page does to it (such as showing it on scroll)
+    // still happens; the copies follow its classes.
+    var first = build(items[0])
+    model.innerHTML = first.innerHTML
+    if (model.tagName === 'A') { model.setAttribute('href', first.getAttribute('href')); if (inShop) model.target = '_top' }
+    var made = items.slice(1).map(build)
+    try { new MutationObserver(function () { made.forEach(function (card) { card.className = model.className }) }).observe(model, { attributes: true, attributeFilter: ['class'] }) } catch (e) { /* old browser */ }
+    cards.forEach(function (c) { if (c !== model) c.remove() })
+    var after = model.nextSibling
+    made.forEach(function (card) { row.insertBefore(card, after) })
+    row.setAttribute('data-shop-filled', String(made.length + 1))
+  }
+
   // ---- Putting it together -------------------------------------------------------------------------------------
   var matched = new Map() // button -> product
   var connect = function () {
     scan()
     return loadCatalog().then(function (list) {
       if (!list.length) return
+      shelves().forEach(function (row) { try { fill(row, list) } catch (e) { /* leave the row as the page drew it */ } })
+      scan()
       var seen = {}
       d.querySelectorAll('[' + role + '=buy], [data-shop-price]').forEach(function (el) {
         var product = pick(list, el, el.getAttribute('data-shop-buy') || el.getAttribute('data-shop-price'))
