@@ -32,6 +32,7 @@ import m0029 from '../migrations/0029_starter_privacy.sql'
 import m0030 from '../migrations/0030_publish_interlock.sql'
 import m0031 from '../migrations/0031_starter_guard.sql'
 import m0032 from '../migrations/0032_react_pages.sql'
+import m0034 from '../migrations/0034_code_projects.sql'
 
 export const migrations: [string, string][] = [
   ['0001_init.sql', m0001],
@@ -66,4 +67,5 @@ export const migrations: [string, string][] = [
   ['0030_publish_interlock.sql', m0030],
   ['0031_starter_guard.sql', m0031],
   ['0032_react_pages.sql', m0032],
+  ['0034_code_projects.sql', m0034],
 ]

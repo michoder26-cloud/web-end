@@ -1,4 +1,4 @@
 {
-  "version": "0.69.0",
-  "notes": "Claude can write a whole page in its own HTML, CSS and JavaScript (save_page_code), with any design, and the owner can still change it in the drag editor."
+  "version": "0.70.0",
+  "notes": "Claude's MCP becomes a teacher and a library: it builds websites itself in its own code, learns from design guides and six design books, and can send React or Next.js projects, which the owner's browser turns into pages. Block-template tools are no longer offered."
 }

@@ -6,6 +6,8 @@ export type Env = {
   DB: D1Database
   defer?: (work: Promise<unknown>) => void
   GOOGLE_API_BASE?: string
+  // Tests only: '1' offers the MCP tools that real sites no longer get (see removedTools in mcp.ts).
+  MCP_ALL_TOOLS?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   // Set by worker.ts when the Next.js app is part of this Worker: draws a loaded public page with React.

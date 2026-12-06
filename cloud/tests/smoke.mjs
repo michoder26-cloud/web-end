@@ -89,11 +89,11 @@ check((await rpc('/mcp/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd')).status === 404, 'M
 check((await fetch(`${base}/owner/aaaaaaaa-bbbbbbbb-cccccccc-dddddddd`)).status === 404, 'the back office with a wrong link is refused')
 
 const { tools } = await client.listTools()
-check(tools.length === 70 && tools.some((tool) => tool.name === 'save_page_code') && tools.some((tool) => tool.name === 'get_nextjs_report') && tools.some((tool) => tool.name === 'import_page') && tools.some((tool) => tool.name === 'edit_copied_page') && tools.some((tool) => tool.name === 'copy_page_files') && tools.some((tool) => tool.name === 'get_move_report') && tools.some((tool) => tool.name === 'get_wordpress_report') && tools.some((tool) => tool.name === 'duplicate_page') && tools.some((tool) => tool.name === 'restore_page_revision') && tools.some((tool) => tool.name === 'save_app_plan') && tools.some((tool) => tool.name === 'check_app_plan'), 'lists the tools', tools.map((tool) => tool.name).join(','))
+check(tools.length === 74 && tools.some((tool) => tool.name === 'send_code_project') && tools.some((tool) => tool.name === 'list_books') && tools.some((tool) => tool.name === 'search_library') && tools.some((tool) => tool.name === 'save_page_code') && tools.some((tool) => tool.name === 'get_nextjs_report') && tools.some((tool) => tool.name === 'import_page') && tools.some((tool) => tool.name === 'edit_copied_page') && tools.some((tool) => tool.name === 'copy_page_files') && tools.some((tool) => tool.name === 'get_move_report') && tools.some((tool) => tool.name === 'get_wordpress_report') && tools.some((tool) => tool.name === 'duplicate_page') && tools.some((tool) => tool.name === 'restore_page_revision') && tools.some((tool) => tool.name === 'save_app_plan') && tools.some((tool) => tool.name === 'check_app_plan'), 'lists the tools', tools.map((tool) => tool.name).join(','))
 check(stepDone(await (await fetch(`${base}/owner/${code}/dashboard`)).text(), 'claude') === '1', 'connecting Claude ticks its step')
-check(client.getInstructions()?.includes('apply_starter') && tools.find((tool) => tool.name === 'apply_starter')?.description.includes('replacePages'), 'Claude knows about starters and when it may replace pages')
-check(client.getInstructions()?.includes('web team'), 'gives Claude its working method')
-check(client.getInstructions()?.includes('2 to 4 short choices') && client.getInstructions()?.includes('Only offer choices these tools can really deliver'), 'tells Claude to ask with choices and only offer what works')
+check(client.getInstructions()?.includes('teacher, not a toolbox') && !client.getInstructions()?.includes('apply_starter'), 'the MCP presents itself as a teacher and no longer points Claude at starters')
+check(client.getInstructions()?.includes('You build the website yourself'), 'tells Claude it builds the site itself')
+check(client.getInstructions()?.includes('who their customers are') && client.getInstructions()?.includes('Never fake a feature'), 'tells Claude to learn about the customers first and to stay honest')
 
 // Building
 const page = {
@@ -1033,6 +1033,7 @@ check((await cors('https://www.mywix.test')).get('access-control-allow-origin') 
 check((await cors('https://a.editorx.test')).get('access-control-allow-origin') === 'https://a.editorx.test', 'a wildcard covers subdomains')
 check((await cors('https://evileditorx.test')).get('access-control-allow-origin') === null && (await cors('https://www.evil.test')).get('access-control-allow-origin') === null && (await cors('https://a.editorx.test:8443')).get('access-control-allow-origin') === null, 'other sites and alternate ports stay blocked')
 check((await cors('https://www.mywix.test')).get('access-control-allow-credentials') === null, 'browser calls never carry cookies')
+check((await cors('null')).get('access-control-allow-origin') === 'null' && (await cors('null', 'OPTIONS')).get('access-control-allow-methods')?.includes('POST') && (await cors('null')).get('access-control-allow-credentials') === null, 'pages written as code can call the site API from their sandbox, without cookies')
 check((await apiJson('/auth/me', { headers: { Cookie: aliceCookie } })).status === 401, 'the API ignores cookies, so other sites cannot act for a visitor')
 
 // Shop through the API
@@ -1379,10 +1380,40 @@ if (hasWebhookTest) {
 // Guides and system status
 {
   const patterns = (await call('get_guide', { topic: 'patterns' })).text
-  check(patterns.includes('Kinds of site') && patterns.includes('Waitlist page') && patterns.includes('never fake them') && client.getInstructions()?.includes('read the patterns guide'), 'Claude has a patterns guide for each kind of site and is told to read it before building or moving one')
+  check(patterns.includes('Kinds of site') && patterns.includes('Waitlist page') && patterns.includes('never fake them') && client.getInstructions()?.includes('patterns (how good sites'), 'Claude has a patterns guide for each kind of site and is pointed to it')
 }
-check((await call('get_guide', { topic: 'connect_wix' })).text.includes('wix-secrets-backend') && (await call('get_guide', { topic: 'design' })).text.includes('Real photos'), 'Claude can read the build guides')
+check((await call('get_guide', { topic: 'connect_wix' })).text.includes('wix-secrets-backend') && (await call('get_guide', { topic: 'design' })).text.includes('four families') && client.getInstructions()?.includes('not as rules'), 'Claude can read the build guides, and the design guide teaches from real brands instead of giving rules')
 check((await client.listPrompts()).prompts.some((item) => item.name === 'connect_my_wix_site'), 'there is a ready prompt for connecting Wix')
+check(client.getInstructions()?.includes('Putting your own website on tktf.at') && client.getInstructions()?.includes('save_page_code'), 'Claude is told how to put its own website on tktf.at')
+// React and Next.js projects sent through the MCP wait for the owner's browser to build them
+{
+  const app = 'export default function App() { return <h1>Hello from React</h1> }'
+  const sent = await call('send_code_project', { name: 'Test app', files: { 'package.json': JSON.stringify({ dependencies: { react: '^19.0.0', 'react-dom': '^19.0.0' } }), 'index.html': '<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>', 'src/App.tsx': app, '.env': 'SECRET=1', 'node_modules/x/index.js': 'x' }, photos: { 'public/dot.png': 'iVBORw0KGgo=' } })
+  check(sent.data.sent && sent.data.files === 3 && sent.data.photos === 1 && sent.data.leftOut.includes('.env') && sent.data.leftOut.includes('node_modules/x/index.js') && sent.data.link.includes('/files?project='), 'an AI can send a React project and gets a link for the owner, without secrets or node_modules')
+  const token = new URL(sent.data.link).searchParams.get('project')
+  const page = await (await fetch(`${owner}/files?project=${token}`)).text()
+  const held = await fetch(`${owner}/files/project/${token}`)
+  const project = await held.json()
+  check(page.includes(`data-project="${token}"`) && held.headers.get('cache-control')?.includes('no-store') && project.files['src/App.tsx'] === app && !project.files['.env'] && project.photos['public/dot.png'] === 'iVBORw0KGgo=', 'the owner link opens the drop page, which fetches the project to build it in the browser')
+  check((await fetch(`${owner}/files/project/${'0'.repeat(64)}`)).status === 404 && (await fetch(`${base}/owner/wrong-code/files/project/${token}`)).status !== 200 && !(await (await fetch(`${owner}/files?project=<x>`)).text()).includes('data-project'), 'a wrong project or a wrong owner link gets nothing')
+  check((await call('send_code_project', { name: 'x', files: { 'index.html': '<p>hi</p>' } })).isError && (await call('send_code_project', { name: 'x', files: { 'package.json': '{"dependencies":{"vue":"3"}}' } })).isError && (await call('send_code_project', { name: 'x', files: { '../evil.js': 'x', 'package.json': '{}' } })).isError, 'a project without package.json, without react, or with a path outside is refused')
+  for (let i = 0; i < 3; i++) await call('send_code_project', { name: `again ${i}`, files: { 'package.json': '{"dependencies":{"react":"19"}}' } })
+  check((await fetch(`${owner}/files/project/${token}`)).status === 404, 'only the newest few projects wait; older links stop working')
+}
+// The library: books by other designers, lent as they are
+{
+  const shelf = await call('list_books', {})
+  check(shelf.data.books.length >= 6 && shelf.data.books.some((book) => book.id === 'ui-ux-pro-max' && book.licence === 'MIT') && shelf.text.includes('not as orders') && client.getInstructions()?.includes('list_books'), 'Claude can see the library, with authors and licences, and is told the books are opinions')
+  const opened = await call('read_book', { book: 'ui-ux-pro-max' })
+  check(opened.data.chapter === 'SKILL.md' && opened.data.parts >= 2 && opened.data.next && opened.data.text.includes('UI/UX Pro Max'), 'a long book opens at its main text and comes in parts')
+  const last = await call('read_book', { book: 'ui-ux-pro-max', part: opened.data.parts })
+  check(!last.isError && !last.data.next && (await call('read_book', { book: 'ui-ux-pro-max', part: opened.data.parts + 1 })).isError, 'the last part says there is no more, and asking past it is refused')
+  const licence = await call('read_book', { book: 'frontend-design', chapter: 'LICENSE' })
+  check(licence.data.text.includes('Apache License') && (await call('read_book', { book: 'brand', chapter: 'nope.md' })).isError, 'each book carries its licence, and a missing chapter is refused')
+  const found = await call('search_library', { query: 'spa wellness' })
+  check(found.data.found > 0 && found.data.hits.some((hit) => hit.chapter.endsWith('.csv') && hit.header), 'search_library finds rows in the data tables with their header')
+  check((await call('search_library', { query: 'zzqx nothing here' })).data.found === 0, 'a search with no match says so')
+}
 const status = await call('get_status', {})
 check(status.data.database.tables >= 3 && status.data.connections.apiKeys === 3 && !status.text.includes(fullKey), 'one status view covers the system without showing secrets')
 const systemHtml = await (await fetch(`${owner}/system`)).text()
@@ -3378,7 +3409,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   const newsOwner = `${owner}/news`
 
   check((await client.listTools()).tools.filter((tool) => ['list_subscribers', 'save_campaign', 'preview_campaign', 'send_campaign', 'campaign_status'].includes(tool.name)).length === 5, 'Claude has the news tools')
-  check((await call('get_guide', { topic: 'newsletter' })).text.includes('Never buy') && client.getInstructions()?.includes('newsletter guide'), 'Claude has a newsletter guide with the consent rules')
+  check((await call('get_guide', { topic: 'newsletter' })).text.includes('Never buy'), 'Claude has a newsletter guide with the consent rules')
   if (newsTest) await call('update_site', { emailFrom: 'news@cafe.test', notifyEmail: 'owner@news.test' })
   await call('update_site', { accounts: true, cart: true, payCod: true, newsletter: false })
   const coffee = (await call('save_item', { collection: 'news-shop', title: 'News coffee', price: '100' })).data.id
@@ -3616,7 +3647,7 @@ await call('update_site', { language: 'en', officeLanguage: 'auto' })
   check((await call('save_approval_flow', { ...flow, statusField: 'title' })).isError && (await call('save_approval_flow', { ...flow, steps: [{ label: 'Boss', approver: { by: 'field', field: 'title' } }] })).isError && (await call('save_approval_flow', { ...flow, amountField: undefined })).isError, 'approvals: a status customers could set, an approver field without an email, or an amount rule without amountField is refused')
   const savedFlow = await call('save_approval_flow', flow)
   check(!savedFlow.isError && savedFlow.data.steps === 2 && (await call('list_approval_flows')).data[0]?.table === 'claims', 'approvals: Claude sets up a two-step flow with an amount limit', savedFlow.text)
-  check((await call('get_guide', { topic: 'approvals' })).text.includes('above 5000') && client.getInstructions()?.includes('approvals'), 'approvals: Claude has an approvals guide')
+  check((await call('get_guide', { topic: 'approvals' })).text.includes('above 5000'), 'approvals: Claude has an approvals guide')
 
   const claim = async (title, amount, token = empToken) => (await apiJson('/data/claims', { body: asJson({ title, amount, manager: 'mgr@claims.test', status: 'approved' }), method: 'POST', token })).body.record
   const state = async (id, token = empToken) => apiJson(`/approvals/claims/${id}`, { token })

@@ -35,6 +35,7 @@ import type { StaffArea, StaffMember } from './staff'
 import { words } from './text'
 import { isNewer, latestRelease, repoPattern, updatesBody } from './updates'
 import { version } from './version'
+import { readCodeProject } from './project-tools'
 import { liveSite, unpublishedChanges } from './versions'
 import { siteFontNames, siteStyles } from './theme'
 import type { Block, Env, FormField, Item, Order, Settings, SiteRow, Variant } from './types'
@@ -882,7 +883,13 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
   }
   if (area === 'download' && !id && desk.accountOwner) return post ? notFound() : downloadSite(env, url, site, desk)
   if (area === 'shopify' && !id && desk.accountOwner) return post ? notFound() : shopifyPage(env, url, site)
-  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(env, site, desk)
+  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(env, site, desk, url.searchParams.get('project') ?? '')
+  // A React or Next.js project an AI sent through the MCP (send_code_project), for the owner's browser to build.
+  if (area === 'files' && id === 'project' && action && !extra && desk.accountOwner) {
+    if (post) return notFound()
+    const project = await readCodeProject(env, site.id, action)
+    return project ? new Response(JSON.stringify(project), { headers: { ...privateHeaders, 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8' } }) : notFound()
+  }
   if (area === 'messages' && !id) return post ? notFound() : office(site, desk, t.messagesHeading, await messageList(env, site, desk))
 
   const platform = handlePlatform(request, env, url, site, desk, area, id, action, extra, saved)

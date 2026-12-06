@@ -85,17 +85,52 @@ Members, own and login prompts need update_site accounts true. Customers who log
 - A page's id on a block lets links jump to it, such as #bookings.
 - Anything with limited places must use the database's limits, never a note on the page. On the bookings table's reference field set capacityField to the number field of the other table, such as seats, unique to customer so nobody books twice, and ignoreField with ignoreValues so cancelled bookings free their place. The database checks this in the same step as the write, so the last seat can't be sold twice. Pages then show the places left and mark full choices.
 - Empty states matter: add one or two clearly labelled samples only if the owner agrees, and remove them before launch.`,
-  design: `# Design
-- Read the patterns guide first: it gives the page order, look and menu for each kind of site.
-- Pick one style that suits the business: studio, editorial, warm, bold, calm, atelier (studios, architects, photographers and portfolios: one font in one weight, a very large heading, tiny capital labels, thin lines in place of cards, pages that run edge to edge), or boutique (brand and fashion shops: quiet small type, square corners, a slim header that stays on top, photo-name-price product cards). Choose a distinctive accent colour, not a default blue, and use it only on buttons, links and at most one band.
-- On a dark page, the accent must stand out from the background (3:1 at least), headings are off-white and body text a softer grey that still reaches 4.5:1.
-- Start the home page with what the visitor gets, not the company's name. Use one short heading, one supporting sentence and one main button.
-- Real photos do the most for trust. Ask for them early, use a hero with imageUrl and layout split or cover, and keep product photos the same shape and lighting. Never pass stock or AI images off as real work or real products.
-- Vary rhythm by alternating tone plain, tint and dark, and by mixing block types. Leave out any block you have no real content for.
-- For Thai or other long-word languages, keep headings short so one word doesn't end up alone on a line.
-- Check text contrast, and design for a phone first. check_site can't judge how a page looks, so ask the owner to open the preview on their phone.`,
+  design: `# Design: lessons from the best sites in the world
+This is not a rule book. It is what a senior designer would tell you over coffee: what the strongest brands do, why it works, and what tends to make an AI site feel generic. Take what helps, ignore what doesn't fit, and trust your own eye. The site is yours to design.
+
+## 1. Start from the customer, not from a style
+A website has no "right" look. The right look is the one the business's own customers trust. Famous shops differ hugely on the home page because their customers differ. Looking at 14 well-known skincare shops (Typology, Aesop, Rhode, Nécessaire, Glossier, Augustinus Bader, Tatcha, Drunk Elephant, Sol de Janeiro, Summer Fridays, The Ordinary, Fenty Skin, Topicals, La Mer), they fall into four families:
+- Luxury (La Mer, Augustinus Bader, Aesop): older customers with money who want the best. Deep colours, serif type, film-like photography or video, lots of calm space, few words.
+- Clinical (The Ordinary, Typology): people who read ingredients. White or pale grey, plain sans-serif, the bottle on a clean background, step numbers in a routine, results and percentages.
+- Lifestyle (Rhode, Glossier, Summer Fridays): young adults who follow brands on Instagram. Real people, warm light, staged scenes with a sense of humour, the brand name very large.
+- Playful (Fenty Skin, Sol de Janeiro, Topicals, Drunk Elephant): younger customers who like bold things. Saturated colour across the whole screen, heavy type, cheeky headlines, colour taken straight from the packaging.
+So the first useful questions to the owner are: who buys from you, what do they pay, and how should they feel? The answer points to a family, and the business's own details make it theirs.
+
+## 2. What the strongest sites have in common
+- One great photograph or video carries the first screen. Not a collage, not effects: one image, shot well, large. The photography does most of the design work.
+- The site's colours come from the product itself: La Mer's blue-green jar, Tatcha's violet, Drunk Elephant's lime, Augustinus Bader's navy and copper, Sol de Janeiro's yellow. Look at the packaging, the shop, the uniform.
+- Type has a job. A large logo or wordmark is often the whole personality (Glossier, Topicals, Rhode). Body text stays quiet and easy to read.
+- Restraint. Most of these sites have very few decorative elements. Space, a photo and good type are enough.
+- Texture of the real product: close-ups of the cream, skin before and after, hands using it. Visitors want to feel the product through the screen.
+
+## 3. The product page is where money is made, and here the best sites agree
+Almost every shop above uses the same product layout: large photos on the left (often with small thumbnails), and on the right the name, a one-line promise, star rating, price, size choice and one strong buy button, all visible without scrolling. Below that come benefits, ingredients and how to use it, often folded so the page stays short. They don't experiment here because a buyer should never have to search for the button.
+Small things that help people buy: a size or shade choice shown as buttons, subscribe-and-save next to one-time purchase, a gift or free sample with a threshold, "complete your routine" suggestions, reviews close to the price, and a clear shipping line.
+What not to copy: stacked pop-ups (newsletter, games, region, cookies, chat) on the first visit. They annoy people and hide the design.
+
+## 4. Why AI sites often feel generic
+These are observations, not bans. Each can be right when there is a reason for it.
+- Starting from a stock section order (centred headline, three icon cards, three testimonials, "ready to get started?" band) instead of from what this business needs to say.
+- Decoration doing the work photography should do: gradient blobs, glows, marquees, numbered labels, grain, icon sets.
+- Every section the same width and rhythm, so nothing feels more important than anything else.
+- Words that could belong to anyone: "elevate", "unlock", "seamless", "crafted with passion".
+- An idea that is clever but makes the site harder to use. Famous shops are bold in mood and simple in use.
+A quick test: cover the logo. Could this page belong to a competitor? If yes, what detail of this business could you bring in?
+
+## 5. Craft that good designers take for granted
+- Design for the phone first: most shoppers are on one. Comfortable tap targets, no sideways scroll, a menu that opens easily, Thai text that doesn't break a word on its own line.
+- Readable contrast, visible focus on links and buttons, alt text on photos, real headings in order, and calm motion for people who prefer reduced motion.
+- Real photos of the real product and place beat everything. If the owner has none yet, design with type and colour, say which photos would help most, and leave room for them.
+- Text that depends on the time (open now, today's offer) should be right at every hour, including at night and on closed days.
+- Keep the real words, prices and facts in the HTML so search engines and editors can read them.
+
+## 6. If the site lives on tktf.at
+Pages can read the site's own data at /api/v1 with fetch, no key needed for what any visitor may see: GET /api/v1/products returns products with id, title, description, category, image, price, compare_price and available, and each product has a working page at /product/ID. A table that lets visitors add records accepts POST /api/v1/data/TABLE with a JSON object of its fields, for bookings, sign-ups or messages.
+
+## 7. Look at your work like a customer
+Open it on a phone. Would the owner's customer trust it? Can they find the price and the buy button in a second? Is there one thing they will remember? Then show the owner and listen to what they say.`,
   patterns: `# Patterns: how good sites of each kind are laid out
-Learned from the home pages of about 100 well-made sites of many kinds, measured in a browser. Use it to plan a new site, and when moving one, to judge what the old page was doing and rebuild it well with these blocks. These are patterns, not templates: use the owner's own words, photos and facts, never another site's.
+Learned from the home pages of about 100 well-made sites of many kinds, measured in a browser. Use it to decide what a kind of site needs to say and in what order, and when moving one, to judge what the old page was doing. It is not a layout to copy: for the look, follow the design guide and write the page with save_page_code, so no two sites come out the same. The block rules below are for pages built with blocks.
 
 ## Rules that hold almost everywhere
 - Hero: one heading of 4 to 10 words (56 to 80 px on a computer, 36 to 44 px on a phone), one sentence of 15 to 25 words, one filled main button and at most one quieter second button. A short line such as "free plan, no card needed" can sit in the hero text.

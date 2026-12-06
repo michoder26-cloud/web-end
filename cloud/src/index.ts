@@ -48,6 +48,8 @@ const frameHeaders = {
   'X-Robots-Tag': 'noindex',
 }
 
+const codePageCors = { 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS', 'Access-Control-Allow-Origin': 'null', 'Access-Control-Max-Age': '86400', Vary: 'Origin' }
+
 /** The extra language this copy of the site is for, or null for the main language. */
 const viewingIn = (site: SiteRow) => (JSON.parse(site.settings) as Settings).viewLanguage ?? null
 
@@ -296,7 +298,12 @@ async function answer(request: Request, env: Env): Promise<Response> {
     if (await draftStarter()) return notFound()
 
     if (parts[0] === 'api') {
+      // A page written as code runs its scripts with an empty origin ("null"), so let them use the site's own API.
+      // The API never reads cookies and refuses secret keys from browsers, so this opens nothing a server couldn't do already.
+      const fromCodePage = request.headers.get('origin') === 'null'
+      if (fromCodePage && request.method === 'OPTIONS') return new Response(null, { headers: codePageCors, status: 204 })
       const response = await handleApi(request, env, url, site, parts)
+      if (fromCodePage) for (const [key, value] of Object.entries(codePageCors)) response.headers.set(key, value)
       return await draftStarter() ? notFound() : response
     }
     if (url.pathname === '/stripe/webhook' && request.method === 'POST') return await stripeWebhook(request, env, site)

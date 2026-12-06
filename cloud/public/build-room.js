@@ -33,6 +33,37 @@
     'next/font/local': `export default () => ({ className: '', variable: '', style: {} })`,
   }
 
+  const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  // Next.js names a page in code: export const metadata = { title, description }, or <title> inside next/head.
+  const metadataOf = (text) => {
+    const out = {}
+    if (!text) return out
+    // The quoted text after "name:", read character by character.
+    const quoted = (name, from) => {
+      const at = from.search(new RegExp(`(^|[^\\w$])${name}\\s*:\\s*["'\`]`))
+      if (at < 0) return undefined
+      let i = from.indexOf(':', at) + 1
+      while (/\s/.test(from[i])) i++
+      const mark = from[i]
+      let said = ''
+      for (i++; i < from.length && said.length <= 300; i++) {
+        if (from[i] === '\\') said += from[++i] ?? ''
+        else if (from[i] === mark) return said
+        else said += from[i]
+      }
+      return undefined
+    }
+    const block = /export\s+const\s+metadata\b[^=]*=\s*\{([\s\S]{0,4000})/.exec(text)?.[1]
+    if (block) {
+      const title = /\btitle\s*:\s*\{([\s\S]{0,600}?)\}/.exec(block)
+      out.title = title ? quoted('default', title[1]) : quoted('title', block)
+      out.description = quoted('description', block)
+    }
+    out.title ??= /<title>([^<{}]{1,300})<\/title>/.exec(text)?.[1]
+    for (const key of ['title', 'description']) if (out[key]?.includes('${')) delete out[key]
+    return out
+  }
+
   async function build({ files, names }) {
     const has = (path) => Object.prototype.hasOwnProperty.call(files, path)
     const anyFile = (path) => has(path) || names.includes(path)
@@ -148,7 +179,9 @@ export function createBrowserRouter(routes, opts) { return real.createMemoryRout
 const inner = Page.constructor.name === 'AsyncFunction' ? await Page({ params: {}, searchParams: {} }) : React.createElement(Page, {})
 const outer = Layout.constructor.name === 'AsyncFunction' ? await Layout({ children: inner }) : React.createElement(Layout, null, inner)
 createRoot(document.getElementById('root')).render(outer)`
-        entries.push({ entry: `__we_${entries.length}.tsx`, route: `/${route}` })
+        // The page's own title and description win over the layout's, as in Next.js.
+        const said = [files[path], layout && files[layout]].map(metadataOf)
+        entries.push({ entry: `__we_${entries.length}.tsx`, route: `/${route}`, title: said[0].title ?? said[1].title, description: said[0].description ?? said[1].description })
       }
       shell = '<!doctype html><html><head><meta charset="utf-8"><title>Website</title></head><body><div id="root"></div></body></html>'
     } else {
@@ -205,7 +238,11 @@ createRoot(document.getElementById('root')).render(outer)`
       pages: entries.map(({ entry, route }) => {
         const { css: own, js } = bundles.get(entry)
         const top = `<script type="importmap">${JSON.stringify({ imports })}</script>${links}${head}<style${four || three ? ' type="text/tailwindcss"' : ''}>${inside.replaceAll('</', '<\\/')}</style>${own ? `<style>${own.replaceAll('</', '<\\/')}</style>` : ''}`
-        const html = shell.replace(/<\/head>/i, () => `${top}</head>`).replace(/<\/body>/i, () => `<script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script></body>`)
+        const own2 = entries.find((one) => one.entry === entry && one.route === route) ?? {}
+        let page = shell
+        if (own2.title) page = page.replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escape(own2.title)}</title>`)
+        if (own2.description && !/<meta\s+name=["']description["']/i.test(page)) page = page.replace(/<\/title>/i, () => `</title><meta name="description" content="${escape(own2.description)}">`)
+        const html = page.replace(/<\/head>/i, () => `${top}</head>`).replace(/<\/body>/i, () => `<script type="module">${js.replace(/<\/script/gi, '<\\/script')}</script></body>`)
         return { html, route }
       }),
     }
