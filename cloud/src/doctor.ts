@@ -5,10 +5,11 @@
 import { copyMoreFiles, copyTexts, copyWaiting, decodeEntities, isCopyPage, maxCopyBytes, type CopyBlock } from './copying'
 import { cleanPath, saveRedirects } from './moving'
 import { rememberPage } from './page-history'
+import { siteShop } from './shopify-link'
 import type { Block, Env, SiteRow } from './types'
 
 export type Finding = {
-  code: 'files' | 'alt' | 'links' | 'nowhere' | 'unlinked' | 'description' | 'general'
+  code: 'files' | 'alt' | 'links' | 'nowhere' | 'unlinked' | 'noshop' | 'description' | 'general'
   level: 'high' | 'medium' | 'low'
   page?: string
   count?: number
@@ -74,6 +75,9 @@ export function nowhereLinks(html: string, hasCode = false) {
   return [...out].map((text) => text.slice(0, 40))
 }
 
+/** Buy buttons as public/we-shop.js finds them, in a page's html. */
+export const buyButtons = /<(button|a)\b[^>]*>\s*(?:<[^>]+>\s*)*(add to (cart|bag|basket)|buy now|buy it now|in den warenkorb|jetzt kaufen|ใส่ตะกร้า|หยิบใส่ตะกร้า|ซื้อเลย)\s*</i
+
 /** Words that show a hand-written page's buttons or forms are not linked to the back office yet. */
 export const unlinkedSay = /not (connected|linked|set up) yet|nothing was sent|coming soon[^<]{0,40}checkout|ยังไม่ได้เชื่อม|ยังไม่เชื่อม|noch nicht (verbunden|eingerichtet)/i
 
@@ -82,6 +86,11 @@ export async function examineSite(env: Env, site: SiteRow, general: string[]) {
   const { results: pages } = await env.DB.prepare('SELECT slug, title, description, published, blocks FROM pages WHERE site_id = ?').bind(site.id).all<PageRow>()
   const slugs = new Set(pages.map((page) => page.slug))
   const findings: Finding[] = []
+  // Pages with their own code get the shop link (public/we-shop.js): it connects their buy buttons, cart and
+  // sign-up forms to the owner's Shopify shop or this site's own products, so it only needs to know where they are.
+  const shop = await siteShop(env, site)
+  const ownProducts = shop ? 0 : ((await env.DB.prepare("SELECT COUNT(*) AS total FROM items WHERE site_id = ? AND collection = 'products' AND published = 1").bind(site.id).first<{ total: number }>())?.total ?? 0)
+  const linkable = Boolean(shop || ownProducts)
   for (const page of pages) {
     const blocks = JSON.parse(page.blocks) as Block[]
     if (!isCopyPage(blocks)) continue
@@ -95,7 +104,9 @@ export async function examineSite(env: Env, site: SiteRow, general: string[]) {
     const code = (copy.scripts ?? []).map((one) => String(one.text ?? '')).join(' ')
     const nowhere = nowhereLinks(copy.html, Boolean(copy.scripts?.length || copy.app))
     if (nowhere.length) findings.push({ code: 'nowhere', level: 'high', page: page.slug, count: nowhere.length, sample: nowhere.slice(0, 6) })
-    if (unlinkedSay.test(code) || unlinkedSay.test(copy.html)) findings.push({ code: 'unlinked', level: 'high', page: page.slug })
+    const runs = Boolean(copy.scripts?.length || copy.app)
+    if (runs && !linkable && buyButtons.test(copy.html)) findings.push({ code: 'noshop', level: 'high', page: page.slug })
+    else if (!(runs && linkable) && (unlinkedSay.test(code) || unlinkedSay.test(copy.html))) findings.push({ code: 'unlinked', level: 'high', page: page.slug })
     if (!page.description.trim() || page.description.trim() === page.title.trim()) findings.push({ code: 'description', level: 'low', page: page.slug, fix: true })
   }
   // A page the doctor already lists for its description is not listed twice.

@@ -1,6 +1,7 @@
 // The site as plain files: one HTML file per page with its photos and fonts, in a ZIP. It opens by double-click and can
 // be put on any web host. It is made from the working copy, so it holds what the owner last saved. The page's own code,
 // if it was brought in as files, is in it as it was.
+import { siteShop } from './shopify-link'
 import { isCopyPage, renderCopy } from './copying'
 import { loadPageRecords } from './data'
 import { loadItems } from './items'
@@ -11,7 +12,7 @@ import { renderPage } from './render'
 import { loadTableBlocks } from './table-block'
 import type { Block, Env, PageRow, Settings, SiteRow } from './types'
 import { mediaBytes } from './video'
-import { framed, shopLinks, splitPage } from './split-page'
+import { framed, shopLinks, shopOrigin, splitPage } from './split-page'
 
 export { shopLinks, shopOrigin } from './split-page'
 
@@ -160,7 +161,8 @@ export async function shopifyCode(env: Env, working: SiteRow, origin: string, sl
   const page = localizePage({ ...row, blocks: JSON.parse(row.blocks) as Block[] }, null)
   const blocks = page.blocks
   let html: string
-  if (isCopyPage(blocks)) html = renderCopy(site, page, blocks[0], '/', true)
+  // Inside the shop, its buy buttons use the shop's own cart (public/we-shop.js); tktf.at fills in the stand-in address.
+  if (isCopyPage(blocks)) html = renderCopy(site, page, blocks[0], '/', true, false, (await siteShop(env, working)) || shopOrigin)
   else {
     const actor = { admin: false, customer: null }
     const [items, records] = await Promise.all([loadItems(env, site.id, blocks, null), loadPageRecords(env, site.id, blocks, actor).then((loaded) => loadTableBlocks(env, site.id, blocks, actor, new URLSearchParams(), loaded))])

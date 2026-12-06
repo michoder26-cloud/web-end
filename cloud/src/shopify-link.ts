@@ -1,5 +1,5 @@
 import { officeText } from './office-words'
-import type { Env, SiteRow } from './types'
+import type { Env, Settings, SiteRow } from './types'
 import { safeWebUrl } from './webhooks'
 
 /**
@@ -143,6 +143,12 @@ export async function pullFromShopify(env: Env, site: SiteRow, typed: string, pa
       ]
     }))
   }
+  // The shop is remembered, so the pages' buy buttons put things in its cart (public/we-shop.js).
+  const settings = JSON.parse(site.settings) as Settings
+  if (settings.shop !== origin) {
+    const fresh = await env.DB.prepare('SELECT settings FROM sites WHERE id = ?').bind(site.id).first<{ settings: string }>()
+    if (fresh) await env.DB.prepare('UPDATE sites SET settings = ? WHERE id = ?').bind(JSON.stringify({ ...(JSON.parse(fresh.settings) as Settings), shop: origin }), site.id).run()
+  }
   return {
     ok: true,
     added: chosen.length,
@@ -153,4 +159,14 @@ export async function pullFromShopify(env: Env, site: SiteRow, typed: string, pa
     more: data.products.length === perCall && page < 10 && fresh.length === chosen.length,
     shop: origin.replace(/^https?:\/\//, ''),
   }
+}
+
+/** The owner's Shopify shop for this site: the one they brought products from, else the shop the site's products link
+ * to. Empty when the site sells on its own. */
+export async function siteShop(env: Env, site: SiteRow) {
+  const settings = JSON.parse(site.settings) as Settings
+  if (settings.shop && /^https:\/\/[a-z0-9.-]+$/i.test(settings.shop)) return settings.shop
+  const row = await env.DB.prepare("SELECT link_href AS href FROM items WHERE site_id = ? AND collection = 'products' AND (link_href LIKE 'https://%/products/%' OR link_href LIKE 'https://%/cart/%') ORDER BY id DESC LIMIT 1").bind(site.id).first<{ href: string }>()
+  const found = row ? /^https:\/\/[a-z0-9.-]+/i.exec(row.href)?.[0] : ''
+  return found ?? ''
 }

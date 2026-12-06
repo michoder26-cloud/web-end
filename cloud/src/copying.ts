@@ -4,6 +4,7 @@
 import { fitMoved } from './fit-moved'
 import { absoluteUrls, attributesIn, dropUnusedFaces, filesOf, keepUsed, parseCss, ruleText, writeCss, type CssNode, type Used } from './css'
 import { escapeHtml } from './http'
+import { version } from './version'
 import { saveCopiedFile } from './items'
 import { smallerCopies } from './moving'
 import type { Block, Env, Settings, SiteRow } from './types'
@@ -531,6 +532,13 @@ export const cageStart = `(function(){try{window.localStorage}catch(e){var P='we
 // What the page's code made is in the saved page only to be seen in the editor. On the public page the code makes it anew.
 const dropByCode = `document.querySelectorAll('[data-by-code]').forEach(function(n){n.remove()})`
 
+/** The shop link (public/we-shop.js): the page's buy buttons, prices, cart and sign-up forms work with the real shop.
+ * `shop` is the owner's Shopify shop, or empty for this site's own shop. */
+export const shopTags = (shop: string) =>
+  `<script type="application/json" id="we-shop-config">${JSON.stringify({ shop }).replaceAll('<', String.fromCharCode(92) + 'u003c')}</script>
+<script src="/we-shop.js?v=${version}" defer></script>
+`
+
 const scriptTags = (scripts: PageScript[], byCode: boolean) =>
   [{ text: cageStart } as PageScript, ...(byCode ? [{ text: dropByCode }] : []), ...scripts]
     .map((one) => `<script${one.type ? ` type="${escapeHtml(one.type)}"` : ''}${one.src ? ` src="${escapeHtml(one.src)}"` : ''}>${one.src ? '' : String(one.text ?? '').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')}</script>`)
@@ -545,7 +553,7 @@ const appTags = (block: CopyBlock) =>
  * code back, and a React page its app: only for the public page, which must be sent with cagedHeaders. Parts the owner
  * moved are kept on screen on every screen size (fit-moved.ts), except in the editor, where they stay where they were put.
  */
-export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string, run = false, editing = false) {
+export function renderCopy(site: SiteRow, page: { description: string; slug: string; title: string }, block: CopyBlock, canonical: string, run = false, editing = false, shop?: string) {
   const settings = JSON.parse(site.settings) as Settings
   const lang = /^[a-zA-Z-]{2,12}$/.test(block.htmlAttrs?.lang ?? '') ? block.htmlAttrs!.lang : /^[a-zA-Z-]{2,12}$/.test(settings.language ?? '') ? settings.language! : 'en'
   const title = page.slug === 'home' || page.title.includes(settings.name) ? page.title : `${page.title} | ${settings.name}`
@@ -574,7 +582,7 @@ export function renderCopy(site: SiteRow, page: { description: string; slug: str
 ${body}
 ${editing || !body.includes('translate') ? '' : `<script>${fitMoved}</script>
 `}${phoneMenu(block.menu, settings.language)}
-${run && (block.scripts || block.app) ? scriptTags(block.scripts ?? [], block.html.includes('data-by-code')) + appTags(block) : ''}</body>
+${run && (block.scripts || block.app) ? scriptTags(block.scripts ?? [], block.html.includes('data-by-code')) + appTags(block) + (shop === undefined ? '' : shopTags(shop)) : ''}</body>
 </html>`
 }
 

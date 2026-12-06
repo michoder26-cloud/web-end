@@ -1,4 +1,4 @@
 {
-  "version": "0.70.3",
-  "notes": "Parts moved in the editor stay on screen on every screen size; the site doctor shows links that go nowhere and buttons not linked to the back office; pages written by AI link their shop, prices and newsletter sign-up to the back office."
+  "version": "0.71.0",
+  "notes": "Shop link: buy buttons, prices, the cart and sign-up forms on pages written by AI or a designer connect to the real shop by themselves (the owner's Shopify shop or this site's own products), with no change to the page; sold-out products cannot be bought; the site doctor says when a page has buy buttons but no shop."
 }

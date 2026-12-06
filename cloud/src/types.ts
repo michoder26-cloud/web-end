@@ -78,6 +78,8 @@ export type Settings = {
   promptPayId?: string
   promptPayName?: string
   shippingFee?: number
+  /** The owner's Shopify shop (https://…), where the pages' buy buttons put things in the cart. */
+  shop?: string
   statistics?: boolean
   style?: string
   tagline?: string
