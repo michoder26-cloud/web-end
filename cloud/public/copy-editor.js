@@ -46,8 +46,8 @@
     ? { downloadLabel: 'ดาวน์โหลดเว็บ', downloading: 'กำลังเตรียมไฟล์…', downloaded: 'ดาวน์โหลดแล้ว เปิดไฟล์ index.html ใน ZIP ได้เลย', downloadKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะดาวน์โหลดได้', downloadLarge: 'เว็บใหญ่เกินไปสำหรับดาวน์โหลดครั้งเดียว', downloadEmpty: 'ยังไม่มีหน้าที่บันทึกไว้ แก้แล้วกดบันทึกก่อน' }
     : { downloadLabel: 'Download the website', downloading: 'Preparing the files…', downloaded: 'Downloaded. Open index.html in the ZIP.', downloadKeep: 'Sign in first to download.', downloadLarge: 'The website is too large for one download.', downloadEmpty: 'No page is saved yet. Change something and save first.' })
   Object.assign(say, th
-    ? { shopifyLabel: 'ใส่ใน Shopify', shopifyTitle: 'เอาหน้านี้ไปใส่ในร้าน Shopify', shopifySteps: ['กด "คัดลอกโค้ด" ด้านล่าง', 'ใน Shopify ไปที่ ร้านค้าออนไลน์ → หน้า → เพิ่มหน้า (หรือเปิดหน้าที่เคยใส่ไว้)', 'ในช่องเนื้อหา กดปุ่ม <> (แสดง HTML) แล้ววางโค้ด แทนที่ของเดิมทั้งหมด', 'ตั้งชื่อหน้า แล้วกดบันทึก'], shopifyAgain: 'แก้ต่อที่นี่ได้ตลอด แก้เสร็จแล้วคัดลอกใหม่ แล้ววางทับในหน้าเดิมของ Shopify', shopifyCopy: 'คัดลอกโค้ด', shopifyCopied: 'คัดลอกแล้ว ไปวางใน Shopify ได้เลย', shopifyPreparing: 'กำลังเตรียมโค้ด…', shopifyKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะเอาไปใส่ Shopify ได้', shopifySend: 'ส่งเข้า Shopify เลย', shopifySendHint: 'หรือส่งตรงเข้าร้านด้วยแอป tktf.at (เชื่อมร้านครั้งแรกครั้งเดียว)', shopifyPopup: 'เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาตป๊อปอัปแล้วกดอีกครั้ง', shopifyOpened: 'เปิดหน้าต่าง tktf.at แล้ว เลือกร้านแล้วกดส่งในหน้าต่างนั้น', shopifySent: 'ส่งเข้า Shopify แล้ว' }
-    : { shopifyLabel: 'Put on Shopify', shopifyTitle: 'Put this page in your Shopify store', shopifySteps: ['Click "Copy the code" below.', 'In Shopify go to Online Store → Pages → Add page (or open the page you made before).', 'In the content box click the <> button (Show HTML) and paste the code over everything there.', 'Give the page a title and save.'], shopifyAgain: 'You can keep editing here. When you change something, copy again and paste it over the same Shopify page.', shopifyCopy: 'Copy the code', shopifyCopied: 'Copied. Paste it in Shopify now.', shopifyPreparing: 'Preparing the code…', shopifyKeep: 'Sign in first to put pages on Shopify.', shopifySend: 'Send to Shopify', shopifySendHint: 'Or send it straight to your store with the tktf.at app (connect the store once).', shopifyPopup: 'The browser blocked the new window. Allow pop-ups and click again.', shopifyOpened: 'The tktf.at window is open. Pick the store and send it there.', shopifySent: 'Sent to Shopify.' })
+    ? { shopifyLabel: 'ใส่ใน Shopify', shopifyTitle: 'ส่งเว็บเข้าร้าน Shopify', shopifyManual: 'หรือใส่เองทีละหน้า ด้วยการคัดลอกโค้ด', shopifySteps: ['กด "คัดลอกโค้ด" ด้านล่าง', 'ใน Shopify ไปที่ ร้านค้าออนไลน์ → หน้า → เพิ่มหน้า (หรือเปิดหน้าที่เคยใส่ไว้)', 'ในช่องเนื้อหา กดปุ่ม <> (แสดง HTML) แล้ววางโค้ด แทนที่ของเดิมทั้งหมด', 'ตั้งชื่อหน้า แล้วกดบันทึก'], shopifyAgain: 'แก้ต่อที่นี่ได้ตลอด แก้เสร็จแล้วคัดลอกใหม่ แล้ววางทับในหน้าเดิมของ Shopify', shopifyCopy: 'คัดลอกโค้ด', shopifyCopied: 'คัดลอกแล้ว ไปวางใน Shopify ได้เลย', shopifyPreparing: 'กำลังเตรียมโค้ด…', shopifyKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะเอาไปใส่ Shopify ได้', shopifySend: 'ส่งเข้า Shopify อีกครั้ง', shopifySendHint: 'หรือส่งตรงเข้าร้านด้วยแอป tktf.at (เชื่อมร้านครั้งแรกครั้งเดียว)', shopifyPopup: 'เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาตป๊อปอัปแล้วกดอีกครั้ง', shopifyOpened: 'เปิดหน้าต่าง tktf.at แล้ว กดปุ่มส่งในหน้าต่างนั้นปุ่มเดียว', shopifySent: 'เสร็จแล้ว ร้าน Shopify ของคุณเปลี่ยนแล้ว' }
+    : { shopifyLabel: 'Put on Shopify', shopifyTitle: 'Send your site to Shopify', shopifyManual: 'Or put one page in by hand, with its code', shopifySteps: ['Click "Copy the code" below.', 'In Shopify go to Online Store → Pages → Add page (or open the page you made before).', 'In the content box click the <> button (Show HTML) and paste the code over everything there.', 'Give the page a title and save.'], shopifyAgain: 'You can keep editing here. When you change something, copy again and paste it over the same Shopify page.', shopifyCopy: 'Copy the code', shopifyCopied: 'Copied. Paste it in Shopify now.', shopifyPreparing: 'Preparing the code…', shopifyKeep: 'Sign in first to put pages on Shopify.', shopifySend: 'Send to Shopify again', shopifySendHint: 'Or send it straight to your store with the tktf.at app (connect the store once).', shopifyPopup: 'The browser blocked the new window. Allow pop-ups and click again.', shopifyOpened: 'The tktf.at window is open. Press its send button, that is all.', shopifySent: 'Done. Your Shopify store is updated.' })
   const ui = '#we-shopify, #we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
@@ -1559,7 +1559,7 @@
     answer = await shopifyAnswer()
     if (!answer) { popup.close(); return }
     const all = await shopifyAnswer(true).catch(() => null)
-    pages = all ? all.pages.map((each) => ({ title: each.title, handle: each.handle, code: each.code, hidden: each.hidden === true })) : []
+    pages = all ? all.pages.map((each) => ({ title: each.title, handle: each.handle, code: each.code, parts: each.parts, hidden: each.hidden === true, front: each.slug === 'home' })) : []
     shopifySaid.textContent = say.shopifyOpened
     give()
   }
@@ -1571,20 +1571,32 @@
     try { await navigator.clipboard.writeText(answer.code) } catch { shopifyCode.select(); document.execCommand('copy') }
     shopifySaid.textContent = say.shopifyCopied
   }
-  shopifyBox.append(
-    make('h2', { text: say.shopifyTitle }),
+  // The whole site goes with one press: the bag button opens tktf.at's window at once. Copying one page's code by
+  // hand is still there, folded away, for stores without the app.
+  const shopifyManual = make('details', { class: 'we-shopify-manual' },
+    make('summary', { text: say.shopifyManual }),
     make('ol', {}, ...say.shopifySteps.map((step) => make('li', { text: step }))),
     make('p', { class: 'we-help-how', text: say.shopifyAgain }),
-    shopifyCode, shopifySaid,
-    make('p', { class: 'we-help-how', text: say.shopifySendHint }),
+    shopifyCode,
     make('div', { class: 'we-shopify-buttons' },
-      make('button', { type: 'button', class: 'we-btn', text: say.shopifySend, onclick: () => sendShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) }),
-      make('button', { type: 'button', class: 'we-btn we-btn-primary', text: say.shopifyCopy, onclick: () => copyShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) }),
+      make('button', { type: 'button', class: 'we-btn', text: say.shopifyCopy, onclick: () => copyShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) })))
+  shopifyBox.append(
+    make('h2', { text: say.shopifyTitle }),
+    shopifySaid,
+    make('div', { class: 'we-shopify-buttons' },
+      make('button', { type: 'button', class: 'we-btn we-btn-primary', text: say.shopifySend, onclick: () => sendShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed }) }),
       make('button', { type: 'button', class: 'we-btn', text: say.close, onclick: () => { shopifyBox.hidden = true } })),
-  )
+    shopifyManual)
   shopifyCode.hidden = true
   document.body.append(shopifyBox)
-  function openShopify() { shopifyBox.hidden = !shopifyBox.hidden; addMenu.hidden = true; help.hidden = true; shopifySaid.textContent = '' }
+  function openShopify() {
+    addMenu.hidden = true
+    help.hidden = true
+    shopifySaid.textContent = ''
+    shopifyBox.hidden = false
+    // Opened from a press, so the browser lets tktf.at's window open.
+    sendShopify().catch((error) => { shopifySaid.textContent = error.message || say.failed })
+  }
 
   const help = make('div', { id: 'we-help', hidden: '' })
   const shortcuts = th

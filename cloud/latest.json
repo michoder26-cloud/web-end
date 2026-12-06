@@ -1,4 +1,4 @@
 {
-  "version": "0.70.1",
-  "notes": "Shopify: the editor's Shopify button can send every page of the site at once, and pages hidden here go to the store hidden too."
+  "version": "0.70.2",
+  "notes": "Shopify in one press: the editor's Shopify button sends the whole site, the front page becomes the store's front page, and the site's own menu and footer replace the theme's."
 }
