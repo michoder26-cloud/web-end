@@ -1,4 +1,4 @@
 {
-  "version": "0.71.0",
-  "notes": "Shop link: buy buttons, prices, the cart and sign-up forms on pages written by AI or a designer connect to the real shop by themselves (the owner's Shopify shop or this site's own products), with no change to the page; sold-out products cannot be bought; the site doctor says when a page has buy buttons but no shop."
+  "version": "0.71.1",
+  "notes": "Shop link fix: a picture link that wraps a whole product card (with its own Add to cart button inside) now opens the product as the page meant, instead of the cart."
 }

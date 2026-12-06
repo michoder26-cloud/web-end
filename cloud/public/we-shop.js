@@ -125,6 +125,8 @@
     d.querySelectorAll('[data-shop-checkout]').forEach(function (el) { el.setAttribute(role, 'checkout') })
     d.querySelectorAll(clickable).forEach(function (el) {
       if (el.hasAttribute(role) || el.closest('[data-shop-off]')) return
+      // A link around a whole card (picture, badge and its own "Add to cart" button) is not a shop button itself.
+      if (el.querySelector(clickable)) return
       var label = labelOf(el)
       if (!label || label.length > 40) return
       if (buyWords.test(label)) el.setAttribute(role, 'buy')
