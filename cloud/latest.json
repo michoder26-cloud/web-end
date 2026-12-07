@@ -1,4 +1,4 @@
 {
-  "version": "0.72.0",
-  "notes": "Shop link shelves: a row of product cards drawn with \"coming soon\" stand-ins, or marked data-shop-list, now shows every product the shop sells, each with its own name, picture, price, link and buy button, so products added later show by themselves. Fix: a buy button in a row of cards is matched only to its own card's product (before, it could put a neighbouring product in the cart)."
+  "version": "0.73.0",
+  "notes": "A bigger library for your AI: 19 books instead of 6, adding SEO, animation, writing, marketing, security, speed, accessibility and more design books, each with its author and licence."
 }

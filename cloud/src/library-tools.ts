@@ -53,7 +53,7 @@ export function registerLibraryTools(server: McpServer) {
     'list_books',
     {
       title: 'See the books in the library',
-      description: 'Lists the design books in the library: who wrote each one, its licence, what it covers and its chapters. The books are other designers\' knowledge and opinions. Borrow what helps; your own judgement decides.',
+      description: 'Lists the books in the library (design, SEO, animation, writing, security): who wrote each one, its licence, what it covers and its chapters. The books are other designers\' knowledge and opinions. Borrow what helps; your own judgement decides.',
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
