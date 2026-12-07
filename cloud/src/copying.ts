@@ -26,7 +26,7 @@ export type CopyBlock = Block & {
   bodyAttrs?: Record<string, string>
   menu?: { href: string; label: string }[]
   pending?: string[]
-  // The page's own code, when it was brought in as files. It runs only on the public page, caged. See upload.ts.
+  // The page's own code, when it was brought in as files. It runs only on the public page and in its preview (/look/), caged. See upload.ts.
   scripts?: PageScript[]
   // The name of the file it came from, for links the code makes and for the download.
   file?: string

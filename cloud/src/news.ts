@@ -90,6 +90,11 @@ async function secretKey(env: Env, siteId: number) {
   return key
 }
 
+/** A signature made with the site's own secret, for a purpose of its own (such as a preview address). */
+export async function siteSignature(env: Env, siteId: number, text: string) {
+  return hex(await crypto.subtle.sign('HMAC', await secretKey(env, siteId), new TextEncoder().encode(text))).slice(0, 32)
+}
+
 /** A signature for one person and one purpose. It names their address, so it stops working if the row ever held someone else. */
 async function sign(env: Env, siteId: number, purpose: 'confirm' | 'unsubscribe', id: number, email: string) {
   const key = await secretKey(env, siteId)

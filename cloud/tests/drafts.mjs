@@ -38,7 +38,18 @@ const page = await send('home/add-page', { html: '<!doctype html><title>Try</tit
 check(page.status === 200 && (await ask(host, owner)).text.includes('Hello draft'), 'a dropped page opens in its editor', page.text)
 check((await ask(host, owner)).text.includes('id="we-edit-publish"') === false && (await send('home/publish', {})).status === 403, 'a draft cannot be published')
 check((await send('home/shopify', { shop: 'x.myshopify.com' })).status === 404, 'a draft fetches no shop')
-check((await ask(host, `${owner}/preview`)).text.includes('Hello draft') && (await ask(host, '/home')).status === 404, 'its preview works and visitors see nothing')
+// A page with its own code is previewed where the code runs: an address without the owner's secret, in the live page's cage.
+const preview = await ask(host, `${owner}/preview`)
+const lookPath = (preview.headers.location ?? '').replace(/^https?:\/\/[^/]+/, '')
+check(preview.status === 303 && /^\/look\/[0-9a-z]+-[0-9a-f]{32}$/.test(lookPath) && !lookPath.includes(one.code), 'a page with its own code is previewed at an address without the secret', `${preview.status} ${lookPath}`)
+const look = await ask(host, lookPath)
+check(look.status === 200 && look.text.includes('Hello draft') && look.text.includes('<script>1</script>') && !look.text.includes(one.code), 'there its code runs, and the secret is nowhere on the page', `${look.status}`)
+check((look.headers['content-security-policy'] ?? '').startsWith('sandbox allow-scripts') && look.headers['referrer-policy'] === 'no-referrer' && look.headers['x-robots-tag'] === 'noindex', 'it runs in the same cage as a live page, and stays private')
+const badPass = lookPath.replace(/[0-9a-f]{4}$/, (end) => (end === '0000' ? '1111' : '0000'))
+const oldPass = `/look/1-${lookPath.split('-').pop()}`
+const otherDraft = (await ask(`${two.id}-try.localhost`, lookPath)).status
+check((await ask(host, badPass)).status === 404 && (await ask(host, oldPass)).status === 404 && otherDraft === 404 && (await ask(host, `${lookPath}/nothing-here`)).status === 404, "a wrong or old preview address, or another draft's, shows nothing")
+check((await ask(host, '/home')).status === 404 && (await ask(host, '/')).status === 404, 'visitors still see nothing')
 check((await ask(host, `${owner}/download`)).status === 403, 'a draft is downloaded only once it is kept')
 check((await ask(host, `${owner}/shopify?page=home`)).text.includes('"keep"'), 'a draft goes to Shopify only once it is kept')
 check((await manage('/keep', { id: one.id })).text.includes('true') && (await ask(host, owner)).status === 200, 'a draft can be kept')

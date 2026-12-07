@@ -35,8 +35,8 @@ export async function visitDraft(env: Env, request: Request): Promise<Response |
   // What runs a React page's app. Shopify code made from a draft loads it from here (its <base> is the draft).
   if (url.pathname === '/we-live.js' && request.method === 'GET') return env.ASSETS.fetch(request)
   if (!(await realId(env, id))) return gone(404)
-  // Only the editor, its preview and the photos on the page. No email, webhooks, Claude links, shop or public pages.
-  const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(download|shopify|editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET')
+  // Only the editor, its previews and the photos on the page. No email, webhooks, Claude links, shop or public pages.
+  const allowed = /^\/owner\/[a-z0-9-]{20,60}(\/(download|shopify|editor|preview|files)(\/|$)|\/?$)/.test(url.pathname) || (/^\/media\/\d+(\.\w+)?$/.test(url.pathname) && request.method === 'GET') || (/^\/look\/[0-9a-z]{1,10}-[0-9a-f]{32}(\/[a-z0-9-]+){0,2}\/?$/.test(url.pathname) && request.method === 'GET')
   if (!allowed) return gone(404)
   env.DB = dataOf(env, id)
   env.draft = id

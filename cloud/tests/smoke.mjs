@@ -4037,7 +4037,10 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   const liveCsp = livePage.headers.get('content-security-policy') ?? ''
   check(liveHtml.includes('>About us<') && liveHtml.includes('onclick="toggleMenu()"') && liveHtml.includes('function toggleMenu()') && liveHtml.includes('src="https://cdn.example.com/lib.js"') && liveHtml.includes(`const pic='${added.url}'`) && liveHtml.includes('window.fromFile = "<\\/script>"') && !liveHtml.includes('alert(2)'), "after editing, the public page has the owner's change and its own code", liveHtml.slice(-900))
   check(liveCsp.startsWith('sandbox allow-scripts') && !liveCsp.includes('allow-same-origin') && !liveCsp.includes('allow-top-navigation'), 'that code is caged: it has no part in this site', liveCsp)
-  check(!(await (await fetch(`${owner}/preview/up-test`)).text()).includes('function toggleMenu()'), 'the preview, whose address is secret, runs none of it')
+  // The preview's address holds the owner's secret, so a page with its own code is previewed at an address without it.
+  const lookAnswer = await fetch(`${owner}/preview/up-test`)
+  const lookHtml = await lookAnswer.text()
+  check(/\/look\/[0-9a-z]+-[0-9a-f]{32}\/up-test$/.test(lookAnswer.url) && !lookAnswer.url.includes(owner.split('/').pop()) && lookHtml.includes('function toggleMenu()') && !lookHtml.includes(owner.split('/').pop()) && (lookAnswer.headers.get('content-security-policy') ?? '').startsWith('sandbox allow-scripts') && lookAnswer.headers.get('x-robots-tag') === 'noindex', 'its preview runs the code caged, at an address without the secret', lookAnswer.url)
   check((await fetch(`${base}${added.url}`)).headers.get('access-control-allow-origin') === '*', 'a caged page may read its fonts')
   check(!((await fetch(base)).headers.get('content-security-policy') ?? '').includes('allow-scripts'), 'other pages stay without code')
   const byFile = await fetch(`${base}/up-test.html?x=1`, { redirect: 'manual' })
@@ -4083,7 +4086,7 @@ check((await restorePost({ finish: true, site: savedBackup.site }, restoreStart.
   const again = await call('save_page_code', { slug: 'code-test', html })
   check(again.isError && again.text.includes('replace true'), 'save_page_code never replaces a page without being told to')
   const shown = await (await fetch(saved.data.preview ?? `${base}/code-test`)).text()
-  check(shown.includes('Written freely') && shown.includes('letter-spacing:3px') && shown.includes('rgb(1, 2, 3)') && !shown.includes("RAN-' + (1 + 1)"), 'the owner sees its words and both style sheets, and its code does not run there', shown.slice(0, 400))
+  check(shown.includes('Written freely') && shown.includes('letter-spacing:3px') && shown.includes('rgb(1, 2, 3)') && shown.includes("RAN-' + (1 + 1)"), 'the owner sees its words, both style sheets and its code, in the caged preview', shown.slice(0, 400))
   const codePage = await call('get_page', { slug: 'code-test' })
   check(codePage.data.look?.includes('save_page_code'), 'get_page tells Claude a code page can be written again with save_page_code', codePage.text)
   await call('publish_site')

@@ -21,7 +21,7 @@ import { cagedHeaders, copyHeaders, escapeHtml, html, notFound, privateHeaders, 
 import { loadItems, showImage } from './items'
 import { alternates, extraLanguages, keepLanguage, languageName, localizePage, localizeSite, mainLanguage, siteLanguages } from './languages'
 import { createMcpServer } from './mcp'
-import { addSubscriber, handleNewsLink, runNews } from './news'
+import { addSubscriber, handleNewsLink, runNews, siteSignature } from './news'
 import { followRedirect } from './moving'
 import { browserWords, officeText } from './office-words'
 import { claimSite, getSite, isOwner, setupPage, shell } from './owner'
@@ -108,6 +108,44 @@ async function showPage(request: Request, env: Env, url: URL, site: SiteRow, slu
   return html(rendered, 200, isCopyPage(blocks) ? copyHeaders : securityHeaders)
 }
 
+// A preview address for pages with their own code. It shows the unpublished copy of those pages and nothing else, for
+// two hours, so the page's code may read it: with it, nobody can open the back office or change anything.
+const lookHours = 2
+async function lookPass(env: Env, siteId: number) {
+  const until = (Math.floor(Date.now() / 3_600_000) + lookHours).toString(36)
+  return `${until}-${await siteSignature(env, siteId, `look:${until}`)}`
+}
+async function lookPassValid(env: Env, siteId: number, pass: string) {
+  const [until, signature] = /^([0-9a-z]{1,10})-([0-9a-f]{32})$/.exec(pass)?.slice(1) ?? []
+  if (!until || parseInt(until, 36) * 3_600_000 < Date.now()) return false
+  return (await siteSignature(env, siteId, `look:${until}`)) === signature
+}
+
+/** The unpublished copy of a page with its own code, run like the live page: the code works, in the same cage. */
+async function showLook(env: Env, url: URL, working: SiteRow, parts: string[]) {
+  if (!(await lookPassValid(env, working.id, parts[0] ?? ''))) return notFound()
+  const settings = JSON.parse(working.settings) as Settings
+  const language = extraLanguages(settings).includes(parts[1]) ? parts[1] : null
+  const rest = parts.slice(language ? 2 : 1).filter(Boolean)
+  const slug = rest[0] ?? 'home'
+  if (rest.length > 1 || !/^[a-z0-9-]{1,100}$/.test(slug)) return notFound()
+  const site = localizeSite(working, language)
+  const found = await findWorkingPage(env, site, slug)
+  if (!found) return notFound()
+  const page = localizePage({ ...found, blocks: JSON.parse(found.blocks) as Block[] }, language)
+  const blocks = page.blocks
+  // Only pages with their own code: the others are previewed at the owner's own address.
+  if (!isCopyPage(blocks) || !(blocks[0].scripts || blocks[0].app)) return notFound()
+  const block = blocks[0]
+  const { results } = await env.DB.prepare('SELECT slug FROM pages WHERE site_id = ?').bind(site.id).all<{ slug: string }>()
+  const slugs = new Set(results.map((row) => row.slug))
+  const base = `/look/${parts[0]}${language ? `/${language}` : ''}`
+  // Links to the site's own pages stay in the preview.
+  const body = renderCopy(site, page, block, `${url.origin}/`, true, false, await siteShop(env, site))
+    .replace(/href="\/([a-z0-9-]*)((?:[?#][^"]*)?)"/g, (match, target: string, after: string) => (!target || slugs.has(target) ? `href="${base}${target && target !== 'home' ? `/${target}` : ''}${after}"` : match))
+  return html(body, 200, { ...cagedHeaders, 'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex' })
+}
+
 /** Shows the owner, or staff who edit pages, the unpublished copy of a page, with its menu links staying inside the preview. In an extra language, it marks what isn't translated yet. */
 async function showPreview(env: Env, url: URL, working: SiteRow, desk: Desk, parts: string[]) {
   const settings = JSON.parse(working.settings) as Settings
@@ -119,6 +157,8 @@ async function showPreview(env: Env, url: URL, working: SiteRow, desk: Desk, par
   if (!found) return html(shell(t.previewTitle, `<h1>${t.previewMissing}</h1><p><a href="${escapeHtml(desk.base)}/pages">${t.seeYourPages}</a></p>`, false, t.lang), 404, privateHeaders)
   const page = localizePage({ ...found, blocks: JSON.parse(found.blocks) as Block[] }, language)
   const blocks = page.blocks
+  // A page with its own code is shown where that code can run, at an address without the owner's secret.
+  if (isCopyPage(blocks) && (blocks[0].scripts || blocks[0].app)) return see(url, `/look/${await lookPass(env, working.id)}${language ? `/${language}` : ''}${slug === 'home' ? '' : `/${slug}`}`)
   const [items, records, { results }] = await Promise.all([
     loadItems(env, site.id, blocks, language),
     loadPageRecords(env, site.id, blocks, { admin: false, customer: null }).then((loaded) => loadTableBlocks(env, site.id, blocks, { admin: false, customer: null }, url.searchParams, loaded)),
@@ -276,7 +316,7 @@ async function answer(request: Request, env: Env): Promise<Response> {
     const site = liveSite(working)
     if (url.pathname === '/setup') return see(url, '/')
     if (url.pathname === '/robots.txt') {
-      return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /owner/\nDisallow: /staff\nDisallow: /mcp/\nDisallow: /api/\nDisallow: /data/\nDisallow: /frame/\nDisallow: /account\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order/\nDisallow: /login\nDisallow: /signup\nDisallow: /reset/\nDisallow: /newsletter/\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain' } })
+      return new Response(`User-agent: *\nDisallow: /admin\nDisallow: /owner/\nDisallow: /look/\nDisallow: /staff\nDisallow: /mcp/\nDisallow: /api/\nDisallow: /data/\nDisallow: /frame/\nDisallow: /account\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order/\nDisallow: /login\nDisallow: /signup\nDisallow: /reset/\nDisallow: /newsletter/\nSitemap: ${url.origin}/sitemap.xml\n`, { headers: { 'Content-Type': 'text/plain' } })
     }
     // Recheck the current database state: the request's site snapshot may predate
     // a restore or publication. A restore stays private even if publish races it.
@@ -285,6 +325,8 @@ async function answer(request: Request, env: Env): Promise<Response> {
       const response = await sitemap(env, url, site)
       return await draftStarter() ? notFound() : response
     }
+
+    if (parts[0] === 'look' && request.method === 'GET') return await showLook(env, url, working, parts.slice(1))
 
     if (parts[0] === 'mcp' || parts[0] === 'owner') {
       // A wrong code looks the same as a page that doesn't exist.

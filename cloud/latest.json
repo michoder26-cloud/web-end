@@ -1,4 +1,4 @@
 {
-  "version": "0.73.0",
-  "notes": "A bigger library for your AI: 19 books instead of 6, adding SEO, animation, writing, marketing, security, speed, accessibility and more design books, each with its author and licence."
+  "version": "0.74.0",
+  "notes": "The preview now runs your page's own code: menus, sliders and apps work there as on the live site, at a private preview address that holds no owner secret and lasts two hours."
 }
