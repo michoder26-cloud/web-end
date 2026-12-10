@@ -19,10 +19,12 @@ export function canFreePage(blocks: Block[], translations?: string | null) {
 /** What a new website's first page starts with, in the owner's language. */
 export function firstSections(settings: Settings): Block[] {
   const th = settings.language === 'th'
+  const de = !th && (settings.language?.toLowerCase() ?? '').startsWith('de')
+  const say = (thai: string, german: string, english: string) => (th ? thai : de ? german : english)
   return [
-    { type: 'hero', eyebrow: th ? 'คำโปรยสั้น ๆ' : 'A short line', heading: th ? 'หัวข้อหลัก' : 'Your main heading', text: th ? 'อธิบายสั้น ๆ ว่าคุณทำอะไร' : 'Say in a sentence what you do.', buttonLabel: th ? 'ติดต่อเรา' : 'Contact us', buttonHref: '#contact' },
-    { type: 'features', heading: th ? 'สิ่งที่เรามีให้' : 'What we offer', items: [1, 2, 3].map((n) => ({ title: th ? `บริการที่ ${n}` : `Offer ${n}`, text: th ? 'คำอธิบายสั้น ๆ' : 'A short description.' })) },
-    { type: 'text', id: 'contact', heading: th ? 'ติดต่อเรา' : 'Contact', body: th ? 'บอกลูกค้าว่าติดต่อคุณได้อย่างไร' : 'Tell people how to reach you.' },
+    { type: 'hero', eyebrow: say('คำโปรยสั้น ๆ', 'Eine kurze Zeile', 'A short line'), heading: say('หัวข้อหลัก', 'Ihre Hauptüberschrift', 'Your main heading'), text: say('อธิบายสั้น ๆ ว่าคุณทำอะไร', 'Sagen Sie in einem Satz, was Sie machen.', 'Say in a sentence what you do.'), buttonLabel: say('ติดต่อเรา', 'Kontakt aufnehmen', 'Contact us'), buttonHref: '#contact' },
+    { type: 'features', heading: say('สิ่งที่เรามีให้', 'Unser Angebot', 'What we offer'), items: [1, 2, 3].map((n) => ({ title: say(`บริการที่ ${n}`, `Angebot ${n}`, `Offer ${n}`), text: say('คำอธิบายสั้น ๆ', 'Eine kurze Beschreibung.', 'A short description.') })) },
+    { type: 'text', id: 'contact', heading: say('ติดต่อเรา', 'Kontakt', 'Contact'), body: say('บอกลูกค้าว่าติดต่อคุณได้อย่างไร', 'Sagen Sie Ihren Kunden, wie sie Sie erreichen.', 'Tell people how to reach you.') },
   ]
 }
 

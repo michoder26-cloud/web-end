@@ -30,6 +30,9 @@ import type { Block, Env, Settings, SiteRow } from './types'
 
 const editorHeaders = { ...privateHeaders, 'Content-Security-Policy': privateHeaders['Content-Security-Policy'].replace("script-src 'none'", "script-src 'self'") }
 
+// Messages that were only ever in English: German sites get them in German, Thai and English sites as before.
+const inGerman = (site: SiteRow, german: string, english: string) => (officeText(site).lang === 'de' ? german : english)
+
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { headers: { ...privateHeaders, 'Cache-Control': 'no-store', 'Content-Type': 'application/json' }, status })
 
 // What the editor's settings panel may show: the catalog's own fields, without lists (those are edited in place).
@@ -83,7 +86,7 @@ export async function editorPage(env: Env, site: SiteRow, desk: Desk, slug: stri
   }
   // The data is read by the script, never run: "<" is escaped so the text can't close the tag.
   const embedded = JSON.stringify(data).replace(/</g, '\\u003c')
-  const lang = t.lang === 'th' ? 'th' : 'en'
+  const lang = t.lang === 'th' ? 'th' : t.lang === 'de' ? 'de' : 'en'
   return html(
     `<!doctype html>
 <html lang="${lang}">
@@ -91,13 +94,13 @@ export async function editorPage(env: Env, site: SiteRow, desk: Desk, slug: stri
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>${escapeHtml(settings.name)}: ${lang === 'th' ? 'แก้ไขเว็บ' : 'Edit site'}</title>
+<title>${escapeHtml(settings.name)}: ${lang === 'th' ? 'แก้ไขเว็บ' : lang === 'de' ? 'Website bearbeiten' : 'Edit site'}</title>
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/editor.css">
 </head>
 <body class="ed-body" data-style="${escapeHtml(style)}" style="${escapeHtml(vars)}">
-<div id="editor"><noscript><p class="ed-noscript">${lang === 'th' ? 'ตัวแก้เว็บต้องใช้ JavaScript ใช้ฟอร์มแก้ไขแทนได้ที่' : 'The editor needs JavaScript. Use the form editor instead at'} <a href="${escapeHtml(desk.base)}/page/${escapeHtml(slug)}">${escapeHtml(desk.base)}/page/${escapeHtml(slug)}</a></p></noscript></div>
+<div id="editor"><noscript><p class="ed-noscript">${lang === 'th' ? 'ตัวแก้เว็บต้องใช้ JavaScript ใช้ฟอร์มแก้ไขแทนได้ที่' : lang === 'de' ? 'Der Editor braucht JavaScript. Nutzen Sie stattdessen das Formular unter' : 'The editor needs JavaScript. Use the form editor instead at'} <a href="${escapeHtml(desk.base)}/page/${escapeHtml(slug)}">${escapeHtml(desk.base)}/page/${escapeHtml(slug)}</a></p></noscript></div>
 <script id="editor-data" type="application/json">${embedded}</script>
 <script src="/editor.js"></script>
 </body>
@@ -142,10 +145,13 @@ const copyEditorHeaders = { ...editorHeaders, 'Content-Security-Policy': editorH
 function copyEditor(env: Env, site: SiteRow, desk: Desk, slug: string, title: string, block: Parameters<typeof renderCopy>[2]) {
   const t = officeText(site)
   const th = t.lang === 'th'
+  const de = t.lang === 'de'
+  // Picks the owner's words: Thai, German or English.
+  const say = (thai: string, german: string, english: string) => (th ? thai : de ? german : english)
   const page = renderCopy(site, { description: '', slug, title }, block, '/', false, true)
-  const data = JSON.stringify({ base: desk.base, download: desk.accountOwner, draft: Boolean(desk.draft), video: videoLimit(env), lang: th ? 'th' : 'en', slug }).replace(/</g, '\\u003c')
+  const data = JSON.stringify({ base: desk.base, download: desk.accountOwner, draft: Boolean(desk.draft), video: videoLimit(env), lang: th ? 'th' : de ? 'de' : 'en', slug }).replace(/</g, '\\u003c')
   const canPublish = allows(desk, 'publish') && !desk.draft
-  const bar = `<div id="we-edit-bar" role="toolbar"><a href="${escapeHtml(desk.base)}/dashboard" target="_top">${th ? '← แดชบอร์ด' : '← Dashboard'}</a><span id="we-edit-status">${th ? 'คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์' : 'Click to select, drag to move, double-click to type'}</span><label id="we-edit-free-label"><input id="we-edit-free" type="checkbox">${th ? 'วางแทรกระหว่างส่วน' : 'Drop between parts'}</label><button id="we-edit-doctor" type="button">${th ? '🩺 หมอเว็บ' : '🩺 Site doctor'}</button><button id="we-edit-layers" type="button">${th ? '🗂 เลเยอร์' : '🗂 Layers'}</button><button id="we-edit-add" type="button">${th ? '➕ เพิ่ม' : '➕ Add'}</button><button id="we-edit-undo" type="button" disabled title="Ctrl+Z">${th ? '↶ เลิกทำ' : '↶ Undo'}</button><button id="we-edit-redo" type="button" disabled title="Ctrl+Y">${th ? '↷ ทำซ้ำ' : '↷ Redo'}</button><button id="we-edit-help" type="button" title="?">?</button><button id="we-edit-save" type="button" disabled>${th ? 'บันทึก' : 'Save'}</button>${canPublish ? `<button id="we-edit-publish" type="button">${th ? 'เผยแพร่' : 'Publish'}</button>` : ''}</div>`
+  const bar = `<div id="we-edit-bar" role="toolbar"><a href="${escapeHtml(desk.base)}/dashboard" target="_top">${say('← แดชบอร์ด', '← Dashboard', '← Dashboard')}</a><span id="we-edit-status">${say('คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์', 'Klicken zum Auswählen, ziehen zum Verschieben, Doppelklick zum Tippen', 'Click to select, drag to move, double-click to type')}</span><label id="we-edit-free-label"><input id="we-edit-free" type="checkbox">${say('วางแทรกระหว่างส่วน', 'Zwischen Teile einfügen', 'Drop between parts')}</label><button id="we-edit-doctor" type="button">${say('🩺 หมอเว็บ', '🩺 Website-Doktor', '🩺 Site doctor')}</button><button id="we-edit-layers" type="button">${say('🗂 เลเยอร์', '🗂 Ebenen', '🗂 Layers')}</button><button id="we-edit-add" type="button">${say('➕ เพิ่ม', '➕ Hinzufügen', '➕ Add')}</button><button id="we-edit-undo" type="button" disabled title="Ctrl+Z">${say('↶ เลิกทำ', '↶ Rückgängig', '↶ Undo')}</button><button id="we-edit-redo" type="button" disabled title="Ctrl+Y">${say('↷ ทำซ้ำ', '↷ Wiederholen', '↷ Redo')}</button><button id="we-edit-help" type="button" title="?">?</button><button id="we-edit-save" type="button" disabled>${say('บันทึก', 'Speichern', 'Save')}</button>${canPublish ? `<button id="we-edit-publish" type="button">${say('เผยแพร่', 'Veröffentlichen', 'Publish')}</button>` : ''}</div>`
   const tools = `${bar}<script id="copy-edit-data" type="application/json">${data}</script><link rel="stylesheet" href="/copy-editor.css"><script src="/video-upload.js"></script><script src="/copy-editor.js"></script>`
   return html(page.replace(/<\/body>\s*<\/html>\s*$/, `${tools}</body></html>`).replace('<head>', '<head><meta name="robots" content="noindex">'), 200, copyEditorHeaders)
 }
@@ -259,7 +265,7 @@ async function panelData(env: Env, site: SiteRow, desk: Desk) {
 }
 
 async function saveSettings(request: Request, env: Env, site: SiteRow, desk: Desk) {
-  if (desk.staff) return json({ error: 'Only the owner can change these settings.' }, 403)
+  if (desk.staff) return json({ error: inGerman(site, 'Nur der Inhaber kann diese Einstellungen ändern.', 'Only the owner can change these settings.') }, 403)
   const body = (await request.json().catch((): null => null)) as Record<string, unknown> | null
   // Empty boxes come as null: they remove the setting, so they are not checked like values.
   const given = Object.fromEntries(Object.entries(body ?? {}).filter(([, value]) => value !== null && value !== ''))
@@ -276,7 +282,7 @@ async function saveSettings(request: Request, env: Env, site: SiteRow, desk: Des
 }
 
 async function saveProduct(request: Request, env: Env, site: SiteRow, desk: Desk) {
-  if (!allows(desk, 'products')) return json({ error: 'You may not change products.' }, 403)
+  if (!allows(desk, 'products')) return json({ error: inGerman(site, 'Sie dürfen keine Produkte ändern.', 'You may not change products.') }, 403)
   const body = (await request.json().catch((): null => null)) as Record<string, unknown> | null
   const id = typeof body?.id === 'number' && Number.isInteger(body.id) && body.id > 0 ? body.id : undefined
   if (body?.delete === true && id) {
@@ -291,7 +297,7 @@ async function saveProduct(request: Request, env: Env, site: SiteRow, desk: Desk
   if (!parsed.success) return json({ error: firstProblem(parsed.error), field: parsed.error.issues[0]?.path[0] ?? null }, 400)
   if (!id) {
     const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM items WHERE site_id = ?').bind(site.id).first<{ total: number }>()
-    if ((count?.total ?? 0) >= 500) return json({ error: 'A site can have up to 500 items.' }, 400)
+    if ((count?.total ?? 0) >= 500) return json({ error: inGerman(site, 'Eine Website kann bis zu 500 Einträge haben.', 'A site can have up to 500 items.') }, 400)
   }
   const saved = await writeItem(env, site.id, parsed.data, id)
   return saved ? json({ ok: true, id: saved }) : json({ error: 'not found' }, 404)
@@ -299,7 +305,7 @@ async function saveProduct(request: Request, env: Env, site: SiteRow, desk: Desk
 
 /** Brings the products of the owner's Shopify shop in, one page of the shop's list per call. */
 async function pullShopify(request: Request, env: Env, site: SiteRow, desk: Desk) {
-  if (!allows(desk, 'products')) return json({ error: 'You may not change products.' }, 403)
+  if (!allows(desk, 'products')) return json({ error: inGerman(site, 'Sie dürfen keine Produkte ändern.', 'You may not change products.') }, 403)
   const body = (await request.json().catch((): null => null)) as { page?: unknown; shop?: unknown } | null
   const page = typeof body?.page === 'number' && Number.isInteger(body.page) && body.page >= 1 && body.page <= 10 ? body.page : 1
   const result = await pullFromShopify(env, site, typeof body?.shop === 'string' ? body.shop : '', page)
@@ -310,14 +316,14 @@ async function pullShopify(request: Request, env: Env, site: SiteRow, desk: Desk
 async function newPage(request: Request, env: Env, site: SiteRow, desk: Desk) {
   const body = (await request.json().catch((): null => null)) as { from?: unknown; title?: unknown } | null
   const title = String(body?.title ?? '').trim().slice(0, 120)
-  if (!title) return json({ error: 'Give the page a name.' }, 400)
+  if (!title) return json({ error: inGerman(site, 'Geben Sie der Seite einen Namen.', 'Give the page a name.') }, 400)
   // From a page moved from another website: the new page is a copy of it, with its look, to change from there.
   const from = typeof body?.from === 'string' && /^[a-z0-9-]{1,60}$/.test(body.from) ? await env.DB.prepare('SELECT blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, body.from).first<{ blocks: string }>() : null
   const fromBlocks = from ? (JSON.parse(from.blocks) as Block[]) : null
   // A page drawn here from sections starts new with its title, and opens in the free drag editor all the same.
   const startWith = fromBlocks && isCopyPage(fromBlocks) && fromBlocks[0].source !== 'web-end' ? from!.blocks : JSON.stringify([{ type: 'hero', heading: title }])
   const { results } = await env.DB.prepare('SELECT slug FROM pages WHERE site_id = ?').bind(site.id).all<{ slug: string }>()
-  if (results.length >= maxPagesPerSite) return json({ error: `A site can have up to ${maxPagesPerSite} pages.` }, 400)
+  if (results.length >= maxPagesPerSite) return json({ error: inGerman(site, `Eine Website kann bis zu ${maxPagesPerSite} Seiten haben.`, `A site can have up to ${maxPagesPerSite} pages.`) }, 400)
   const taken = new Set(results.map((row) => row.slug))
   const base = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50).replace(/-+$/, '') || 'page'
   let slug = pageSlugSchema.safeParse(base).success && !taken.has(base) ? base : ''
@@ -330,7 +336,7 @@ async function newPage(request: Request, env: Env, site: SiteRow, desk: Desk) {
 
 /** Deletes the page being edited. The home page stays: every site has one. */
 async function deletePage(env: Env, site: SiteRow, slug: string) {
-  if (slug === 'home') return json({ error: officeText(site).lang === 'th' ? 'ลบหน้าแรกไม่ได้' : 'The home page cannot be deleted.' }, 400)
+  if (slug === 'home') return json({ error: ({ th: 'ลบหน้าแรกไม่ได้', de: 'Die Startseite kann nicht gelöscht werden.', en: 'The home page cannot be deleted.' })[officeText(site).lang] }, 400)
   await rememberPage(env, site.id, slug)
   const result = await env.DB.prepare('DELETE FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).run()
   return result.meta.changes ? json({ ok: true }) : json({ error: 'not found' }, 404)
@@ -349,8 +355,8 @@ async function changeOrder(request: Request, env: Env, site: SiteRow, desk: Desk
 }
 
 async function publishNow(env: Env, site: SiteRow, desk: Desk) {
-  if (!allows(desk, 'publish') || desk.draft) return json({ error: 'You may not publish.' }, 403)
-  const published = await publishVersion(env, site, officeText(site).lang === 'th' ? 'เผยแพร่จากตัวแก้เว็บ' : 'Published from the editor')
+  if (!allows(desk, 'publish') || desk.draft) return json({ error: inGerman(site, 'Sie dürfen nicht veröffentlichen.', 'You may not publish.') }, 403)
+  const published = await publishVersion(env, site, ({ th: 'เผยแพร่จากตัวแก้เว็บ', de: 'Im Editor veröffentlicht', en: 'Published from the editor' })[officeText(site).lang])
   return published.error ? json({ error: published.error }, 409) : json({ ok: true, version: published.id })
 }
 
@@ -388,11 +394,11 @@ async function showRevision(env: Env, site: SiteRow, slug: string, id: number) {
 async function restoreFromHistory(request: Request, env: Env, site: SiteRow, desk: Desk, slug: string) {
   const body = (await request.json().catch((): null => null)) as { id?: unknown; site?: unknown } | null
   const id = typeof body?.id === 'number' && Number.isInteger(body.id) && body.id > 0 ? body.id : null
-  if (!id) return json({ error: 'Choose a version.' }, 400)
+  if (!id) return json({ error: inGerman(site, 'Wählen Sie eine Version.', 'Choose a version.') }, 400)
   if (body?.site === true) {
     // The whole site back to a published version: the live site changes at once, so only those who may publish.
-    if (!allows(desk, 'publish')) return json({ error: 'You may not publish.' }, 403)
-    return (await restoreVersion(env, site, id)) ? json({ ok: true }) : json({ error: officeText(site).lang === 'th' ? 'ย้อนกลับไม่ได้ ลองโหลดหน้าใหม่แล้วลองอีกครั้ง' : 'That version could not be restored. Reload and try again.' }, 409)
+    if (!allows(desk, 'publish')) return json({ error: inGerman(site, 'Sie dürfen nicht veröffentlichen.', 'You may not publish.') }, 403)
+    return (await restoreVersion(env, site, id)) ? json({ ok: true }) : json({ error: ({ th: 'ย้อนกลับไม่ได้ ลองโหลดหน้าใหม่แล้วลองอีกครั้ง', de: 'Diese Version konnte nicht wiederhergestellt werden. Laden Sie die Seite neu und versuchen Sie es noch einmal.', en: 'That version could not be restored. Reload and try again.' })[officeText(site).lang] }, 409)
   }
   // One page back to a saved copy. The page as it is now is kept first, so this can be undone the same way.
   return (await restorePageRevision(env, site.id, slug, id)) ? json({ ok: true }) : notFound()

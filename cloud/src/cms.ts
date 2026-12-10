@@ -169,7 +169,7 @@ export const office = (site: SiteRow, at: Desk | string, title: string, body: st
   const identity = desk.staff ? escapeHtml(desk.staff.name) : escapeHtml(settings.name)
   const who = desk.staff
     ? `<div class="cms-user"><span>${t.staffLoggedIn(identity)}</span><form action="/logout" method="post"><button class="button button--small button--ghost" type="submit">${t.logOut}</button></form></div>`
-    : `<div class="cms-user"><span>${copy.workspace}</span><strong>${identity}</strong></div>`
+    : `<div class="cms-user"><span>${copy.workspace}</span><strong>${identity}</strong>${desk.base === '/admin' ? `<form action="/admin/logout" method="post"><button class="button button--small button--ghost" type="submit">${t.logOut}</button></form>` : ''}</div>`
   return html(
     shell(
       `${settings.name}: ${title}`,
