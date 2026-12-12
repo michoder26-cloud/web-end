@@ -1,4 +1,4 @@
 {
-  "version": "0.75.0",
-  "notes": "The drag editor speaks German on German websites, owners can sign out of the back office, and edits made while a save is running are no longer lost."
+  "version": "0.76.0",
+  "notes": "Mix websites: take parts from another page or website into the page you are editing, and each part keeps its look. Air hands: move, resize and throw away parts with your hands in front of the webcam; the camera picture never leaves your computer."
 }
