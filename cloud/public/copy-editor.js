@@ -2546,7 +2546,7 @@
   // pressed. Only that page is told and heard. If it does not answer (an older tktf.at), the toolbar stays here.
   if (parentOrigin) {
     const bar = document.getElementById('we-edit-bar')
-    const ids = { undo: 'we-edit-undo', redo: 'we-edit-redo', add: 'we-edit-add', layers: 'we-edit-layers', doctor: 'we-edit-doctor', history: 'we-edit-history', phone: 'we-edit-phone', help: 'we-edit-help', download: 'we-edit-download', save: 'we-edit-save', publish: 'we-edit-publish' }
+    const ids = { undo: 'we-edit-undo', redo: 'we-edit-redo', add: 'we-edit-add', layers: 'we-edit-layers', doctor: 'we-edit-doctor', history: 'we-edit-history', phone: 'we-edit-phone', help: 'we-edit-help', download: 'we-edit-download', save: 'we-edit-save', publish: 'we-edit-publish', mix: 'we-mix-open', hands: 'we-hands-open' }
     const byId = (key) => document.getElementById(ids[key])
     const state = () => ({
       undo: !byId('undo').disabled,
@@ -2565,6 +2565,9 @@
       help: !help.hidden,
       pages: Boolean(pagesPanel && !pagesPanel.hidden),
       pageCount,
+      // Mix websites and Air hands (mix.js, hands.js) add their own buttons; null while a button is not there.
+      mix: byId('mix') ? byId('mix').getAttribute('aria-expanded') === 'true' : null,
+      hands: byId('hands') ? byId('hands').getAttribute('aria-pressed') === 'true' : null,
     })
     let timer
     const send = () => {
@@ -2572,7 +2575,7 @@
       timer = setTimeout(() => window.parent.postMessage({ type: 'we-bar', state: state() }, parentOrigin), 40)
     }
     const watch = new MutationObserver(send)
-    watch.observe(bar, { subtree: true, attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true })
+    watch.observe(bar, { subtree: true, attributes: true, attributeFilter: ['disabled', 'aria-expanded', 'aria-pressed'], childList: true, characterData: true })
     for (const part of [addMenu, layers, doctor, historyPanel, phoneView, help]) watch.observe(part, { attributes: true, attributeFilter: ['hidden'] })
     // The pages panel is made the first time it opens; then it is watched too. A page count that arrives is told.
     pagesHeard = (made) => { if (made) watch.observe(made, { attributes: true, attributeFilter: ['hidden'] }); send() }

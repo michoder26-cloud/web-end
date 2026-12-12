@@ -1,4 +1,4 @@
 {
-  "version": "0.76.0",
-  "notes": "Mix websites: take parts from another page or website into the page you are editing, and each part keeps its look. Air hands: move, resize and throw away parts with your hands in front of the webcam; the camera picture never leaves your computer."
+  "version": "0.76.1",
+  "notes": "The Mix and Air hands buttons now also show in the toolbar when you edit inside tktf.at."
 }
