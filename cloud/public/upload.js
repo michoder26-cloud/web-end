@@ -2,6 +2,7 @@
 ;(() => {
   const root = document.getElementById('we-files')
   const base = root.dataset.base
+  const mix = Boolean(root.dataset.mix) && parent !== window
   const say = {
     th: { noProject: 'ลิงก์นี้หมดอายุแล้ว ขอให้ AI ส่งโปรเจกต์มาใหม่', reading: 'กำลังอ่านไฟล์…', photo: (n, of) => `กำลังส่งรูปและฟอนต์ ${n}/${of}`, page: (n, of) => `กำลังทำหน้า ${n}/${of}`, done: 'เสร็จแล้ว', noHtml: 'ไม่พบไฟล์ .html ในสิ่งที่วาง', project: 'เปิดโปรเจกต์โค้ดนี้ไม่ได้ (รองรับ React ที่ใช้ Vite และ Next.js) ถ้ามีโฟลเดอร์ dist หรือ build ให้วางโฟลเดอร์นั้นแทน', building: 'กำลังประกอบโปรเจกต์… อาจใช้เวลาสักครู่', buildFailed: (n) => `ประกอบโปรเจกต์ไม่สำเร็จ: ${n}`, built: 'นี่คือโปรเจกต์โค้ด เราเก็บหน้าตาของทุกหน้าไว้ให้แก้ได้ ส่วนที่ทำงานด้วยโค้ด เช่น ล็อกอินหรือฐานข้อมูล ไม่ได้มาด้วย', blank: (n) => `หน้า ${n} ว่างเปล่า จึงข้ามไป (มักเป็นหน้าที่ต้องล็อกอินหรือใช้ฐานข้อมูล)`, tooBig: (n) => `${n} ใหญ่เกินไป จึงข้ามไป`, missing: (n) => `ไม่พบไฟล์ที่หน้าเว็บเรียกใช้: ${n}`, notKept: (n) => `ส่วนที่เอาเข้ามาไม่ได้: ${n}`, needs: 'ไฟล์ที่เลือกยังไม่ครบ เว็บนี้ต้องใช้ไฟล์เหล่านี้ด้วย:', needsHow: 'กด "เลือกโฟลเดอร์" แล้วเลือกโฟลเดอร์ของเว็บทั้งโฟลเดอร์ หรือลากทั้งโฟลเดอร์มาวาง', goOn: 'ทำต่อโดยไม่มีไฟล์เหล่านี้', byCode: 'บางส่วนของเว็บนี้สร้างด้วยโค้ด เช่น เมนูหรือรายการสินค้า อยากแก้แบบไหน?', all: 'แก้ได้ทุกส่วน', allHow: 'ลากและแก้ได้ทั้งหน้า แต่โค้ดจะหยุดทำงาน เช่น ตะกร้าสินค้าจะกดไม่ได้', keep: 'ให้โค้ดทำงานต่อ', keepHow: 'ตะกร้าและเมนูยังทำงาน แต่ส่วนที่โค้ดสร้างจะแก้ไม่ได้', noLook: (n) => `หน้า ${n} วาดตัวเองในเบราว์เซอร์นี้ไม่ได้ หน้าตาอาจไม่ครบในตัวแก้ ลองใช้ Chrome หรือ Edge`, still: (n) => `หน้า ${n} ใหญ่เกินกว่าที่โค้ดของมันจะทำงานบนเว็บได้ จึงจะแสดงแบบนิ่ง ๆ (ปุ่มหรือเมนูที่ใช้โค้ดจะไม่ขยับ)`, failed: 'ทำไม่สำเร็จ', large: 'หน้านี้ใหญ่เกินไป', empty: 'หน้านี้ว่าง', zip: 'เปิดไฟล์ ZIP นี้ไม่ได้' },
     de: { noProject: 'Dieser Link gilt nicht mehr. Bitten Sie die KI, das Projekt neu zu senden.', reading: 'Dateien werden gelesen…', photo: (n, of) => `Bilder und Schriften ${n}/${of}`, page: (n, of) => `Seite ${n}/${of}`, done: 'Fertig', noHtml: 'Keine .html-Datei gefunden.', project: 'Dieses Code-Projekt lässt sich nicht öffnen (es gehen React mit Vite und Next.js). Wenn es einen Ordner dist oder build gibt, legen Sie den ab.', building: 'Das Projekt wird gebaut… Das kann etwas dauern.', buildFailed: (n) => `Das Projekt ließ sich nicht bauen: ${n}`, built: 'Das ist ein Code-Projekt. Sie können das Aussehen jeder Seite bearbeiten; was durch Code geht, etwa Anmeldung oder Datenbank, kommt nicht mit.', blank: (n) => `Die Seite ${n} ist leer und wurde ausgelassen (meist braucht sie eine Anmeldung oder Datenbank).`, tooBig: (n) => `${n} ist zu groß und wurde ausgelassen`, missing: (n) => `Diese Datei fehlt: ${n}`, notKept: (n) => `Nicht übernommen: ${n}`, needs: 'Es fehlen noch Dateien. Diese Website braucht auch:', needsHow: 'Klicken Sie auf „Ordner wählen“ und nehmen Sie den ganzen Ordner der Website, oder ziehen Sie ihn hierher.', goOn: 'Ohne diese Dateien weiter', byCode: 'Teile dieser Website entstehen durch Code, zum Beispiel Menü oder Produkte. Was möchten Sie?', all: 'Alles bearbeiten', allHow: 'Sie können die ganze Seite ändern, aber der Code hört auf: ein Warenkorb zum Beispiel geht dann nicht.', keep: 'Code behalten', keepHow: 'Warenkorb und Menü gehen weiter, aber was der Code macht, lässt sich nicht ändern.', noLook: (n) => `Die Seite ${n} konnte sich in diesem Browser nicht zeichnen; im Editor kann etwas vom Aussehen fehlen. Versuchen Sie Chrome oder Edge.`, still: (n) => `Die Seite ${n} ist zu groß, als dass ihr Code auf der Website laufen könnte; sie bleibt still (Knöpfe oder Menüs mit Code bewegen sich nicht).`, failed: 'Das hat nicht geklappt', large: 'Diese Seite ist zu groß', empty: 'Diese Seite ist leer', zip: 'Dieses ZIP lässt sich nicht öffnen' },
@@ -311,8 +312,10 @@
       const [css, js] = [of(/\.css$/i), of(/\.m?js$/i)]
       const htmls = Object.keys(text).filter(isHtml).sort((a, b) => a.split('/').length - b.split('/').length || (/^index\.html?$/i.test(b) ? 1 : 0) - (/^index\.html?$/i.test(a) ? 1 : 0) || a.localeCompare(b)).slice(0, 60)
       const home = htmls.find((path) => /^index\.html?$/i.test(path)) ?? htmls[0]
-      const taken = new Set(['home'])
-      const pages = Object.fromEntries(htmls.map((path) => [path, path === home ? 'home' : slugOf(path, taken)]))
+      // For "Mix websites" nothing that is there may be replaced: every page gets a free address of its own.
+      const taken = new Set(['home', ...(mix ? await fetch(`${base}/editor/home/mix`).then((answer) => answer.json()).then((said) => said.slugs ?? []) : [])])
+      const pages = Object.fromEntries(htmls.map((path) => [path, path === home && !mix ? 'home' : slugOf(mix ? `mix-${path === home ? (/<title[^>]*>([^<]{1,60})/i.exec(text[path])?.[1] ?? 'website') : path}` : path, taken)]))
+      const added = []
       let made = 0
       const looks = {}
       for (const [index, path] of htmls.entries()) {
@@ -332,15 +335,17 @@
         const app = project && text[path].length <= 1_200_000 ? { app: text[path], route: routes[path] } : project ? { route: routes[path] } : {}
         if (project && !app.app) note(say.still(path))
         const uses = (names) => Object.fromEntries(Object.entries(names).filter(([name]) => Object.keys(css).some((sheet) => css[sheet].includes(name.split('/').pop())) || Object.keys(js).some((script) => js[script].includes(name.split('/').pop())) || page.html.includes(name.split('/').pop()) || page.html.includes(encodeURI(name.split('/').pop()))))
-        const answer = await fetch(`${base}/editor/${pages[path]}/add-page`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assets, css: uses(css), drawnCss: drawn?.css ?? '', html: page.html, js: project || (drawn?.byCode && choice === 'all') ? {} : uses(js), pages, path, slug: pages[path], ...app }) })
+        const answer = await fetch(`${base}/editor/${pages[path]}/add-page`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ assets, css: uses(css), drawnCss: drawn?.css ?? '', html: page.html, js: project || (drawn?.byCode && choice === 'all') ? {} : uses(js), pages, path, slug: pages[path], ...(mix ? { hidden: true } : app) }) })
         const said = await answer.json().catch(() => ({}))
         if (!said.ok) { note(`${path}: ${answer.status === 413 || said.error === 'large' ? say.large : say[said.error] || said.error || say.failed}`); continue }
         made++
+        added.push(said.slug)
         for (const name of said.missing ?? []) note(say.missing(name))
         if (said.notKept?.length) note(say.notKept(said.notKept.join(', ')))
       }
       if (!made) throw new Error(say.failed)
       status(say.done)
+      if (mix) { parent.postMessage({ type: 'we-mix-added', slugs: added, notes: [...notes.children].map((li) => li.textContent).slice(0, 5) }, location.origin); return }
       if (notes.children.length) document.getElementById('up-open').hidden = false
       else location.href = `${base}/editor/home`
     } catch (error) {

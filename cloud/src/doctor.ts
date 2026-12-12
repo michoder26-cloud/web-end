@@ -81,9 +81,12 @@ export const buyButtons = /<(button|a)\b[^>]*>\s*(?:<[^>]+>\s*)*(add to (cart|ba
 /** Words that show a hand-written page's buttons or forms are not linked to the back office yet. */
 export const unlinkedSay = /not (connected|linked|set up) yet|nothing was sent|coming soon[^<]{0,40}checkout|ยังไม่ได้เชื่อม|ยังไม่เชื่อม|noch nicht (verbunden|eingerichtet)/i
 
+// A website brought in only to take parts from ("Mix websites", upload.ts hidden): nobody visits it, so it is not examined.
+const mixSource = (page: PageRow) => !page.published && page.slug.startsWith('mix-')
+
 /** Everything the doctor finds, most important first, with a score out of 100. */
 export async function examineSite(env: Env, site: SiteRow, general: string[]) {
-  const { results: pages } = await env.DB.prepare('SELECT slug, title, description, published, blocks FROM pages WHERE site_id = ?').bind(site.id).all<PageRow>()
+  const pages = (await env.DB.prepare('SELECT slug, title, description, published, blocks FROM pages WHERE site_id = ?').bind(site.id).all<PageRow>()).results.filter((page) => !mixSource(page))
   const slugs = new Set(pages.map((page) => page.slug))
   const findings: Finding[] = []
   // Pages with their own code get the shop link (public/we-shop.js): it connects their buy buttons, cart and
@@ -148,7 +151,7 @@ const firstWords = (html: string) => {
 
 /** Fixes what can be fixed without AI. Returns how many findings it fixed. */
 export async function fixSite(env: Env, site: SiteRow, wanted?: { code?: string; page?: string }) {
-  const { results: pages } = await env.DB.prepare('SELECT slug, title, description, published, blocks FROM pages WHERE site_id = ?').bind(site.id).all<PageRow>()
+  const pages = (await env.DB.prepare('SELECT slug, title, description, published, blocks FROM pages WHERE site_id = ?').bind(site.id).all<PageRow>()).results.filter((page) => !mixSource(page))
   const slugs = new Set(pages.map((page) => page.slug))
   let fixed = 0
   const wants = (code: string, slug: string) => (!wanted?.code || wanted.code === code) && (!wanted?.page || wanted.page === slug)

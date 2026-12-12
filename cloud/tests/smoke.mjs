@@ -1528,7 +1528,7 @@ check(/^\/media\/\d+$/.test(visualUpload.url ?? '') && visualPhoto?.status === 2
   const freeHtml = await (await fetch(`${owner}/editor/${made.slug}`)).text()
   const freeStored = (await call('get_page', { slug: made.slug })).data
   const freeCopies = await copiesOf(made.slug)
-  check(freeHtml.includes('id="copy-edit-data"') && freeHtml.includes('src="/copy-editor.js"') && freeHtml.includes('@import url("/site.css")') && freeHtml.includes('Smoke extra page') && !/<script(?![^>]*(copy-edit-data|copy-editor\.js|video-upload\.js))/.test(freeHtml), 'a page of plain sections opens in the free drag editor with the site look', freeHtml.slice(0, 300))
+  check(freeHtml.includes('id="copy-edit-data"') && freeHtml.includes('src="/copy-editor.js"') && freeHtml.includes('@import url("/site.css")') && freeHtml.includes('Smoke extra page') && !/<script(?![^>]*(copy-edit-data|copy-editor\.js|video-upload\.js|mix\.js|hands\.js))/.test(freeHtml), 'a page of plain sections opens in the free drag editor with the site look', freeHtml.slice(0, 300))
   check(typeof freeStored.look === 'string' && freeStored.look.includes('own look') && freeCopies.pages?.length >= 1, 'it is kept as a free drag page, with the sections in its history', JSON.stringify(freeStored).slice(0, 300))
   check((await editorPost('home/delete-page')).status === 400, 'the editor never deletes the home page')
   const deleted = await editorPost(`${made.slug}/delete-page`)

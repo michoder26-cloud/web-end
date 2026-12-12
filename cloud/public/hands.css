@@ -1,0 +1,102 @@
+/* "Air hands" in the free editor (hands.js): the pointer of each hand, the lifted look of the held part, the small
+   camera picture and the first-use card. Everything lives in #we-hands, which the editor never saves.
+   Motion: transform and opacity only, a strong ease-out, 120-160 ms, no bounce. The place of a pointer is never
+   eased: the hand moves it, and the filter in hands-core.js keeps it steady. */
+#we-hands{--we-hand-blue:#125ee8;--we-hand-ease:cubic-bezier(.23,1,.32,1);position:fixed;inset:0;z-index:2147483640;pointer-events:none;font:500 13px/1.45 var(--we-font,"Inter","Segoe UI","Noto Sans Thai",system-ui,-apple-system,sans-serif);letter-spacing:0;text-transform:none;text-align:left;color:var(--we-ink,#1a1a19);-webkit-font-smoothing:antialiased}
+#we-hands,#we-hands *{box-sizing:border-box}
+#we-hands [hidden]{display:none!important}
+/* The page under the editor is someone's website: its own rules for p, li, button and so on must not leak in here. */
+#we-hands :is(div,p,h2,ul,li,footer,span,i,button,video,canvas,svg){margin:0;padding:0;border:0;min-width:0;min-height:0;max-width:none;max-height:none;float:none;background:none;box-shadow:none;text-shadow:none;text-indent:0;text-decoration:none;text-transform:none;letter-spacing:0;list-style:none;font-style:normal;opacity:1;filter:none;animation:none}
+#we-hands :is(li,p,h2,span,button)::before,#we-hands :is(li,p,h2,span,button)::after{content:none}
+
+/* ---- The button in the bar --------------------------------------------------------------------------------- */
+#we-hands-open{display:inline-flex;align-items:center;gap:6px;transition:transform 140ms cubic-bezier(.23,1,.32,1)}
+#we-hands-open svg{width:16px;height:16px;flex:none}
+#we-hands-open:active{transform:scale(.97)}
+#we-hands-open[aria-pressed="true"]{border-color:#125ee8;background:#125ee8;color:#fff}
+#we-hands-open:focus-visible{outline:2px solid #125ee8;outline-offset:2px}
+/* A phone has no room to wave at, and its camera faces the wrong way to hold it. */
+@media (max-width:760px){#we-hands-open{display:none!important}}
+
+/* ---- One pointer per hand: a soft glow that tightens into a ring when the fingers close ------------------------ */
+#we-hands .we-hand-dot{position:absolute;left:0;top:0;width:0;height:0;opacity:0;transition:opacity 140ms var(--we-hand-ease);will-change:transform}
+#we-hands .we-hand-dot.is-on{opacity:1}
+#we-hands .we-hand-dot i{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;transition:transform 140ms var(--we-hand-ease),opacity 140ms var(--we-hand-ease)}
+#we-hands .we-hand-glow{background:radial-gradient(circle,rgba(18,94,232,.55) 0,rgba(18,94,232,.28) 32%,rgba(18,94,232,0) 70%)}
+#we-hands .we-hand-core{transform:scale(.2);background:#fff;box-shadow:0 0 0 6px var(--we-hand-blue),0 2px 10px rgba(18,94,232,.5)}
+#we-hands .we-hand-ring{transform:scale(1.25);opacity:0;border:3px solid var(--we-hand-blue);box-shadow:0 0 0 1.5px #fff,inset 0 0 0 1.5px #fff,0 0 18px rgba(18,94,232,.55)}
+#we-hands .we-hand-dot.is-pinch .we-hand-glow{transform:scale(.62);opacity:.9}
+#we-hands .we-hand-dot.is-pinch .we-hand-core{transform:scale(.1);opacity:0}
+#we-hands .we-hand-dot.is-pinch .we-hand-ring{transform:scale(.55);opacity:1}
+/* A closed hand with nothing in it: the ring stays thin. */
+#we-hands .we-hand-dot.is-pinch:not(.is-hold) .we-hand-ring{border-width:2px;opacity:.7}
+
+/* ---- The held part: lifted off the page. Drawn here, over the part, so the part itself is not touched. --------- */
+#we-hands .we-hand-lift{position:absolute;left:0;top:0;border-radius:6px;opacity:0;outline:2px solid var(--we-hand-blue);outline-offset:3px;box-shadow:0 0 0 7px rgba(18,94,232,.12),0 26px 60px -18px rgba(18,94,232,.6),0 10px 24px -12px rgba(16,24,40,.35);transition:opacity 150ms var(--we-hand-ease)}
+#we-hands .we-hand-lift.is-on{opacity:1}
+#we-hands .we-hand-lift::after{content:"";position:absolute;inset:-3px;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(18,94,232,.07));transform:scale(.985);transition:transform 160ms var(--we-hand-ease)}
+#we-hands .we-hand-lift.is-on::after{transform:scale(1.012)}
+#we-hands .we-hand-lift.is-resize{outline-style:dashed}
+/* Thrown away: it leaves the way it was thrown, quicker than it came. */
+#we-hands .we-hand-lift.is-gone{opacity:0;transition:opacity 220ms var(--we-hand-ease),transform 220ms var(--we-hand-ease)}
+
+/* ---- Bottom left: the note, the three gestures, the camera picture ---------------------------------------------- */
+#we-hands .we-hand-side{position:absolute;left:12px;bottom:84px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(320px,calc(100vw - 24px));pointer-events:none}
+html.we-embedded #we-hands .we-hand-side{bottom:16px}
+#we-hands .we-hand-side>*{pointer-events:auto}
+#we-hands .we-hand-note{margin:0;padding:9px 12px;border-radius:8px;background:#1a1a19;color:#fff;box-shadow:var(--we-shadow,0 0 0 1px rgba(26,26,25,.06),0 10px 28px -8px rgba(26,26,25,.28));transition:opacity 160ms var(--we-hand-ease),transform 160ms var(--we-hand-ease)}
+@starting-style{#we-hands .we-hand-note{opacity:0;transform:translateY(6px)}}
+
+#we-hands .we-hand-cam{position:relative;width:200px;border-radius:14px;overflow:hidden;background:#0d1320;box-shadow:var(--we-shadow,0 0 0 1px rgba(26,26,25,.06),0 10px 28px -8px rgba(26,26,25,.28)),0 0 0 1px rgba(18,94,232,.35);transform-origin:left bottom;transition:opacity 160ms var(--we-hand-ease),transform 160ms var(--we-hand-ease)}
+@starting-style{#we-hands .we-hand-cam{opacity:0;transform:scale(.96)}}
+#we-hands .we-hand-cam video,#we-hands .we-hand-cam canvas{display:block;width:200px;height:150px}
+/* Like a mirror: the hand on the right of the picture is your right hand. */
+#we-hands .we-hand-cam video{object-fit:cover;transform:scaleX(-1);opacity:.82}
+#we-hands .we-hand-cam canvas{position:absolute;left:0;top:0}
+#we-hands .we-hand-cam-bar{display:flex;align-items:center;gap:6px;padding:5px 6px 5px 10px;background:#0d1320;color:#dfe7fb;font-size:12px}
+#we-hands .we-hand-cam-bar span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#we-hands .we-hand-live{flex:none!important;width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.22)}
+#we-hands button{margin:0;font:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;transition:transform 140ms var(--we-hand-ease),background-color 140ms ease}
+#we-hands button:active{transform:scale(.97)}
+#we-hands button:focus-visible{outline:2px solid var(--we-hand-blue);outline-offset:2px}
+#we-hands .we-hand-cam-bar button{flex:none;height:32px;padding:0 8px;border:0;border-radius:6px;background:rgba(255,255,255,.1);color:#fff;font-size:12px!important}
+@media (hover:hover) and (pointer:fine){#we-hands .we-hand-cam-bar button:hover{background:rgba(255,255,255,.2)}}
+/* The picture can be put away; the camera light of the computer still shows that it is on, and so does this bar. */
+#we-hands .we-hand-cam.is-small video,#we-hands .we-hand-cam.is-small canvas{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ---- Three gestures, drawn in line ------------------------------------------------------------------------------ */
+#we-hands .we-hand-moves{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;list-style:none}
+#we-hands .we-hand-moves li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;line-height:1.35;color:var(--we-ink-2,#55534e)}
+#we-hands .we-hand-moves svg{width:56px;height:44px;color:var(--we-hand-blue);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#we-hands .we-hand-moves svg .we-hand-part{stroke:var(--we-ink-3,#8a867f);stroke-dasharray:3 3}
+#we-hands .we-hand-tips{width:296px;max-width:100%;padding:10px 10px 12px;border:1px solid var(--we-line,#e7e4de);border-radius:12px;background:var(--we-surface,#fff);box-shadow:var(--we-shadow,0 0 0 1px rgba(26,26,25,.06),0 10px 28px -8px rgba(26,26,25,.28));transition:opacity 160ms var(--we-hand-ease),transform 160ms var(--we-hand-ease)}
+@starting-style{#we-hands .we-hand-tips{opacity:0;transform:translateY(6px)}}
+
+/* ---- The first-use card ----------------------------------------------------------------------------------------- */
+#we-hands .we-hand-veil{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(16,20,30,.28);pointer-events:auto;transition:opacity 180ms var(--we-hand-ease)}
+@starting-style{#we-hands .we-hand-veil{opacity:0}}
+#we-hands .we-hand-card{width:min(420px,100%);padding:22px 22px 18px;border:1px solid var(--we-line,#e7e4de);border-radius:16px;background:var(--we-surface,#fff);box-shadow:var(--we-shadow,0 0 0 1px rgba(26,26,25,.06),0 10px 28px -8px rgba(26,26,25,.28)),0 30px 80px -30px rgba(16,24,40,.5);transition:opacity 200ms var(--we-hand-ease),transform 200ms var(--we-hand-ease)}
+@starting-style{#we-hands .we-hand-card{opacity:0;transform:scale(.96)}}
+#we-hands .we-hand-card h2{margin:0 0 6px;font:600 17px/1.3 var(--we-font,system-ui,sans-serif);letter-spacing:-.005em;color:var(--we-ink,#1a1a19)}
+#we-hands .we-hand-card p{margin:0 0 16px;font-size:13.5px;color:var(--we-ink-2,#55534e)}
+#we-hands .we-hand-card .we-hand-moves{margin-bottom:18px;padding:12px 8px;border-radius:12px;background:var(--we-surface-2,#f6f5f2)}
+#we-hands .we-hand-card footer{display:flex;justify-content:flex-end;gap:8px}
+#we-hands .we-hand-card footer button{height:36px;padding:0 16px;border:1px solid var(--we-line-2,#d9d5cc);border-radius:9px;background:var(--we-surface,#fff);color:var(--we-ink,#1a1a19);font-weight:600}
+#we-hands .we-hand-card footer button.we-hand-go{border-color:var(--we-hand-blue);background:var(--we-hand-blue);color:#fff}
+@media (hover:hover) and (pointer:fine){
+  #we-hands .we-hand-card footer button:hover{background:var(--we-surface-2,#f6f5f2)}
+  #we-hands .we-hand-card footer button.we-hand-go:hover{background:#0f51c9}
+}
+
+/* Less motion: nothing grows, shrinks or slides. The pointers still follow the hands, and things still fade. */
+@media (prefers-reduced-motion:reduce){
+  #we-hands .we-hand-dot i,#we-hands .we-hand-lift::after,#we-hands button,#we-hands-open{transition:opacity 140ms ease}
+  #we-hands .we-hand-lift::after,#we-hands .we-hand-lift.is-on::after{transform:none}
+  #we-hands .we-hand-lift.is-gone{transition:opacity 160ms ease}
+  #we-hands .we-hand-note,#we-hands .we-hand-cam,#we-hands .we-hand-tips,#we-hands .we-hand-card{transition:opacity 160ms ease}
+  #we-hands button:active,#we-hands-open:active{transform:none}
+}
+@media (prefers-reduced-motion:reduce){@starting-style{#we-hands .we-hand-note,#we-hands .we-hand-cam,#we-hands .we-hand-tips,#we-hands .we-hand-card{transform:none}}}
+/* The card asks for the camera: nothing else on the screen can be pressed meanwhile, the editor's bar included. */
+#we-hands.we-hand-asking{z-index:2147483647}
+@media (pointer:coarse){#we-hands .we-hand-cam-bar button{height:44px}}

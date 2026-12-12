@@ -30,3 +30,9 @@ textarea { display: block; width: 100%; margin-bottom: 12px; padding: 12px; bord
 .up-answer:focus-visible { outline: 2px solid var(--up-brand); outline-offset: 2px; }
 .up-answer small { color: var(--up-soft); font-size: 14px; }
 .up-answer small:empty { display: none; }
+
+/* Inside the editor's Mix panel (files-page.ts, mix mode): no way back to click, and less room. */
+.up-mix .up-back { display: none; }
+.up-mix main { padding: 12px 16px 32px; }
+.up-mix h1 { margin-top: 8px; font-size: 24px; }
+.up-mix #up-drop { padding: 28px 16px; }

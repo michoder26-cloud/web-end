@@ -18,6 +18,8 @@ export const uploadSchema = z.object({
   css: texts.default({}),
   // The style rules the page's own code wrote when the browser ran it (Tailwind's, for example), so the editor shows its look.
   drawnCss: z.string().max(1_000_000).default(''),
+  // A page nobody visits: "Mix websites" keeps it only to take parts from (public/mix.js).
+  hidden: z.boolean().optional(),
   html: z.string().min(1).max(1_500_000),
   js: texts.default({}),
   pages: z.record(path, pageSlugSchema).default({}),
@@ -221,10 +223,10 @@ export async function saveUpload(env: Env, site: SiteRow, upload: Upload) {
   const title = (read.title || (upload.slug === 'home' ? settings.name : upload.slug.replace(/-/g, ' '))).slice(0, 120)
   await rememberPage(env, site.id, upload.slug)
   await env.DB.prepare(
-    `INSERT INTO pages (site_id, slug, title, description, published, blocks) VALUES (?, ?, ?, ?, 1, ?)
+    `INSERT INTO pages (site_id, slug, title, description, published, blocks) VALUES (?, ?, ?, ?, ?, ?)
     ON CONFLICT (site_id, slug) DO UPDATE SET title = excluded.title, description = excluded.description, blocks = excluded.blocks, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`,
   )
-    .bind(site.id, upload.slug, title, (read.description || title).slice(0, 300), blocks)
+    .bind(site.id, upload.slug, title, (read.description || title).slice(0, 300), upload.hidden ? 0 : 1, blocks)
     .run()
   if (upload.slug === 'home' && read.title && defaultSiteNames.includes(settings.name)) {
     await env.DB.prepare("UPDATE sites SET settings = json_set(settings, '$.name', ?) WHERE id = ?").bind(title.slice(0, 80), site.id).run()

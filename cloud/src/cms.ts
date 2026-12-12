@@ -883,7 +883,7 @@ export async function handleOffice(request: Request, env: Env, url: URL, site: S
   }
   if (area === 'download' && !id && desk.accountOwner) return post ? notFound() : downloadSite(env, url, site, desk)
   if (area === 'shopify' && !id && desk.accountOwner) return post ? notFound() : shopifyPage(env, url, site)
-  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(env, site, desk, url.searchParams.get('project') ?? '')
+  if (area === 'files' && !id && desk.accountOwner) return post ? notFound() : filesPage(env, site, desk, url.searchParams.get('project') ?? '', url.searchParams.has('mix'))
   // A React or Next.js project an AI sent through the MCP (send_code_project), for the owner's browser to build.
   if (area === 'files' && id === 'project' && action && !extra && desk.accountOwner) {
     if (post) return notFound()

@@ -92,8 +92,9 @@ export function unescapeIdent(value: string) {
 }
 
 const identPart = String.raw`(?:\\[0-9a-fA-F]{1,6}\s?|\\[^\n0-9a-fA-F]|[\w-]|[^\x00-\x7F])+`
-const classToken = new RegExp(String.raw`\.(${identPart})`, 'g')
-const idToken = new RegExp(String.raw`#(${identPart})`, 'g')
+// An escaped "." or "#" is a character of a name (Tailwind's "bg-\[\#fff\]", "p-1\.5"), not the start of one.
+const classToken = new RegExp(String.raw`(?<!\\)\.(${identPart})`, 'g')
+const idToken = new RegExp(String.raw`(?<!\\)#(${identPart})`, 'g')
 
 /** Splits "a, b:is(c, d)" at the commas that separate selectors. */
 export function splitSelectors(selector: string) {
@@ -115,9 +116,11 @@ export type Used = { attributes: Set<string>; classes: Set<string>; ids: Set<str
 
 /** True unless the selector needs a class or id the page doesn't have. When unsure, it keeps the selector. */
 export function selectorUsed(selector: string, used: Used) {
-  let bare = selector
+  // An escaped bracket belongs to a name (Tailwind's "w-\[200px\]"): it is put aside while the real brackets are cut out.
+  let bare = selector.replace(/\\([[\]()])/g, (_, char: string) => String.fromCharCode(0xe000 + '[]()'.indexOf(char)))
   // What's inside :not(), :is() and attribute brackets is never required.
   for (let round = 0; round < 6 && /[([]/.test(bare); round++) bare = bare.replace(/\([^()]*\)/g, '').replace(/\[[^[\]]*\]/g, '')
+  bare = bare.replace(/[\ue000-\ue003]/g, (char) => `\\${'[]()'[char.charCodeAt(0) - 0xe000]}`)
   for (const match of bare.matchAll(classToken)) if (!used.classes.has(unescapeIdent(match[1]))) return false
   for (const match of bare.matchAll(idToken)) {
     const name = unescapeIdent(match[1])

@@ -10,6 +10,7 @@ import { releaseSummary } from './cms-platform'
 import { escapeHtml, html, notFound, privateHeaders } from './http'
 import { loadItems, saveImage, showImage } from './items'
 import { takeVideoPart, videoLimit } from './video'
+import { hasMix, markMix, maxMixCss, mixClass, mixCss, settleMix } from './mix'
 import { blockSchema, findProblems, itemSchema, maxBlocksBytes, maxPagesPerSite, pageSlugSchema, settingsShape } from './mcp'
 import { officeText } from './office-words'
 import { saveUpload, saveUploadedFile, uploadSchema } from './upload'
@@ -142,6 +143,77 @@ async function savePage(request: Request, env: Env, site: SiteRow, slug: string)
 
 const copyEditorHeaders = { ...editorHeaders, 'Content-Security-Policy': editorHeaders['Content-Security-Policy'].replace("font-src 'self'", "font-src 'self' https: data:").replace("media-src 'self' https:", "media-src 'self' https: blob:") }
 
+// "Air hands" (public/hands.js) reads hands with a tracker that is WebAssembly, kept on this server under /hands/.
+// Only the editor page may run it; the public pages and the page parts are taken from stay as they were.
+const handsPolicy = copyEditorHeaders['Content-Security-Policy'].replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+
+/** The other free pages of this site: where a part can be taken from in "Mix websites" (public/mix.js). */
+async function mixSources(env: Env, site: SiteRow, slug: string) {
+  const { results } = await env.DB.prepare("SELECT slug, title, published FROM pages WHERE site_id = ? AND slug != ? AND json_extract(blocks, '$[0].type') = 'copy' ORDER BY slug = 'home' DESC, title LIMIT 100").bind(site.id, slug).all<{ published: number; slug: string; title: string }>()
+  return results.map((row) => ({ hidden: !row.published, slug: row.slug, title: row.title }))
+}
+
+const pageSlugs = async (env: Env, site: SiteRow) => (await env.DB.prepare('SELECT slug FROM pages WHERE site_id = ?').bind(site.id).all<{ slug: string }>()).results.map((row) => row.slug)
+
+const mixSchema = z.object({
+  from: pageSlugSchema,
+  html: z.string().min(1).max(400_000),
+  // The second call for one part, when it is let go on the page: the same id, and now its look is stored.
+  id: z.string().regex(/^[a-z0-9]{8}$/).optional(),
+  store: z.boolean().optional(),
+  // Where the part was on its old page: the elements around it, nearest first. Rules such as ".features .card" ask for them.
+  around: z.array(z.object({ classes: z.array(z.string().max(200)).max(80).optional(), id: z.string().max(200).optional(), tag: z.string().regex(/^[a-z][a-z0-9-]{0,40}$/) })).max(40).optional(),
+  // How long a rem was on the old page, in rems of this page (0.625 when the old page set html to 62.5%).
+  rem: z.number().min(0.25).max(4).optional(),
+})
+
+/**
+ * "Mix websites": a part dragged in from another free page of this site. The editor sends the part's HTML and the page
+ * it came from; the look is read from that page's stored CSS (mix.ts), never from the browser, and added to this
+ * page's CSS under a class only the part gets. The part itself is saved with the page as usual.
+ */
+async function mixPart(request: Request, env: Env, site: SiteRow, slug: string) {
+  const t = officeText(site)
+  const parsed = mixSchema.safeParse(await request.json().catch((): null => null))
+  if (!parsed.success) return json({ error: t.notSaved(firstProblem(parsed.error)) }, 400)
+  const read = (one: string) => env.DB.prepare('SELECT blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, one).first<{ blocks: string }>()
+  const [target, source] = await Promise.all([read(slug), read(parsed.data.from)])
+  const blocksOf = (row: { blocks: string } | null) => {
+    try { return row ? (JSON.parse(row.blocks) as Block[]) : [] } catch { return [] }
+  }
+  const mine = blocksOf(target)
+  const theirs = blocksOf(source)
+  if (!isCopyPage(mine) || !isCopyPage(theirs)) return json({ error: 'not found' }, 404)
+  const id = parsed.data.id ?? [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => (byte % 36).toString(36)).join('')
+  const added = mixCss(theirs[0], parsed.data.html, id, { around: parsed.data.around, rem: parsed.data.rem })
+  if (added.length > maxMixCss) return json({ code: 'large', error: t.notSaved(t.pageTooLarge) }, 400)
+  const answer = { class: mixClass(id), css: added, id }
+  // While the part is still being carried nothing is written: a drag that is given up leaves the page as it was.
+  if (!parsed.data.store || !added) return json(answer)
+  const now = String(mine[0].css ?? '')
+  if (hasMix(now, id)) return json(answer)
+  const look = markMix(id, added)
+  if (new TextEncoder().encode(target!.blocks).length + look.length + parsed.data.html.length > maxCopyBytes) return json({ code: 'large', error: t.notSaved(t.pageTooLarge) }, 400)
+  await rememberPage(env, site.id, slug, { minutes: 5 })
+  // Only added to the end of the CSS, in one step: a save of the page that lands at the same moment is not undone,
+  // and the page's own CSS is not read apart. Looks of parts that are gone are cut out when the page is saved.
+  // The size is checked again in the same step: many parts let go at once cannot together grow the page past its limit.
+  const done = await env.DB.prepare("UPDATE pages SET blocks = json_set(blocks, '$[0].css', COALESCE(json_extract(blocks, '$[0].css'), '') || ?), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ? AND length(CAST(blocks AS BLOB)) + ? <= ?").bind(look, site.id, slug, new TextEncoder().encode(look).length + parsed.data.html.length, maxCopyBytes).run()
+  if (!done.meta.changes) return json({ code: 'large', error: t.notSaved(t.pageTooLarge) }, 400)
+  return json(answer)
+}
+
+/** The page parts are taken from, as the Mix panel shows it: the page as it is stored, with no code running and its links as written. */
+async function mixView(env: Env, site: SiteRow, from: string) {
+  const row = await env.DB.prepare('SELECT title, blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, from).first<{ blocks: string; title: string }>()
+  let blocks: Block[] = []
+  try { blocks = row ? (JSON.parse(row.blocks) as Block[]) : [] } catch { /* not a page to take parts from */ }
+  if (!row || !isCopyPage(blocks)) return notFound()
+  const page = renderCopy(site, { description: '', slug: from, title: row.title }, blocks[0], '/', false, true)
+  const policy = copyEditorHeaders['Content-Security-Policy'].replace("script-src 'self'", "script-src 'none'").replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+  return html(page.replace('<head>', '<head><meta name="robots" content="noindex">'), 200, { ...copyEditorHeaders, 'Content-Security-Policy': policy })
+}
+
 function copyEditor(env: Env, site: SiteRow, desk: Desk, slug: string, title: string, block: Parameters<typeof renderCopy>[2]) {
   const t = officeText(site)
   const th = t.lang === 'th'
@@ -152,8 +224,8 @@ function copyEditor(env: Env, site: SiteRow, desk: Desk, slug: string, title: st
   const data = JSON.stringify({ base: desk.base, download: desk.accountOwner, draft: Boolean(desk.draft), video: videoLimit(env), lang: th ? 'th' : de ? 'de' : 'en', slug }).replace(/</g, '\\u003c')
   const canPublish = allows(desk, 'publish') && !desk.draft
   const bar = `<div id="we-edit-bar" role="toolbar"><a href="${escapeHtml(desk.base)}/dashboard" target="_top">${say('← แดชบอร์ด', '← Dashboard', '← Dashboard')}</a><span id="we-edit-status">${say('คลิกเพื่อเลือก ลากเพื่อย้าย ดับเบิลคลิกเพื่อพิมพ์', 'Klicken zum Auswählen, ziehen zum Verschieben, Doppelklick zum Tippen', 'Click to select, drag to move, double-click to type')}</span><label id="we-edit-free-label"><input id="we-edit-free" type="checkbox">${say('วางแทรกระหว่างส่วน', 'Zwischen Teile einfügen', 'Drop between parts')}</label><button id="we-edit-doctor" type="button">${say('🩺 หมอเว็บ', '🩺 Website-Doktor', '🩺 Site doctor')}</button><button id="we-edit-layers" type="button">${say('🗂 เลเยอร์', '🗂 Ebenen', '🗂 Layers')}</button><button id="we-edit-add" type="button">${say('➕ เพิ่ม', '➕ Hinzufügen', '➕ Add')}</button><button id="we-edit-undo" type="button" disabled title="Ctrl+Z">${say('↶ เลิกทำ', '↶ Rückgängig', '↶ Undo')}</button><button id="we-edit-redo" type="button" disabled title="Ctrl+Y">${say('↷ ทำซ้ำ', '↷ Wiederholen', '↷ Redo')}</button><button id="we-edit-help" type="button" title="?">?</button><button id="we-edit-save" type="button" disabled>${say('บันทึก', 'Speichern', 'Save')}</button>${canPublish ? `<button id="we-edit-publish" type="button">${say('เผยแพร่', 'Veröffentlichen', 'Publish')}</button>` : ''}</div>`
-  const tools = `${bar}<script id="copy-edit-data" type="application/json">${data}</script><link rel="stylesheet" href="/copy-editor.css"><script src="/video-upload.js"></script><script src="/copy-editor.js"></script>`
-  return html(page.replace(/<\/body>\s*<\/html>\s*$/, `${tools}</body></html>`).replace('<head>', '<head><meta name="robots" content="noindex">'), 200, copyEditorHeaders)
+  const tools = `${bar}<script id="copy-edit-data" type="application/json">${data}</script><link rel="stylesheet" href="/copy-editor.css"><script src="/video-upload.js"></script><script src="/copy-editor.js"></script><link rel="stylesheet" href="/mix.css"><script src="/mix.js"></script><script src="/hands.js"></script>`
+  return html(page.replace(/<\/body>\s*<\/html>\s*$/, `${tools}</body></html>`).replace('<head>', '<head><meta name="robots" content="noindex">'), 200, { ...copyEditorHeaders, 'Content-Security-Policy': handsPolicy })
 }
 
 const copyEditSchema = z.object({
@@ -174,6 +246,12 @@ async function saveCopy(request: Request, env: Env, site: SiteRow, slug: string)
   // The editor sends the whole page as the owner arranged it; it is cleaned again here, so nothing in it can run.
   const edited = parsed.data.html ? { block: { ...blocks[0], html: withoutConsentBoxes(await cleanEditedBody(parsed.data.html, Boolean(blocks[0].scripts))) }, notFound: [] as string[] } : editCopy(blocks[0], parsed.data)
   if (parsed.data.html && !edited.block.html.trim()) return json({ error: t.notSaved('the page would be empty') }, 400)
+  // Parts mixed in from other pages (mix.ts): the look of one that was taken off the page is put aside, and comes back with it.
+  if (parsed.data.html && (edited.block.mixGone || /\/\*mx:/.test(String(edited.block.css ?? '')))) {
+    const settled = settleMix(String(edited.block.css ?? ''), edited.block.html, edited.block.mixGone)
+    const { mixGone: _gone, ...rest } = edited.block
+    edited.block = { ...rest, css: settled.css, ...(Object.keys(settled.gone).length ? { mixGone: settled.gone } : {}) }
+  }
   // A React page keeps its app (block.app, block.route). If the page has grown so both no longer fit, the owner's page
   // is saved and stays still on the public page.
   const fits = (block: typeof edited.block) => new TextEncoder().encode(JSON.stringify([block])).length <= maxCopyBytes
@@ -190,7 +268,24 @@ async function saveCopy(request: Request, env: Env, site: SiteRow, slug: string)
     return json({ ok: true, created: true, notFound: edited.notFound.length })
   }
   await rememberPage(env, site.id, slug)
-  await env.DB.prepare("UPDATE pages SET blocks = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ?").bind(stored, site.id, slug).run()
+  const write = (blocksNow: string, only?: string) =>
+    env.DB.prepare(`UPDATE pages SET blocks = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE site_id = ? AND slug = ?${only === undefined ? '' : ' AND blocks = ?'}`).bind(...(only === undefined ? [blocksNow, site.id, slug] : [blocksNow, site.id, slug, only])).run()
+  // Written only if the page is still as it was read. A part mixed in meanwhile added its look to the CSS (mixPart):
+  // that look is taken over, so the part does not end up saved without it.
+  const done = await write(stored, current!.blocks)
+  if (!done.meta.changes) {
+    const fresh = await env.DB.prepare('SELECT blocks FROM pages WHERE site_id = ? AND slug = ?').bind(site.id, slug).first<{ blocks: string }>()
+    let freshBlocks: Block[] = []
+    try { freshBlocks = fresh ? (JSON.parse(fresh.blocks) as Block[]) : [] } catch { /* written as it is, below */ }
+    const was = String(blocks[0].css ?? '')
+    const now = isCopyPage(freshBlocks) ? String(freshBlocks[0].css ?? '') : was
+    if (parsed.data.html && now.length > was.length && now.startsWith(was)) {
+      const settled = settleMix(String(edited.block.css ?? '') + now.slice(was.length), edited.block.html, edited.block.mixGone)
+      const { mixGone: _gone, ...rest } = edited.block
+      edited.block = { ...rest, css: settled.css, ...(Object.keys(settled.gone).length ? { mixGone: settled.gone } : {}) }
+    }
+    await write(JSON.stringify([edited.block]))
+  }
   return json({ ok: true, notFound: edited.notFound.length, ...(still ? { still } : {}) })
 }
 
@@ -445,6 +540,7 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
     headers.set('Referrer-Policy', 'no-referrer')
     return new Response(image.body, { headers, status: image.status })
   }
+  if (request.method === 'GET' && action === 'mix' && extra && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(extra)) return mixView(env, site, extra)
   if (extra) return notFound()
   if (request.method === 'GET' && !action) return editorPage(env, site, desk, page)
   // The site doctor: what it finds (GET), and its fixes (POST with an optional code and page).
@@ -453,6 +549,7 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
     if (/^\d{1,12}$/.test(shown)) return showRevision(env, site, page, Number(shown))
     return json(await pageHistory(env, site, desk, page))
   }
+  if (action === 'mix' && request.method === 'GET') return json({ canAdd: desk.accountOwner, pages: await mixSources(env, site, page), ...(desk.accountOwner ? { slugs: await pageSlugs(env, site) } : {}) })
   if (action === 'doctor' && request.method === 'GET') return json(await examineSite(env, site, await findProblems(env, site)))
   if (action === 'doctor' && request.method === 'POST') {
     const body = (await request.json().catch((): null => null)) as { code?: unknown; page?: unknown } | null
@@ -473,6 +570,7 @@ export async function handleEditor(request: Request, env: Env, site: SiteRow, de
     return json(taken, 'error' in taken ? 400 : 200)
   }
   if (action === 'copy') return saveCopy(request, env, site, page)
+  if (action === 'mix') return mixPart(request, env, site, page)
   if (action === 'panel') return json(await panelData(env, site, desk))
   if (action === 'settings') return saveSettings(request, env, site, desk)
   if (action === 'product') return saveProduct(request, env, site, desk)

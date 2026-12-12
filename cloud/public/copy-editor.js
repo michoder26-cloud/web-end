@@ -65,7 +65,7 @@
     ? { shopifyLabel: 'ใส่ใน Shopify', shopifyTitle: 'ส่งเว็บเข้าร้าน Shopify', shopifyManual: 'หรือใส่เองทีละหน้า ด้วยการคัดลอกโค้ด', shopifySteps: ['กด "คัดลอกโค้ด" ด้านล่าง', 'ใน Shopify ไปที่ ร้านค้าออนไลน์ → หน้า → เพิ่มหน้า (หรือเปิดหน้าที่เคยใส่ไว้)', 'ในช่องเนื้อหา กดปุ่ม <> (แสดง HTML) แล้ววางโค้ด แทนที่ของเดิมทั้งหมด', 'ตั้งชื่อหน้า แล้วกดบันทึก'], shopifyAgain: 'แก้ต่อที่นี่ได้ตลอด แก้เสร็จแล้วคัดลอกใหม่ แล้ววางทับในหน้าเดิมของ Shopify', shopifyCopy: 'คัดลอกโค้ด', shopifyCopied: 'คัดลอกแล้ว ไปวางใน Shopify ได้เลย', shopifyPreparing: 'กำลังเตรียมโค้ด…', shopifyKeep: 'ต้องเข้าสู่ระบบก่อน ถึงจะเอาไปใส่ Shopify ได้', shopifySend: 'ส่งเข้า Shopify อีกครั้ง', shopifySendHint: 'หรือส่งตรงเข้าร้านด้วยแอป tktf.at (เชื่อมร้านครั้งแรกครั้งเดียว)', shopifyPopup: 'เบราว์เซอร์บล็อกหน้าต่างใหม่ อนุญาตป๊อปอัปแล้วกดอีกครั้ง', shopifyOpened: 'เปิดหน้าต่าง tktf.at แล้ว กดปุ่มส่งในหน้าต่างนั้นปุ่มเดียว', shopifySent: 'เสร็จแล้ว ร้าน Shopify ของคุณเปลี่ยนแล้ว' }
     : de ? { shopifyLabel: 'Auf Shopify stellen', shopifyTitle: 'Ihre Website an Shopify senden', shopifyManual: 'Oder eine Seite von Hand einfügen, mit ihrem Code', shopifySteps: ['Klicken Sie unten auf „Code kopieren“.', 'Gehen Sie in Shopify zu Onlineshop → Seiten → Seite hinzufügen (oder öffnen Sie die Seite, die Sie schon angelegt haben).', 'Klicken Sie im Inhaltsfeld auf den Button <> (HTML anzeigen) und fügen Sie den Code über alles ein, was dort steht.', 'Geben Sie der Seite einen Titel und speichern Sie.'], shopifyAgain: 'Sie können hier weiter bearbeiten. Wenn Sie etwas ändern, kopieren Sie erneut und fügen Sie es über dieselbe Shopify-Seite ein.', shopifyCopy: 'Code kopieren', shopifyCopied: 'Kopiert. Fügen Sie es jetzt in Shopify ein.', shopifyPreparing: 'Code wird vorbereitet…', shopifyKeep: 'Melden Sie sich zuerst an, um Seiten auf Shopify zu stellen.', shopifySend: 'Erneut an Shopify senden', shopifySendHint: 'Oder senden Sie sie direkt mit der tktf.at-App in Ihren Shop (den Shop nur einmal verbinden).', shopifyPopup: 'Der Browser hat das neue Fenster blockiert. Erlauben Sie Pop-ups und klicken Sie noch einmal.', shopifyOpened: 'Das tktf.at-Fenster ist offen. Drücken Sie dort auf Senden, das ist alles.', shopifySent: 'Fertig. Ihr Shopify-Shop ist aktualisiert.' }
     : { shopifyLabel: 'Put on Shopify', shopifyTitle: 'Send your site to Shopify', shopifyManual: 'Or put one page in by hand, with its code', shopifySteps: ['Click "Copy the code" below.', 'In Shopify go to Online Store → Pages → Add page (or open the page you made before).', 'In the content box click the <> button (Show HTML) and paste the code over everything there.', 'Give the page a title and save.'], shopifyAgain: 'You can keep editing here. When you change something, copy again and paste it over the same Shopify page.', shopifyCopy: 'Copy the code', shopifyCopied: 'Copied. Paste it in Shopify now.', shopifyPreparing: 'Preparing the code…', shopifyKeep: 'Sign in first to put pages on Shopify.', shopifySend: 'Send to Shopify again', shopifySendHint: 'Or send it straight to your store with the tktf.at app (connect the store once).', shopifyPopup: 'The browser blocked the new window. Allow pop-ups and click again.', shopifyOpened: 'The tktf.at window is open. Press its send button, that is all.', shopifySent: 'Done. Your Shopify store is updated.' })
-  const ui = '#we-shopify, #we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link'
+  const ui = '#we-shopify, #we-edit-bar, #we-tools, #we-panel, #we-panel-open, #we-add, #we-help, #we-ai, #we-layers, #we-stack, #we-doctor, #we-history, #we-history-view, #we-note, #we-tip, #we-phone-view, #we-phone-frame, .we-copy-menu, #we-file, #we-video, #we-drop-line, .we-guide, .we-handle, #we-size, #we-shop, #we-shop-ghost, #we-pages, #we-link, #we-mix, #we-mix-line, #we-mix-ghost, #we-hands'
   const ours = (element) => Boolean(element?.closest?.(ui))
   // The bar shows only how saving stands. Anything else is a short note over the page that goes away by itself;
   // a note for work still going on stays until the next one.
@@ -2517,6 +2517,21 @@
         doctor.hidden = true
         status(say.publishing)
         const response = await fetch(`${data.base}/editor/${data.slug}/publish`, { method: 'POST' })
+  // Other editor tools add a part through this (mix.js: a part dragged in from another page), so undo, Layers and
+  // saving treat it like any part made here. detail: { node, target, where: 'before' | 'after' | 'inside' }.
+  addEventListener('we-insert', (event) => {
+    const { node, target, where } = event.detail || {}
+    if (!(node instanceof Element) || !(target instanceof Element) || !target.isConnected || ours(target) || !['before', 'after', 'inside'].includes(where)) return
+    stopEditing()
+    remember()
+    if (where === 'inside') target.append(node)
+    else target[where](node)
+    select(node)
+    changed()
+  })
+  // What those tools need to know of this editor: which elements are its own, how it tells the owner something, and
+  // whether the parts of an element lie side by side.
+  window.weEditor = { ui, note: (text) => note(text), rowLike }
         const answer = await response.json().catch(() => ({}))
         if (!response.ok) throw new Error(answer.error || say.failed)
         status(say.published)

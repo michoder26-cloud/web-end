@@ -25,6 +25,8 @@ export type CopyBlock = Block & {
   htmlAttrs?: Record<string, string>
   bodyAttrs?: Record<string, string>
   menu?: { href: string; label: string }[]
+  // The looks of parts mixed in from other pages and since taken off this one, kept in case one comes back (mix.ts).
+  mixGone?: Record<string, string>
   pending?: string[]
   // The page's own code, when it was brought in as files. It runs only on the public page and in its preview (/look/), caged. See upload.ts.
   scripts?: PageScript[]

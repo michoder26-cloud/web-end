@@ -1,0 +1,48 @@
+/* "Mix websites" in the free editor (mix.js): the panel with the other page, the part being carried and the drop line. */
+/* The panel lives in the owner's page: that page's own rules for "button", "header" or "iframe" stop here.
+   Not inside the icons: there the shapes themselves are properties. */
+#we-mix,#we-mix :where(:not(svg *)){all:revert}
+#we-mix,#we-mix *{box-sizing:border-box}
+#we-mix{--mx-accent:var(--we-accent,#2457e6);--mx-ease:cubic-bezier(.23,1,.32,1);position:fixed;right:12px;top:12px;bottom:84px;z-index:2147483600;display:flex;flex-direction:column;width:min(46vw,720px);min-width:300px;border:1px solid var(--we-line,#d9d9de);border-radius:12px;background:var(--we-surface,#fff);color:var(--we-ink,#1b1c1e);box-shadow:var(--we-shadow,0 12px 40px rgba(0,0,0,.18));font:500 14px/1.35 var(--we-font,system-ui,-apple-system,"Segoe UI",sans-serif);letter-spacing:0;overflow:hidden;transition:opacity 200ms var(--mx-ease),transform 200ms var(--mx-ease)}
+@starting-style{#we-mix{opacity:0;transform:translateX(12px)}}
+#we-mix[hidden],#we-mix-line[hidden],#we-mix [hidden]{display:none!important}
+#we-mix header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;border-bottom:1px solid var(--we-line,#d9d9de)}
+#we-mix header label{flex:none;margin:0;color:inherit;opacity:.7}
+#we-mix select{flex:1;min-width:0;min-height:44px;margin:0;padding:0 8px;border:1px solid var(--we-line,#d9d9de);border-radius:8px;background:transparent;color:inherit;font:inherit}
+#we-mix button{font-family:inherit;cursor:pointer;transition:transform 140ms var(--mx-ease),background-color 140ms ease}
+#we-mix button:active:not(:disabled){transform:scale(.97)}
+#we-mix header button,#we-mix .we-mix-step{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:8px;background:transparent;color:inherit}
+#we-mix svg.we-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#we-mix header .we-mix-add svg{transition:transform 160ms var(--mx-ease)}
+#we-mix header .we-mix-add[aria-pressed="true"]{background:var(--mx-accent);color:#fff}
+#we-mix header .we-mix-add[aria-pressed="true"] svg{transform:rotate(45deg)}
+@media (hover:hover) and (pointer:fine){#we-mix header button:hover,#we-mix .we-mix-step:hover{background:rgba(127,127,127,.16)}#we-mix header .we-mix-add[aria-pressed="true"]:hover{background:var(--mx-accent)}}
+#we-mix :focus-visible,#we-mix-open:focus-visible{outline:2px solid var(--we-accent,#2457e6);outline-offset:2px}
+#we-mix .we-mix-stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff}
+#we-mix .we-mix-stage iframe{position:absolute;max-width:none;max-height:none;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
+#we-mix .we-mix-foot{border-top:1px solid var(--we-line,#d9d9de);padding:8px 8px 8px 14px}
+#we-mix .we-mix-hint{margin:0 0 6px;font-size:13px;opacity:.75}
+#we-mix .we-mix-row{display:flex;align-items:center;gap:4px}
+#we-mix .we-mix-name{flex:1;min-width:0;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;opacity:.8}
+#we-mix .we-mix-put,#we-mix .we-mix-bring{flex:none;min-height:44px;margin:0;padding:0 16px;border:0;border-radius:10px;background:var(--mx-accent);color:#fff;font-weight:600;font-size:14px;line-height:1}
+#we-mix .we-mix-put{min-width:150px}
+#we-mix .we-mix-put:disabled{opacity:.45;cursor:default}
+#we-mix .we-mix-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;margin:0;padding:28px;text-align:center;font-size:15px}
+#we-mix .we-mix-empty p{margin:0;max-width:34ch}
+#we-mix .we-mix-files{flex:1;min-height:0;width:100%;border:0;background:#f6f5f2}
+#we-mix-open[aria-expanded="true"]{background:var(--we-accent-soft,#edf2fe);color:var(--we-accent,#2457e6)}
+/* The page keeps its place; on a wide screen it makes room so nothing to drop on is hidden behind the panel. */
+@media (min-width:1100px){html.we-mix-on{padding-right:min(46vw,720px)!important;box-sizing:border-box}
+  /* The editor's own panels sit beside the Mix panel, not under it. */
+  html.we-mix-on #we-panel,html.we-mix-on #we-panel-open,html.we-mix-on #we-pages,html.we-mix-on #we-doctor{right:calc(min(46vw,720px) + 24px)!important}}
+@media (max-width:760px){#we-mix{left:8px;right:8px;top:auto;width:auto;min-width:0;height:48vh}#we-mix header label{display:none}#we-mix-open span{display:none}#we-mix-open{padding:0 8px}#we-mix .we-mix-hint{display:none}
+  @starting-style{#we-mix{transform:translateY(12px)}}}
+html.we-mix-carrying,html.we-mix-carrying *{cursor:grabbing!important;user-select:none!important}
+/* While a part is carried, the editor's own floating tools are out of the way of where it can land. */
+html.we-mix-carrying #we-panel,html.we-mix-carrying #we-tools{visibility:hidden!important}
+#we-mix-ghost{position:fixed;left:0;top:0;z-index:2147483646;pointer-events:none;transform-origin:0 0;border-radius:10px;background:rgba(36,87,230,.12);outline:3px solid var(--we-accent,#2457e6);box-shadow:0 24px 60px rgba(0,0,0,.3);overflow:hidden;opacity:.94}
+#we-mix-ghost.we-mix-real{background:#fff;height:auto!important}
+#we-mix-ghost .we-mix-wait{position:absolute;left:14px;top:12px;padding:8px 12px;border-radius:8px;background:var(--we-accent,#2457e6);color:#fff;font:600 26px/1.2 var(--we-font,system-ui,sans-serif);white-space:nowrap}
+#we-mix-line{position:fixed;z-index:2147483645;border-radius:2px;background:var(--we-accent,#2457e6);box-shadow:0 0 0 2px rgba(255,255,255,.9);pointer-events:none}
+@media (prefers-reduced-motion:reduce){#we-mix{transition:opacity 200ms ease}#we-mix button,#we-mix header .we-mix-add svg{transition:none}
+  @starting-style{#we-mix{transform:none}}}
